@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
@@ -19,7 +19,7 @@ test.group('masquerade with access control', (group) => {
     const owner = await User.create({ email: 'owner@example.test', password })
     const viewer = await User.create({ email: 'viewer@example.test', password })
     const editor = await User.create({ email: 'editor@example.test', password })
-    const team = await transaction(db, async (trx) => {
+    const team = await new TransactionManager(db).run(async (trx) => {
       const created = await Team.create({ name: 'Rockets' }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,

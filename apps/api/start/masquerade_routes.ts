@@ -1,12 +1,13 @@
 import router from '@adonisjs/core/services/router'
-import { masqueradeRoutes, sensitive } from '@kevinjohn/adonisjs-masquerade/http'
+import { sensitive } from '@kevinjohn/adonisjs-masquerade/http'
+import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 import { middleware } from '#start/kernel'
 import { readAuthStrategy } from '#services/auth_strategy'
 import { startMasqueradeLimiter, stopMasqueradeLimiter } from '#start/masquerade_limiter'
 
 if (readAuthStrategy() === 'access_tokens') {
   // Controls always authenticate the operator with the raw bearer guard.
-  masqueradeRoutes(router, {
+  runtime.registerRoutes(router, {
     auth: middleware.auth,
     guard: 'api',
     startLimiter: startMasqueradeLimiter,

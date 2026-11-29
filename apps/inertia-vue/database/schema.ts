@@ -199,10 +199,8 @@ export class NoteSchema extends BaseModel {
 }
 
 export class PasswordConfirmationSchema extends BaseModel {
-  static $columns = ['action', 'consumedAt', 'credentialRevision', 'expiresAt', 'id', 'intentHash', 'issuedAt', 'scope', 'signInId', 'userId', 'verifiedAt'] as const
+  static $columns = ['consumedAt', 'credentialRevision', 'expiresAt', 'id', 'intentHash', 'issuedAt', 'operation', 'scope', 'signInId', 'userId', 'verifiedAt'] as const
   $columns = PasswordConfirmationSchema.$columns
-  @column()
-  declare action: string
   @column()
   declare consumedAt: bigint | number | null
   @column()
@@ -215,6 +213,8 @@ export class PasswordConfirmationSchema extends BaseModel {
   declare intentHash: string
   @column()
   declare issuedAt: bigint | number
+  @column()
+  declare operation: string
   @column()
   declare scope: string
   @column()

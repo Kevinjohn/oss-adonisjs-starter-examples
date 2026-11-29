@@ -39,7 +39,7 @@ flowchart TD
 flowchart TD
     A["POST /teams route guards"] --> B["TeamsController.store"]
     B --> C["teamValidator"]
-    C --> D["transaction(db)"]
+    C --> D["TransactionManager.run"]
     D --> E["Team.create"]
     E --> F["memberships.createFirstMember with created team id and caller id"]
     F --> G["Commit and redirect browser / return API 201"]

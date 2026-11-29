@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import type { MasqueradeRuntime } from '@kevinjohn/adonisjs-masquerade/masquerade_provider'
+import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 
 type SharedContext = HttpContext & {
   view?: { share(values: Record<string, unknown>): unknown }
@@ -9,8 +9,6 @@ type SharedContext = HttpContext & {
 
 export default class ShareMasqueradeStatusMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
-    const runtime = (await ctx.containerResolver.make('masquerade.runtime')) as MasqueradeRuntime
-
     // Keep public, login/logout and raw control routes outside the status-store boundary.
     if (runtime.selectGuard(ctx).kind !== 'effective') return next()
     if (!(await ctx.auth.check())) return next()

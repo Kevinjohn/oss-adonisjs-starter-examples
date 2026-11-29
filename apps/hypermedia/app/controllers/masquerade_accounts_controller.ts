@@ -1,16 +1,16 @@
-import { HttpContext } from '@adonisjs/core/http'
-import type { MasqueradeRuntime } from '@kevinjohn/adonisjs-masquerade/masquerade_provider'
+import type { HttpContext } from '@adonisjs/core/http'
+import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 import User from '#models/user'
 import type { MasqueradeFormFlash } from '#services/masquerade_form_service'
 import { isMasqueradeOperator, masqueradeOperatorEmails } from '#services/masquerade_operators'
 
 /** The operator's own page, on the raw `web` guard: start and stop forms. */
 export default class MasqueradeAccountsController {
-  async index({ response, auth, containerResolver, view, session }: HttpContext) {
+  async index(ctx: HttpContext) {
+    const { response, auth, view, session } = ctx
     response.header('Cache-Control', 'private, no-store')
     const operator = auth.use('web').getUserOrFail()
-    const runtime = (await containerResolver.make('masquerade.runtime')) as MasqueradeRuntime
-    const mode = await runtime.service.status(await containerResolver.make(HttpContext))
+    const mode = await runtime.service.status(ctx)
     const canMasquerade = isMasqueradeOperator(operator)
     const accounts = canMasquerade && !mode.isMasquerading ? await listCandidateAccounts() : []
     const target = mode.isMasquerading ? await User.find(mode.targetId) : null

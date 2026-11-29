@@ -40,9 +40,9 @@ router.use([
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
-  () => import('@kevinjohn/adonisjs-masquerade/account-kit/middleware'),
+  () => import('@kevinjohn/adonisjs-masquerade/account-kit/managed_blocker_middleware'),
   () => import('#middleware/account_kit_actor_admission_middleware'),
-  () => import('#middleware/masquerade_context_middleware'),
+  () => import('@kevinjohn/adonisjs-masquerade/masquerade_context_middleware'),
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/initialize_bouncer_middleware'),
 ])
@@ -55,9 +55,7 @@ export const middleware = router.named({
   scope: () => import('@kevinjohn/adonisjs-access-control/middleware'),
   auth: () => import('#middleware/auth_middleware'),
   accountKitAccountBlocker: () =>
-    import('@kevinjohn/adonisjs-masquerade/account-kit/middleware').then((module) => ({
-      default: module.AccountKitAccountBlocker,
-    })),
+    import('@kevinjohn/adonisjs-masquerade/account-kit/account_blocker_middleware'),
   accountAccess: () => import('#middleware/account_access_middleware'),
   verifiedAccount: () => import('#middleware/verified_account_middleware'),
   admittedAccount: () => import('#middleware/admitted_account_middleware'),

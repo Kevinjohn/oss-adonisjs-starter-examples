@@ -3,7 +3,7 @@ import confirmations from '@kevinjohn/adonisjs-confirm-action-with-password/serv
 import { errors } from '@kevinjohn/adonisjs-confirm-action-with-password'
 
 export function buildNoteRequest(userId: number | string, body: string) {
-  return { action: 'save-secure-note', scope: String(userId), intent: { body } }
+  return { operation: 'save-secure-note', scope: String(userId), intent: { body } }
 }
 
 function requireSignInId(signInId: number | undefined) {

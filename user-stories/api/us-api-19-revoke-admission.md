@@ -12,7 +12,7 @@ As an admitted API instance owner, I want to revoke a selected account's admissi
 ## Acceptance criteria
 
 - `id` must be a canonical positive decimal safe-integer user ID, with source spelling no longer than 64 characters. No client actor ID or approval status body is trusted by this handler.
-- `AdmissionsController.revoke` delegates to `decide(ctx, 'revoke')`, which calls `this.admission.revoke({ actorId, userId })` and returns `{ userId, approval }`.
+- `AdmissionsController.revoke` passes the raw actor ID and route ID to `AdmissionDecisionService.apply`. The service validates the target, calls `AccountAdmission.revoke({ actorId, userId })` and returns `{ userId, approval }`.
 - This changes the approval component only. The subject can still reach its admission status/request routes; protected reports require the full current admission decision.
 - Invalid ID, owner-policy refusal or package state failure is surfaced; the handler does not send a decision notification.
 
@@ -28,12 +28,12 @@ flowchart TD
 
 ## Code flow
 
-Scope: API route and controller through the named Account Kit service boundary; the package owns its records and the handler maps the result.
+Scope: API route and controller through the Account Admission service boundary; the package owns its records and the handler maps the result.
 
 ```mermaid
 flowchart TD
     A["AdmittedAccountMiddleware calls injected AccountAdmission.require"] --> B["AdmissionsController.revoke"]
-    B --> C{"decide reads raw actor.id. Does requireUserIdParam accept target?"}
+    B --> C{"AdmissionDecisionService.apply validates target ID"}
     C -->|No| I["Return 422"]
     C -->|Yes| D["Injected AccountAdmission.revoke({ actorId, userId })"]
     D --> E["Owner policy and package transition"]

@@ -11,7 +11,7 @@ export default class StaleBrowserSessionMiddleware {
     if (userId !== undefined && !(await guard.check())) {
       const adapter = guard.forRequest()
       assert(adapter.strategy === 'session')
-      await kit.authentication.logout(
+      await kit.authentication.revokeCredential(
         adapter,
         undefined,
         typeof userId === 'number' || typeof userId === 'string'

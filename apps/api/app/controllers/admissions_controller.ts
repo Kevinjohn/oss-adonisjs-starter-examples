@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { readAccountInput } from '#services/account_input'
 import { AdmissionDecisionService } from '#services/admission_decision_service'
 import { admissionListValidator } from '#validators/admission'

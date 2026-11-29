@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
@@ -52,7 +52,7 @@ export default class DemoSeeder extends BaseSeeder {
       : null
 
     if (!existingTeam) {
-      await transaction(db, async (trx) => {
+      await new TransactionManager(db).run(async (trx) => {
         const created = await Team.create({ name: 'Demo team' }, { client: trx })
         await accessControl.memberships.createFirstMember({
           scopeId: created.id,
@@ -70,7 +70,7 @@ export default class DemoSeeder extends BaseSeeder {
       const teamId = existingTeam.id
       const bobMemberships = await accessControl.memberships.listForUser(bobId)
       if (!bobMemberships.some((membership) => membership.scopeId === teamId)) {
-        await transaction(db, async (trx) => {
+        await new TransactionManager(db).run(async (trx) => {
           await accessControl.memberships.grant({
             scopeId: teamId,
             userId: bobId,

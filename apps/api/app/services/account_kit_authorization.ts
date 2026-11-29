@@ -3,7 +3,7 @@ import type { AccountUser, Trx } from '@kevinjohn/adonisjs-account-kit'
 import type {
   AccountAdmission,
   AdmissionAuthorizeCallbacks,
-} from '@kevinjohn/adonisjs-account-kit/admission'
+} from '@kevinjohn/adonisjs-account-admission'
 
 export { exportAccountData } from '#services/account_kit_export'
 

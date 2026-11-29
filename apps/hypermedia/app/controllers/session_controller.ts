@@ -37,7 +37,7 @@ export default class SessionController {
   }
 
   async destroy({ auth, response }: HttpContext) {
-    await kit.authentication.logout(
+    await kit.authentication.revokeCredential(
       auth.use('web').forRequest(),
       undefined,
       await auth.use('web').current()

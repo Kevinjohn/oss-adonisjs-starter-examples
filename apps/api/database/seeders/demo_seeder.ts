@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
@@ -28,7 +28,7 @@ export default class DemoSeeder extends BaseSeeder {
     for (const email of accounts.values()) {
       if (await User.withTrashed().where('email', email.toLowerCase()).first()) continue
 
-      await transaction(db, async (trx) => {
+      await new TransactionManager(db).run(async (trx) => {
         const user = await User.create(
           {
             fullName: email.split('@')[0],
@@ -65,7 +65,7 @@ export default class DemoSeeder extends BaseSeeder {
     }
 
     if (!team) {
-      await transaction(db, async (trx) => {
+      await new TransactionManager(db).run(async (trx) => {
         const created = await Team.create({ name: demoTeamName }, { client: trx })
         await accessControl.memberships.createFirstMember({
           scopeId: created.id,
@@ -83,7 +83,7 @@ export default class DemoSeeder extends BaseSeeder {
     }
 
     const existingTeam = team
-    await transaction(db, async (trx) => {
+    await new TransactionManager(db).run(async (trx) => {
       const bobMembership = await accessControl.memberships.find(existingTeam.id, bob.id, trx)
       if (!bobMembership) {
         await accessControl.memberships.grant({

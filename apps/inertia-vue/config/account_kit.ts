@@ -1,3 +1,4 @@
+import logger from '@adonisjs/core/services/logger'
 import type { NotificationCallbacks } from '@kevinjohn/adonisjs-account-kit/types'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
@@ -44,6 +45,7 @@ const users = createLucidAdapter(loadUser, {
  * the application's callbacks to `defineConfig` directly.
  */
 export const notifyOverrides: NotificationCallbacks = createLogNotifications({
+  logger: () => logger,
   brandName: 'My App',
   environment,
 })
@@ -114,7 +116,7 @@ export default defineConfig({
    * checks both on each request. The app has no separate credential store to update.
    */
   onCredentialsChangedTransaction: async () => {},
-  onLifecycleEvent: async (event) => {
+  onLifecycleNotification: async (event) => {
     await lifecycleOverrides.run?.(event)
   },
 })

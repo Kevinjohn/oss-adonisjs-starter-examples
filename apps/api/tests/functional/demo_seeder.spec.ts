@@ -7,7 +7,7 @@ import Team from '#models/team'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { isSoftDeleteAdmin } from '#services/soft_delete_admins'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { responseBody } from '#tests/helpers/response_body'
 import { truncateDatabase } from '#tests/helpers/database'
 

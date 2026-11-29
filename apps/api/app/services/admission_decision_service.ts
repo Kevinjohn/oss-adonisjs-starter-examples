@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { E_ACCOUNT_KIT_INVALID_INPUT } from '@kevinjohn/adonisjs-account-kit'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 
 /** Integer ids must be positive integers, so a database never receives a malformed id. */
 function requireUserIdParam(value: string): number {

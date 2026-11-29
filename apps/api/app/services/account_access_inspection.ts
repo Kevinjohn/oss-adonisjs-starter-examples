@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import { E_ACCOUNT_KIT_ACCOUNT_ACCESS_DENIED, AccountKit } from '@kevinjohn/adonisjs-account-kit'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { isAdmittedOwner } from '#services/account_kit_authorization'
 
 type AuthenticatedActor = { id: number | string }

@@ -27,7 +27,7 @@ flowchart TD
 
 ## Code flow
 
-Scope: API route and controller through the named Account Kit service boundary; the package owns its records and the handler maps the result.
+Scope: API route and controller through the Account Admission service boundary; the package owns its records and the handler maps the result.
 
 ```mermaid
 flowchart TD

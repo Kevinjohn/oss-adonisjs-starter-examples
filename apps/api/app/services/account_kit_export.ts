@@ -1,7 +1,7 @@
 import type { AccountUser, Trx } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
 import app from '@adonisjs/core/services/app'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 
 const teamExport = accessControlKitCallbacks().exportAccountData
 

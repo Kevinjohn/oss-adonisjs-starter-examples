@@ -29,6 +29,16 @@ after starting or stopping masquerade. Team membership follows the effective acc
 management and deleted-account administration routes retain their raw Account Kit guard (Masquerade
 issue #311).
 
+## Upgrade an existing app
+
+Before restarting a browser app on the new release, run `node ace migration:run` to rename
+`password_confirmations.action` to `operation`. Shut down the older app instances before the rename
+and start the new instances afterward. See the [password confirmation recipe](docs/cookbook/password-confirmation.md).
+
+The API uses the separate Account Admission package and keeps its existing admission records,
+bearer-token default and JSON error codes. Existing Ace scripts should use `admission:*` for
+[admission commands](user-stories/operations/us-ops-10-run-admission-commands.md).
+
 ## Cookbook
 
 [The cookbook](docs/cookbook/README.md) explains how the packages are combined, with code taken

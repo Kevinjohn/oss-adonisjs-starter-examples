@@ -1,3 +1,4 @@
+import logger from '@adonisjs/core/services/logger'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
@@ -88,7 +89,11 @@ export default defineConfig({
    */
   notify: app.inTest
     ? accountKitNotify
-    : createLogNotifications({ brandName: 'Account Kit Example', environment }),
+    : createLogNotifications({
+        logger: () => logger,
+        brandName: 'Account Kit Example',
+        environment,
+      }),
   /**
    * Account Kit revokes registered sessions and advances the credential revision; the native guard
    * checks both on each request. The app has no separate credential store to update.

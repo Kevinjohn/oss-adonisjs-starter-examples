@@ -1,7 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
 import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import type User from '#models/user'
@@ -32,7 +32,7 @@ function canUseMasqueradePair({
 
 export default defineConfig<User, HttpContext>({
   authority: nativeAdapter.authority,
-  policy: {
+  permissions: {
     async canMasquerade(pair) {
       const admission = await app.container.make(AccountAdmission)
       return canUseMasqueradePair(pair) && (await admission.isAdmitted(pair.target.id))
