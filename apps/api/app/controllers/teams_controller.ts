@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import { teamValidator } from '#validators/account_kit'
@@ -11,7 +11,7 @@ export default class TeamsController {
   async store({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
     const { name } = await request.validateUsing(teamValidator)
-    const team = await transaction(db, async (trx) => {
+    const team = await new TransactionManager(db).run(async (trx) => {
       const created = await Team.create({ name }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
@@ -30,7 +30,7 @@ export default class TeamsController {
     return response.ok({
       id: team.id,
       name: team.name,
-      membership: accessControl.clientPayload(membership),
+      membership: accessControl.buildClientMembership(membership),
     })
   }
 

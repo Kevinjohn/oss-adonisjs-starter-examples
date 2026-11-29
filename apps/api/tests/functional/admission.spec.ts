@@ -243,6 +243,13 @@ test.group('Admission', (group) => {
       approval: { status: 'revoked', actorId: ownerAccount.id },
     })
     assert.isString((revoked.body() as { approval: { decidedAt: string } }).approval.decidedAt)
+    const repeatedRevoke = await as(
+      client.visit('account.admissions.revoke', { id: person.id }),
+      owner
+    )
+    assert.equal(repeatedRevoke.status(), 409)
+    assert.equal(refusal(repeatedRevoke).errors[0].code, 'E_ACCOUNT_KIT_ADMISSION_DECISION')
+    assert.equal(repeatedRevoke.header('cache-control'), 'no-store')
     const afterRevoke = await as(client.get('/api/v1/reports'), session)
     assert.equal(afterRevoke.status(), 403)
     assert.equal(refusal(afterRevoke).decision.requirements.approval?.status, 'revoked')
@@ -269,8 +276,9 @@ test.group('Admission', (group) => {
       pendingSession
     )
     assert.equal((await approve).status(), 403)
-    const self = as(client.post(`/api/v1/account/admissions/${owner.id}/approve`), credential)
-    assert.equal((await self).status(), 403)
+    const self = await as(client.visit('account.admissions.approve', { id: owner.id }), credential)
+    assert.equal(self.status(), 403)
+    assert.equal(refusal(self).errors[0].code, 'E_ACCOUNT_KIT_FORBIDDEN')
     const member = await createPerson()
     await grantAdmission(member)
     const memberSession = await signIn(client, member.email)

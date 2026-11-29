@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto'
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import { accountErrorResponse, errors } from '@kevinjohn/adonisjs-account-kit'
-import { E_ACCOUNT_KIT_ADMISSION_REQUIRED } from '@kevinjohn/adonisjs-account-kit/admission'
+import {
+  E_ADMISSION_CONFLICT,
+  E_ADMISSION_FORBIDDEN,
+  E_ADMISSION_POST_COMMIT,
+  E_ADMISSION_REQUIRED,
+} from '@kevinjohn/adonisjs-account-admission/errors'
 import { errors as shieldErrors } from '@adonisjs/shield'
 import { sendAccountError } from '#services/http_responses'
 import SocialProviderExchangeException from '#exceptions/social_provider_exchange_exception'
@@ -61,11 +66,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       return sendAccountError(ctx, 403, 'E_BAD_CSRF_TOKEN', error.message)
     }
     // The structured decision says which requirement is unmet, so the client can explain it.
-    if (error instanceof E_ACCOUNT_KIT_ADMISSION_REQUIRED) {
+    if (error instanceof E_ADMISSION_REQUIRED) {
       return sendAccountError(
         ctx,
         403,
-        E_ACCOUNT_KIT_ADMISSION_REQUIRED.code,
+        'E_ACCOUNT_KIT_ADMISSION_REQUIRED',
         'Admission is required',
         undefined,
         {
@@ -73,7 +78,24 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         }
       )
     }
-    const mapped = accountErrorResponse(error)
+    // Preserve the API's public error codes across the extraction of admission.
+    if (error instanceof E_ADMISSION_CONFLICT) {
+      ctx.response.header('Vary', 'Accept')
+      ctx.response.header('Cache-Control', 'no-store')
+      return sendAccountError(
+        ctx,
+        409,
+        'E_ACCOUNT_KIT_ADMISSION_DECISION',
+        'Account request rejected.'
+      )
+    }
+    const accountError =
+      error instanceof E_ADMISSION_FORBIDDEN
+        ? new errors.E_ACCOUNT_KIT_AUTHORIZATION()
+        : error instanceof E_ADMISSION_POST_COMMIT
+          ? new errors.E_ACCOUNT_KIT_POST_COMMIT()
+          : error
+    const mapped = accountErrorResponse(accountError)
     if (mapped) {
       for (const [name, value] of Object.entries(mapped.headers)) ctx.response.header(name, value)
       const [entry] = mapped.body.errors

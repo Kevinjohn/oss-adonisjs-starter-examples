@@ -1,7 +1,5 @@
 import type { AccountUser, Trx } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
-import app from '@adonisjs/core/services/app'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
 
 const teamExport = accessControlKitCallbacks().exportAccountData
 
@@ -23,7 +21,8 @@ export async function exportAccountData(user: AccountUser, trx: Trx) {
     )
     .where('user_id', user.id)
     .first()
-  const accountAdmission = await app.container.make(AccountAdmission)
+  const { default: accountAdmission } =
+    await import('@kevinjohn/adonisjs-account-admission/services/main')
   if (!(await accountAdmission.isAdmitted(user.id, trx)))
     return { admission: admission ?? null, roles: [], memberships: [] }
   const rows: Array<{ role: string }> = await trx

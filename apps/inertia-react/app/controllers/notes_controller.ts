@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
-import { execute, type Operation } from '@kevinjohn/adonisjs-duplicate-request-guard'
+import { requestDeduplicator, type Operation } from '@kevinjohn/adonisjs-request-deduplication'
 import { createNoteValidator } from '#validators/note'
 
 const createNote: Operation<{ body: string }, undefined, { noteId: number }> = {
@@ -38,11 +38,11 @@ export default class NotesController {
       return response.badRequest({ error: 'body, commandId, and requestKey are required strings' })
     }
     const { body, commandId, requestKey } = note
-    const result = await execute(db.connection(), createNote, {
+    const result = await requestDeduplicator.execute(db.connection(), createNote, {
       actorId: String(user.id),
       scopeId: String(user.id),
       payload: { body },
-      command: { commandId, requestKey },
+      requestIdentity: { commandId, requestKey },
     })
     return response.created(result)
   }

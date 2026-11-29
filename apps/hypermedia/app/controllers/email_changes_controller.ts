@@ -61,7 +61,7 @@ export default class EmailChangesController {
     }
     session.flash(
       'success',
-      'Check the development server output for a confirmation link. Your current email stays active until you confirm it.'
+      'Open the confirmation message in tmp/mailbox. Your current email stays active until you confirm it.'
     )
     return response.redirect().toPath('/settings/email')
   }

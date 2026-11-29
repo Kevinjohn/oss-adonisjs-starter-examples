@@ -14,7 +14,7 @@ export default class EmailVerificationsController {
         'success',
         outcome === 'already_verified'
           ? 'Your email address is already confirmed.'
-          : 'A verification link is on its way. Check the development server output.'
+          : 'A verification link is on its way. Open the message in tmp/mailbox.'
       )
     } catch (error) {
       if (!isDeliveryFailure(error)) throw error

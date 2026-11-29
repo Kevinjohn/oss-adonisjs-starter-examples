@@ -2,7 +2,7 @@ import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
@@ -55,7 +55,7 @@ test.group('masquerade with access control', (group) => {
   }
 
   async function createOwnedTeam(owner: User) {
-    return transaction(db, async (trx) => {
+    return new TransactionManager(db).run(async (trx) => {
       const created = await Team.create({ name: 'Rockets' }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
@@ -86,7 +86,7 @@ test.group('masquerade with access control', (group) => {
     const editor = await createAdmittedUser('editor@example.test')
     masqueradeOperatorEmails.add(operator.email)
 
-    const team = await transaction(db, async (trx) => {
+    const team = await new TransactionManager(db).run(async (trx) => {
       const created = await Team.create({ name: 'Rockets' }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,

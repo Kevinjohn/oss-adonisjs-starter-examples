@@ -17,7 +17,7 @@ As an admitted API instance owner, I want to filter and page admission records s
 | `limit`  | Number | Optional; from 1 to 100; default 25 when omitted |
 | `cursor` | String | Optional opaque page continuation                |
 
-- `AdmissionsController.index` derives actor ID from the raw guard and passes validated filters to `this.admission.list`. Results are the package page.
+- `AdmissionsController.index` derives actor ID from the raw guard and passes validated filters to `admission.list`. Results are the package page.
 - Neither team ownership nor knowing another user ID grants this list. An unadmitted actor or a non-instance-owner is refused.
 - Listing is separate from approval/rejection/revocation and does not change a record.
 
@@ -32,13 +32,13 @@ flowchart TD
 
 ## Code flow
 
-Scope: API route and controller through the named Account Kit service boundary; the package owns its records and the handler maps the result.
+Scope: API route and controller through the Account Admission service boundary; the package owns its records and the handler maps the result.
 
 ```mermaid
 flowchart TD
-    A["AdmittedAccountMiddleware calls injected AccountAdmission.require"] --> B["AdmissionsController.index"]
+    A["AdmittedAccountMiddleware calls the Account Admission service.require"] --> B["AdmissionsController.index"]
     B --> C["Read raw actor.id, then validate with admissionListValidator"]
-    C --> D["Injected AccountAdmission.list({ actorId, status, cursor, limit })"]
+    C --> D["Account Admission service.list({ actorId, status, cursor, limit })"]
     D --> E["Owner authorize.list policy; return page"]
 ```
 

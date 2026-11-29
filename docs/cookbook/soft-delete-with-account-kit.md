@@ -45,7 +45,7 @@ router
   async destroy({ auth, response }: HttpContext) {
     const current = await auth.use('web').current()
     await auth.getUserOrFail().delete()
-    await kit.authentication.logout(auth.use('web').forRequest(), undefined, current)
+    await kit.authentication.revokeCredential(auth.use('web').forRequest(), undefined, current)
     return response.redirect().toRoute('session.create')
   }
 ```

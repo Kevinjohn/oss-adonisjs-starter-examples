@@ -5,5 +5,5 @@ export default defineConfig({
   table: 'password_confirmations',
   usersTable: 'users',
   authorize: async (context, request) =>
-    request.action === 'save-secure-note' && request.scope === String(context.account.id),
+    request.operation === 'save-secure-note' && request.scope === String(context.account.id),
 })

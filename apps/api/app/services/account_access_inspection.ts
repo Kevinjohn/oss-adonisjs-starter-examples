@@ -1,20 +1,17 @@
 import { inject } from '@adonisjs/core'
 import { E_ACCOUNT_KIT_ACCOUNT_ACCESS_DENIED, AccountKit } from '@kevinjohn/adonisjs-account-kit'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-kit/admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { isAdmittedOwner } from '#services/account_kit_authorization'
 
 type AuthenticatedActor = { id: number | string }
 
 @inject()
 export class AccountAccessInspection {
-  constructor(
-    private readonly accountKit: AccountKit,
-    private readonly admission: AccountAdmission
-  ) {}
+  constructor(private readonly accountKit: AccountKit) {}
 
   /** Inspect an account only after the authenticated application actor passes its owner policy. */
   async inspectForOwner(actor: AuthenticatedActor, targetUserId: number | string) {
-    if (!(await isAdmittedOwner(this.admission, actor.id))) return null
+    if (!(await isAdmittedOwner(admission, actor.id))) return null
 
     try {
       return await this.accountKit.authentication.inspectAccountAccess({

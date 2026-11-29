@@ -18,6 +18,18 @@ export default defineConfig({
   ],
 
   server: {
+    fs: {
+      // Vite replaces the default deny array when an app supplies its own.
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem,key,p12,pfx,cer,der}',
+        '.npmrc',
+        '.yarnrc.yml',
+        '**/.git/**',
+        '**/tmp/mailbox/**',
+      ],
+    },
     watch: {
       ignored: ['**/storage/**', '**/tmp/**'],
     },

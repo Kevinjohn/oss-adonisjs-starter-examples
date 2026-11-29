@@ -1,12 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import app from '@adonisjs/core/services/app'
-import { AccountAdmission, admissionMiddleware } from '@kevinjohn/adonisjs-account-kit/admission'
+import { createAdmissionMiddleware } from '@kevinjohn/adonisjs-account-admission'
 import { managedGuard } from '#services/account_kit_guard'
 
 const protectedPrefixes = ['masquerade.', 'business.']
-const requireAdmission = admissionMiddleware({
-  admission: () => app.container.make(AccountAdmission),
+const requireAdmission = createAdmissionMiddleware({
   guard: managedGuard,
 })
 
@@ -17,6 +15,6 @@ export default class AccountKitActorAdmissionMiddleware {
     if (!name || !protectedPrefixes.some((prefix) => name.startsWith(prefix))) {
       return next()
     }
-    return requireAdmission(ctx, next)
+    return requireAdmission.handle(ctx, next)
   }
 }

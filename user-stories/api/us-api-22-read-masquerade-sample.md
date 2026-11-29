@@ -6,7 +6,7 @@ As an API caller, I want to inspect the effective account so that I can see whic
 **Access:** Authenticated API effective account. The sample route uses `api_effective` regardless of `ACCOUNT_KIT_AUTH_STRATEGY`.
 **Entry:** `GET /api/v1/masquerade/account`.
 **Documentation:** [API app guide](../../apps/api/README.md#api).
-**Source:** [Masquerade sample routes](../../apps/api/start/masquerade_routes.ts), [Context middleware](../../apps/api/app/middleware/masquerade_context_middleware.ts).
+**Source:** [Masquerade sample routes](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.8.0/src/http/context_middleware.ts).
 **Coverage:** [Masquerade functional tests](../../apps/api/tests/functional/masquerade.spec.ts).
 
 ## Acceptance criteria
@@ -38,4 +38,4 @@ flowchart TD
     F --> G["Return effective account ID and email"]
 ```
 
-**Code references:** [Mounted sample and context integration](../../apps/api/start/masquerade_routes.ts), [Context middleware](../../apps/api/app/middleware/masquerade_context_middleware.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).
+**Code references:** [Mounted sample and context integration](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.8.0/src/http/context_middleware.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).

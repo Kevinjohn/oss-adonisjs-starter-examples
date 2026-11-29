@@ -54,7 +54,7 @@ export default class NewAccountController {
       'success',
       followUpFailed
         ? 'Your account was created, but we could not confirm the verification email was sent. Wait a minute, then request a fresh link from your dashboard.'
-        : 'Account created. Check the development server output for your verification link.'
+        : 'Account created. Open the verification message in tmp/mailbox.'
     )
     return response.redirect().toRoute('dashboard')
   }

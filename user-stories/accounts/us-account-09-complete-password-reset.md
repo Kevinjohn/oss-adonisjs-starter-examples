@@ -23,7 +23,7 @@ As the recipient of a reset link, I want to choose a new password so that I can 
 - The API limits reset completion requests through `accountPublicLimit('password-reset')`.
 - Inertia terminates the current raw web session after a successful reset when signed in; Hypermedia redirects to sign-in without terminating it. The proof does not sign the browser in as the token owner.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 

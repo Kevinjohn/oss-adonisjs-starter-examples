@@ -3,7 +3,7 @@ import { HttpContext } from '@adonisjs/core/http'
 import { errors } from '@kevinjohn/adonisjs-masquerade'
 import type { MasqueradeErrorCode, StartInput, StopInput } from '@kevinjohn/adonisjs-masquerade'
 import { isMasqueradeRequestError } from '@kevinjohn/adonisjs-masquerade/http'
-import type { MasqueradeRuntime } from '@kevinjohn/adonisjs-masquerade/masquerade_provider'
+import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 
 type FormAction = 'start' | 'stop'
 type FormBody = Record<string, unknown>
@@ -21,9 +21,8 @@ export class MasqueradeFormService {
   }
 
   async transition(action: FormAction, body: FormBody | undefined): Promise<MasqueradeFormFlash> {
-    const { containerResolver, request } = this.#context
+    const { request } = this.#context
     try {
-      const runtime = (await containerResolver.make('masquerade.runtime')) as MasqueradeRuntime
       // Like the package controller, control only from a route on the operator's raw guard.
       if (runtime.selectGuard(this.#context).kind !== 'raw')
         throw new errors.E_MASQUERADE_UNAVAILABLE()

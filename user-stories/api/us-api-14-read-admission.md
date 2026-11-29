@@ -11,7 +11,7 @@ As an API account holder, I want to read my current admission requirements so th
 
 ## Acceptance criteria
 
-- No editable input exists. `this.admission.current(readAccountInput(ctx))` returns a decision; the controller returns only `decision` to the client.
+- No editable input exists. `admission.current(readAccountInput(ctx))` returns a decision; the controller returns only `decision` to the client.
 - The example requires invitation evidence and owner approval, plus allowed email domain when `ACCOUNT_KIT_ADMISSION_DOMAINS` is configured. A positive individual requirement is not equivalent to an admitted overall decision.
 - A stale/restricted credential can be refused by the package; being allowed to read the decision does not bypass the admitted-account gate. Decisions are learned through this status route; the admission service does not send a notification.
 
@@ -26,11 +26,11 @@ flowchart TD
 
 ## Code flow
 
-Scope: API route and controller through the named Account Kit service boundary; the package owns its records and the handler maps the result.
+Scope: API route and controller through the Account Admission service boundary; the package owns its records and the handler maps the result.
 
 ```mermaid
 flowchart TD
-    A["AdmissionsController.show"] --> B["Injected AccountAdmission.current(readAccountInput(ctx))"]
+    A["AdmissionsController.show"] --> B["Account Admission service.current(readAccountInput(ctx))"]
     B --> C["Return response.ok(decision)"]
 ```
 

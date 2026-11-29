@@ -9,9 +9,7 @@ When Masquerade is combined with Account Kit, register its account blocker and a
 <!-- source: apps/hypermedia/start/kernel.ts -->
 ```ts
   accountKitBlocker: () =>
-    import('@kevinjohn/adonisjs-masquerade/account-kit/middleware').then((module) => ({
-      default: module.AccountKitAccountBlocker,
-    })),
+    import('@kevinjohn/adonisjs-masquerade/account-kit/account_blocker_middleware'),
 ```
 
 <!-- prettier-ignore-end -->
@@ -62,7 +60,7 @@ router
 <!-- source: apps/hypermedia/app/controllers/session_controller.ts -->
 ```ts
   async destroy({ auth, response }: HttpContext) {
-    await kit.authentication.logout(
+    await kit.authentication.revokeCredential(
       auth.use('web').forRequest(),
       undefined,
       await auth.use('web').current()
@@ -86,7 +84,7 @@ router.use([
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/stale_browser_session_middleware'),
-  () => import('#middleware/masquerade_context_middleware'),
+  () => import('@kevinjohn/adonisjs-masquerade/masquerade_context_middleware'),
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/share_masquerade_status_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
@@ -98,7 +96,7 @@ router.use([
 
 The stale-session middleware clears browser state when the raw guard rejects an existing sign-in. It runs before Masquerade context so effective authentication starts with the cleaned session. Configure the raw and effective guards together in [browser auth configuration](../../apps/hypermedia/config/auth.ts).
 
-`apps/inertia-react` and `apps/inertia-vue` use the same session guards and blocker as Hypermedia; `apps/api` uses bearer tokens, names its blocker `accountKitAccountBlocker` and keeps account routes on the raw Account Kit guard.
+React and Vue use the same session guards and blocker as Hypermedia. The [API control routes](../../apps/api/start/masquerade_routes.ts) call `runtime.registerRoutes` on the Masquerade service with the raw bearer guard. Account management uses the raw guard and the API's `accountKitAccountBlocker` named middleware.
 
 The integration tests exercise this recipe in [API](../../apps/api/tests/functional/masquerade_account_blocker.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/masquerade_account_blocker.spec.ts), [React](../../apps/inertia-react/tests/functional/masquerade_account_blocker.spec.ts) and [Vue](../../apps/inertia-vue/tests/functional/masquerade_account_blocker.spec.ts).
 

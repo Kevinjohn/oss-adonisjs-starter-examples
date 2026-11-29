@@ -5,10 +5,7 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
 import { createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
-import {
-  withAdmissionCleanup,
-  withInvitationEvidence,
-} from '@kevinjohn/adonisjs-account-kit/admission'
+import { withAdmissionCleanup, withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
 import { notifications } from '#services/account_kit_notifications'
 import { createNotify } from '#config/account_kit_notifications'
 import { onCredentialsChangedTransaction } from '#config/account_kit_credential_notice'
@@ -109,5 +106,5 @@ export default defineConfig({
   onAccountDeletingTransaction: withAdmissionCleanup(teamCallbacks.onAccountDeletingTransaction),
   exportAccountData,
   onCredentialsChangedTransaction,
-  onLifecycleEvent: async (event) => notifications.recordLifecycle(event),
+  onLifecycleNotification: async (event) => notifications.recordLifecycle(event),
 })

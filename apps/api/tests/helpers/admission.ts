@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
-import { transaction } from '@kevinjohn/adonisjs-account-kit/transaction'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 
@@ -34,7 +34,7 @@ export async function grantAdmittedOwner(user: Person) {
 
 /** A team the user owns, through Access Control. Returns its id as the invitation `scope`. */
 export async function createOwnedTeam(user: Person, name = 'Example team') {
-  const team = await transaction(db, async (trx) => {
+  const team = await new TransactionManager(db).run(async (trx) => {
     const created = await Team.create({ name }, { client: trx })
     await accessControl.memberships.createFirstMember({ scopeId: created.id, userId: user.id, trx })
     return created

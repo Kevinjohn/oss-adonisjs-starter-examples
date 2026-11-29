@@ -600,7 +600,11 @@ test.group('native account journeys', (group) => {
         .update({ created_at: DateTime.now().minus({ minutes: 2 }).toSQL() })
       accountKitNotifications.notify.accountActivationProvision = notify
       await page.getByRole('button', { name: 'Send a fresh verification link' }).click()
-      await page.getByText(/A verification link is on its way/).waitFor()
+      await page
+        .getByText('A verification link is on its way. Open the message in tmp/mailbox.', {
+          exact: true,
+        })
+        .waitFor()
       const token = accountKitNotifications.tokenFor('accountActivationProvision', user.email)
       await page.goto(`/verify-email/${encodeURIComponent(token)}`)
       await page.getByLabel('Choose a password').fill('RecoveryPass123!')

@@ -12,7 +12,7 @@ As an admitted API instance owner, I want to approve a selected account's admiss
 ## Acceptance criteria
 
 - `id` must be a canonical positive decimal safe-integer user ID, with source spelling no longer than 64 characters. No client actor ID or approval status body is trusted by this handler.
-- `AdmissionsController.approve` delegates to `decide(ctx, 'approve')`, which calls `this.admission.approve({ actorId, userId })` and returns `{ userId, approval }`.
+- `AdmissionsController.approve` passes the raw actor ID and route ID to `AdmissionDecisionService.apply`. The service validates the target, calls `AccountAdmission.approve({ actorId, userId })` and returns `{ userId, approval }`.
 - This changes the approval component only. Approval alone does not satisfy invitation/domain requirements.
 - Invalid ID, owner-policy refusal, self-approval or package state failure is surfaced; the handler does not send a decision notification.
 
@@ -28,14 +28,14 @@ flowchart TD
 
 ## Code flow
 
-Scope: API route and controller through the named Account Kit service boundary; the package owns its records and the handler maps the result.
+Scope: API route and controller through the Account Admission service boundary; the package owns its records and the handler maps the result.
 
 ```mermaid
 flowchart TD
-    A["AdmittedAccountMiddleware calls injected AccountAdmission.require"] --> B["AdmissionsController.approve"]
-    B --> C{"decide reads raw actor.id. Does requireUserIdParam accept target?"}
+    A["AdmittedAccountMiddleware calls the Account Admission service.require"] --> B["AdmissionsController.approve"]
+    B --> C{"AdmissionDecisionService.apply validates target ID"}
     C -->|No| I["Return 422"]
-    C -->|Yes| D["Injected AccountAdmission.approve({ actorId, userId })"]
+    C -->|Yes| D["Account Admission service.approve({ actorId, userId })"]
     D --> E{"Owner policy allows decision and actor differs from target?"}
     E -->|No| F["Return refusal; no approval response"]
     E -->|Yes| G["Apply approval transition"]

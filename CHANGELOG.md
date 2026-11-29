@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- All four starters adopt Account Kit 0.11.0, Access Control 0.5.0, Masquerade 0.8.0 and
+  `@kevinjohn/adonisjs-request-deduplication` 0.4.0. Note retry identifiers and receipt tables stay
+  the same.
+- The API adopts Account Admission 0.1.0 while preserving bearer authentication, existing
+  admission records and the public admission error codes. Operator commands now use `admission:*`.
+- Hypermedia, React and Vue adopt Confirm Action with Password 0.7.0. Run `node ace migration:run`
+  before starting the updated app to rename `password_confirmations.action` to `operation`.
+- Browser development email previews, including reset and invitation links, now go to one
+  private file per message in the app’s `tmp/mailbox/` directory. Open the file to follow its link.
+
 - Track `apps/api/.env.test` with `SESSION_DRIVER=memory` and narrow the `TST-15` convention
   departure to `apps/hypermedia/.env.test`.
 

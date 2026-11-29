@@ -37,7 +37,7 @@ function canUseMasqueradePair({
 
 export default defineConfig<User, HttpContext>({
   authority: nativeAdapter.authority,
-  policy: {
+  permissions: {
     async canMasquerade(pair) {
       return canUseMasqueradePair(pair)
     },

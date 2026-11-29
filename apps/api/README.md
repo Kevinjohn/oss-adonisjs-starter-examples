@@ -82,10 +82,10 @@ and sample endpoints belong to the default bearer configuration.
 
 ### Account admission
 
-The Account Kit provider binds `AccountAdmission`. The
+The standalone Account Admission package provides the configured admission service. The
 [admissions controller](app/controllers/admissions_controller.ts) and
-[admitted-account middleware](app/middleware/admitted_account_middleware.ts) receive
-it through `@inject()` and their constructors.
+[admitted-account middleware](app/middleware/admitted_account_middleware.ts) use the
+service exported by `@kevinjohn/adonisjs-account-admission/services/main`.
 
 Account holders use `GET /api/v1/account/admission` and
 `POST /api/v1/account/admission/request` while their approval is pending. The owner
@@ -94,8 +94,8 @@ takes the actor ID from the raw guard, validates the list filters or target ID a
 composes the HTTP response. The service applies the
 [owner policy](app/services/account_kit_authorization.ts) from the admission configuration.
 
-The [account inspection helper](app/services/account_access_inspection.ts) receives
-`AccountAdmission` and `AccountKit` through its constructor. It checks the caller's
+The [account inspection helper](app/services/account_access_inspection.ts) uses Account Admission
+and Account Kit. It checks the caller's
 admission and owner role before inspecting an account or comparing a captured revision.
 
 ## Combined interactions

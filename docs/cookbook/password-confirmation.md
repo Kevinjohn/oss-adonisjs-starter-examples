@@ -17,7 +17,7 @@ The intent binds the confirmation to the exact note content and owner:
 <!-- source: apps/hypermedia/app/services/secure_notes.ts -->
 ```ts
 export function buildNoteRequest(userId: number | string, body: string) {
-  return { action: 'save-secure-note', scope: String(userId), intent: { body } }
+  return { operation: 'save-secure-note', scope: String(userId), intent: { body } }
 }
 ```
 
@@ -38,6 +38,8 @@ into the confirmation request. The Save form shows the confirmed draft and submi
 ID. The service looks up the pending draft by the submitted ID and registered sign-in before using
 its note body. If a later confirmation replaces the pending note, Save in an older tab is rejected and
 the newer confirmation remains available.
+
+When upgrading from Confirm Action with Password 0.6.0, stop the old application instances before running `node ace migration:run`. Each browser kit includes a [migration](../../apps/hypermedia/database/migrations/1810000003004_rename_password_confirmation_action.ts) that renames `password_confirmations.action` to `operation`. This preserves existing confirmations and intent hashes. Start the new instances after the rename. Deployments that customize the table name must use the configured name in the migration.
 
 The pending-note migration adds one row per registered sign-in, with cascading cleanup on logout.
 Account deletion uses the same managed logout to revoke the sign-in and clear browser session data.
