@@ -24,7 +24,7 @@ As an invitation recipient, I want to accept a valid invitation so that I can cr
 - Invalid-page recovery: Hypermedia shows the unavailable invitation with no recovery control on that page; React and Vue offer **Sign in**.
 - If a recognized delivery or post-commit failure follows committed acceptance, the browser logs it and still reports the account ready; API logs it and returns `202` with `accepted: true`.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 

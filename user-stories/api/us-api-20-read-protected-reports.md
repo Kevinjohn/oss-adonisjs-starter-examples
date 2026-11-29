@@ -31,7 +31,7 @@ Scope: API route and controller through the Account Admission service boundary; 
 ```mermaid
 flowchart TD
     A["Route authentication with resolveGuardName"] --> B["AdmittedAccountMiddleware.handle"]
-    B --> C["Injected AccountAdmission.require(readAccountInput(ctx))"]
+    B --> C["Account Admission service.require(readAccountInput(ctx))"]
     C --> D["ReportsController.index"]
     D --> E["response.ok({ reports: [] })"]
 ```

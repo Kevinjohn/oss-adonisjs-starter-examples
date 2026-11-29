@@ -1,13 +1,8 @@
-import logger from '@adonisjs/core/services/logger'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
-import {
-  createActionUrls,
-  createLogNotifications,
-  createLucidAdapter,
-  defineConfig,
-} from '@kevinjohn/adonisjs-account-kit'
+import { createDevelopmentNotifications } from '#config/development_mailbox'
+import { createActionUrls, createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
 import { accountKitNotify } from '#services/account_kit_notifications'
 
@@ -84,13 +79,13 @@ export default defineConfig({
     },
   }),
   /**
-   * Prints each email, link included, to the server log, and refuses to boot in production.
-   * Before deploying, add @adonisjs/mail and switch to createMailNotifications.
+   * Writes a private local preview and refuses to boot in production.
+   * Before deploying, configure an email transport with createMailNotifications.
    */
   notify: app.inTest
     ? accountKitNotify
-    : createLogNotifications({
-        logger: () => logger,
+    : createDevelopmentNotifications({
+        directory: app.tmpPath('mailbox'),
         brandName: 'Account Kit Example',
         environment,
       }),

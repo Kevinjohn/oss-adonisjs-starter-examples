@@ -1,6 +1,6 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { readAccountInput } from '#services/account_input'
 import { AdmissionDecisionService } from '#services/admission_decision_service'
 import { admissionListValidator } from '#validators/admission'
@@ -14,27 +14,24 @@ import { admissionListValidator } from '#validators/admission'
 export default class AdmissionsController {
   #decisions: AdmissionDecisionService
 
-  constructor(
-    private readonly admission: AccountAdmission,
-    decisions: AdmissionDecisionService
-  ) {
+  constructor(decisions: AdmissionDecisionService) {
     this.#decisions = decisions
   }
 
   async show({ auth, session, response }: HttpContext) {
-    const { decision } = await this.admission.current(readAccountInput({ auth, session }))
+    const { decision } = await admission.current(readAccountInput({ auth, session }))
     return response.ok(decision)
   }
 
   async request({ auth, session, response }: HttpContext) {
-    const record = await this.admission.request(readAccountInput({ auth, session }))
+    const record = await admission.request(readAccountInput({ auth, session }))
     return response.ok({ requestedAt: record.requestedAt })
   }
 
   async index({ auth, request, response }: HttpContext) {
     const actor = await auth.getUserOrFail()
     const { status, cursor, limit } = await request.validateUsing(admissionListValidator)
-    return response.ok(await this.admission.list({ actorId: actor.id, status, cursor, limit }))
+    return response.ok(await admission.list({ actorId: actor.id, status, cursor, limit }))
   }
 
   async approve({ auth, response, params }: HttpContext) {

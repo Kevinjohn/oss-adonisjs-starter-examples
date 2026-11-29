@@ -26,7 +26,7 @@ As a signed-in account owner, I want to request verification of a new email addr
 - Incorrect password, duplicate address or field-validation refusal leaves the existing state unchanged. The browser-only same-address and unconfirmed-address checks do not apply to the API profile PATCH.
 - If browser email delivery fails after the request is saved, Hypermedia, React and Vue log the failure and show an error that says the request was saved but delivery is uncertain. API handles recognized post-commit delivery errors as `{ updated: true }` and logs them. Neither result guarantees a message arrived.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 
@@ -41,7 +41,7 @@ flowchart TD
     C -->|Yes| E["New address is pending; current address remains active"]
     E --> F{"Confirmation notice delivered?"}
     F -->|No| G["See that request was saved; delivery is uncertain"]
-    F -->|Yes| H["Obtain the supplied development proof link from server output; API also records it in process memory"]
+    F -->|Yes| H["Read the browser development mailbox or API development output"]
     H --> I{"Confirm link completed?"}
     I -->|No| J["Continue using current address"]
     I -->|Yes| K["Sign in with confirmed address"]

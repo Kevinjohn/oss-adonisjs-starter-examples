@@ -19,7 +19,7 @@ As a person who may own an account, I want to request a password-reset link so t
 - Browser delivery failure is logged but keeps the same acknowledgement. The API logs recognized delivery/post-commit failure while keeping the accepted response, so clients cannot use the result to enumerate accounts.
 - Invalid email input is returned as validation feedback; it does not start a recovery request.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 

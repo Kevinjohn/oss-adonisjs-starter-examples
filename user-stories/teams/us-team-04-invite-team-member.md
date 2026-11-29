@@ -24,7 +24,7 @@ As a verified team member with invitation permission, I want to invite a person 
 - Successful browser send redirects with `Invitation sent to <email>.`; if its delivery callback fails, the controller logs the failure but still shows that same flash. API returns `201` with invitation ID or `202` when delivery is deferred. Neither response proves an email arrived.
 - Invalid email, scope, role permission or account eligibility is refused. For bearer API requests, the token also needs `invitations:create` ability.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 

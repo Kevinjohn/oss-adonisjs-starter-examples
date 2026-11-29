@@ -24,7 +24,7 @@ As a signed-in account owner, I want to replace my current password so that I ca
 - Once the password update commits, a later notification/follow-up failure does not roll it back. Hypermedia shows committed success with a notification warning; React and Vue log the failure and distinguish delivery failure from another follow-up problem in success feedback; API logs the committed follow-up failure and returns `{ changed: true }`.
 - Browser sends the current registered sign-in handle as `keepCurrent`. After Account Kit changes the password, the session guard regenerates the browser session ID and stores the returned revision. Other sign-ins end. API token mode keeps only the caller's token (`keepCurrent`); API session mode regenerates that session and records the revision. The browser flashes success and any follow-up warning after refreshing the session. If the refresh fails after the password change committed, the failure propagates and the new password remains in effect.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): development proof links use server output, and the API also records notices in process memory; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
 
 ## User flow
 

@@ -32,10 +32,10 @@ Scope: API route and controller through the Account Admission service boundary; 
 
 ```mermaid
 flowchart TD
-    A["AdmittedAccountMiddleware calls injected AccountAdmission.require"] --> B["AdmissionsController.reject"]
+    A["AdmittedAccountMiddleware calls the Account Admission service.require"] --> B["AdmissionsController.reject"]
     B --> C{"AdmissionDecisionService.apply validates target ID"}
     C -->|No| I["Return 422"]
-    C -->|Yes| D["Injected AccountAdmission.reject({ actorId, userId })"]
+    C -->|Yes| D["Account Admission service.reject({ actorId, userId })"]
     D --> E["Owner policy and package transition"]
     E --> F["Return response.ok userId/approval"]
 ```

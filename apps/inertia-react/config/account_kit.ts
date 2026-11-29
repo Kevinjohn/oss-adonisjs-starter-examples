@@ -1,14 +1,9 @@
-import logger from '@adonisjs/core/services/logger'
 import type { NotificationCallbacks } from '@kevinjohn/adonisjs-account-kit/types'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
-import {
-  createActionUrls,
-  createLogNotifications,
-  createLucidAdapter,
-  defineConfig,
-} from '@kevinjohn/adonisjs-account-kit'
+import { createDevelopmentNotifications } from '#config/development_mailbox'
+import { createActionUrls, createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
 
 const environment = app.inProduction ? 'production' : app.inTest ? 'test' : 'development'
@@ -44,8 +39,8 @@ const users = createLucidAdapter(loadUser, {
  * file, drop `notifyOverrides`, `lifecycleOverrides` and the wrappers built from them, and pass
  * the application's callbacks to `defineConfig` directly.
  */
-export const notifyOverrides: NotificationCallbacks = createLogNotifications({
-  logger: () => logger,
+export const notifyOverrides: NotificationCallbacks = createDevelopmentNotifications({
+  directory: app.tmpPath('mailbox'),
   brandName: 'My App',
   environment,
 })
@@ -107,8 +102,8 @@ export default defineConfig({
     },
   }),
   /**
-   * Prints each email, link included, to the server log, and refuses to boot in production.
-   * Before deploying, add @adonisjs/mail and switch to createMailNotifications.
+   * Writes a private local preview and refuses to boot in production.
+   * Before deploying, configure an email transport with createMailNotifications.
    */
   notify,
   /**

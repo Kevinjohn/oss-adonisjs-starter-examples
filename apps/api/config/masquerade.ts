@@ -1,7 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
 import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
-import { AccountAdmission } from '@kevinjohn/adonisjs-account-admission'
 import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import type User from '#models/user'
@@ -34,7 +33,8 @@ export default defineConfig<User, HttpContext>({
   authority: nativeAdapter.authority,
   permissions: {
     async canMasquerade(pair) {
-      const admission = await app.container.make(AccountAdmission)
+      const { default: admission } =
+        await import('@kevinjohn/adonisjs-account-admission/services/main')
       return canUseMasqueradePair(pair) && (await admission.isAdmitted(pair.target.id))
     },
     // Edit permission never overrides sensitive() or the need for allowMutation().

@@ -244,7 +244,7 @@ test.group('Admission', (group) => {
     })
     assert.isString((revoked.body() as { approval: { decidedAt: string } }).approval.decidedAt)
     const repeatedRevoke = await as(
-      client.post(`/api/v1/account/admissions/${person.id}/revoke`),
+      client.visit('account.admissions.revoke', { id: person.id }),
       owner
     )
     assert.equal(repeatedRevoke.status(), 409)
@@ -276,7 +276,7 @@ test.group('Admission', (group) => {
       pendingSession
     )
     assert.equal((await approve).status(), 403)
-    const self = await as(client.post(`/api/v1/account/admissions/${owner.id}/approve`), credential)
+    const self = await as(client.visit('account.admissions.approve', { id: owner.id }), credential)
     assert.equal(self.status(), 403)
     assert.equal(refusal(self).errors[0].code, 'E_ACCOUNT_KIT_FORBIDDEN')
     const member = await createPerson()

@@ -21,6 +21,10 @@ node ace migration:run
 pnpm dev
 ```
 
+Development email previews are saved in this app’s `tmp/mailbox/` directory. Open the newest
+message to use its verification, password-reset or invitation link. Configure an email transport
+before running in production.
+
 ## Try it
 
 After running the migrations, seed the demo data from the app directory (use another terminal
