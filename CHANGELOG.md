@@ -2,18 +2,25 @@
 
 ## Unreleased
 
-- All four starters adopt Account Kit 0.11.0, Access Control 0.5.0, Masquerade 0.8.0 and
-  `@kevinjohn/adonisjs-request-deduplication` 0.4.0. Note retry identifiers and receipt tables stay
-  the same.
-- The API adopts Account Admission 0.1.0 while preserving bearer authentication, existing
-  admission records and the public admission error codes. Operator commands now use `admission:*`.
-- Hypermedia, React and Vue adopt Confirm Action with Password 0.7.0. Run `node ace migration:run`
-  before starting the updated app to rename `password_confirmations.action` to `operation`.
-- Browser development email previews, including reset and invitation links, now go to one
-  private file per message in the app’s `tmp/mailbox/` directory. Open the file to follow its link.
+## v0.18.0
 
-- Track `apps/api/.env.test` with `SESSION_DRIVER=memory` and narrow the `TST-15` convention
-  departure to `apps/hypermedia/.env.test`.
+- API, Hypermedia, React and Vue now use Account Kit 0.11.0, Access Control 0.5.0,
+  Masquerade 0.8.0 and Request Deduplication 0.4.0. The renamed package is
+  `@kevinjohn/adonisjs-request-deduplication`. Existing note retry identifiers and receipt tables
+  stay the same.
+- The API uses the standalone Account Admission 0.1.0 package. Bearer tokens remain the default.
+  Existing admission records and public error codes are preserved. Operator commands now use
+  `admission:*`.
+- Hypermedia, React and Vue use Confirm Action with Password 0.7.0. Before starting an upgraded
+  browser app, run `node ace migration:run` from its directory. The reversible migration renames
+  `password_confirmations.action` to `operation` and preserves existing rows.
+- Browser development email previews are saved as one private file per message in the app’s
+  `tmp/mailbox/` directory. To follow a password-reset, verification or invitation link, open the
+  newest message there. Vite excludes that directory from file serving. Configure an email
+  transport before running in production.
+- The API validates social callback inputs, and Hypermedia validates form input before saving it
+  for redisplay. The API test environment uses memory sessions. Hypermedia continues testing its
+  configured database session store.
 
 ## v0.17.1
 
