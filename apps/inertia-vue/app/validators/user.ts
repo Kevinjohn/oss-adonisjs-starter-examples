@@ -28,8 +28,40 @@ export const accountMessages = new SimpleMessagesProvider(
  */
 // Account Kit stores addresses trimmed and lowercase, so the unique check must compare them that way.
 export const email = () => vine.string().trim().toLowerCase().email().maxLength(254)
-// Matches Account Kit's default passwordPolicy of 8 to 256 characters.
-export const password = () => vine.string().minLength(8).maxLength(256)
+
+const passwordLimits = { minLength: 8, maxLength: 256 } as const
+
+// Account Kit counts Unicode code points for new passwords.
+const passwordLength = vine.createRule(
+  (value, _, field) => {
+    if (typeof value !== 'string') return
+    const { minLength: min, maxLength: max } = passwordLimits
+    const length = value.length > 2 * max ? max + 1 : [...value].length
+    if (length < min) {
+      field.report(
+        'The {{ field }} field must have at least {{ min }} characters',
+        'minLength',
+        field,
+        { min }
+      )
+    } else if (length > max) {
+      field.report(
+        'The {{ field }} field must not be greater than {{ max }} characters',
+        'maxLength',
+        field,
+        { max }
+      )
+    }
+  },
+  {
+    toJSONSchema(schema) {
+      schema.minLength = passwordLimits.minLength
+      schema.maxLength = passwordLimits.maxLength
+    },
+  }
+)
+
+export const password = () => vine.string().use(passwordLength())
 
 /**
  * Validator to use when performing self-signup.
