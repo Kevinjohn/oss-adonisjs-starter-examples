@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.19.0
+
 - All four starters use Account Kit 0.13.0, Access Control 0.7.0, Masquerade 0.10.0,
   Origin Guard 0.6.0, Request Deduplication 0.6.0, Lucid Checked Columns 0.6.0 and
   Lucid Soft Delete 0.6.0. Their user models compose the renamed `withSoftDeletes` mixin.
