@@ -50,8 +50,8 @@ test.group('secure note confirmation', (group) => {
     assert.equal(notes[0].body, 'Remember  this')
     const [confirmation] = await db
       .from('password_confirmations')
-      .select('sign_in_id', 'consumed_at')
-    assert.isNumber(confirmation.sign_in_id)
+      .select('account_session_id', 'consumed_at')
+    assert.isNumber(confirmation.account_session_id)
     assert.isNotNull(confirmation.consumed_at)
     await page.goto('/settings/secure-note')
     assert.equal(await page.getByRole('button', { name: 'Save confirmed note' }).count(), 0)
@@ -166,7 +166,7 @@ test.group('secure note confirmation', (group) => {
       .from('password_confirmations')
       .where('id', pendingNote.confirmation_id)
     assert.lengthOf(confirmations, 1)
-    assert.equal(confirmations[0].sign_in_id, pendingNote.sign_in_id)
+    assert.equal(confirmations[0].account_session_id, pendingNote.sign_in_id)
     assert.isNull(confirmations[0].consumed_at)
 
     await page.getByRole('button', { name: 'Log out' }).click()

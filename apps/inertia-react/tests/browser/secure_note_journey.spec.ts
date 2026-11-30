@@ -50,8 +50,8 @@ test.group('secure note confirmation', (group) => {
     assert.equal(notes[0].body, 'Remember  this')
     const [confirmation] = await db
       .from('password_confirmations')
-      .select('sign_in_id', 'consumed_at')
-    assert.isNumber(confirmation.sign_in_id)
+      .select('account_session_id', 'consumed_at')
+    assert.isNumber(confirmation.account_session_id)
     assert.isNotNull(confirmation.consumed_at)
     await page.goto('/settings/secure-note')
     assert.equal(await page.getByRole('button', { name: 'Save confirmed note' }).count(), 0)

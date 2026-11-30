@@ -9,7 +9,7 @@ See the cookbook for [public origin validation](../../docs/cookbook/public-origi
 [replay-safe notes](../../docs/cookbook/duplicate-request-guard.md) and
 [checked reading-list labels](../../docs/cookbook/checked-columns.md). Use an Account Kit bearer token for the note and reading-list requests.
 
-The guarded-note example requires the default SQLite connection. Duplicate Request Guard 0.3.1 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
+The guarded-note example requires the default SQLite connection. Request Deduplication 0.5.0 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
 
 See [Recover a row from an API starter backup](../../docs/cookbook/sqlite-backup.md) to verify a SQLite backup and read a seeded account from a staged restore.
 
@@ -82,6 +82,9 @@ and sample endpoints belong to the default bearer configuration.
 
 ### Account admission
 
+See the [Account Admission recipe](../../docs/cookbook/account-admission.md) for the route and hook
+wiring and the request-to-approval journey.
+
 The standalone Account Admission package provides the configured admission service. The
 [admissions controller](app/controllers/admissions_controller.ts) and
 [admitted-account middleware](app/middleware/admitted_account_middleware.ts) use the
@@ -100,5 +103,5 @@ admission and owner role before inspecting an account or comparing a captured re
 
 ## Combined interactions
 
-See the sandbox's [API team request instructions](https://github.com/Kevinjohn/oss-adonisjs-starter-examples#api-team-requests)
+See the [API team request instructions](../../README.md#api-team-requests)
 for the bearer-token ability and context header required by the combined API app.

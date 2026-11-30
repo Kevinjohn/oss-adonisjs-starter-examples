@@ -1,0 +1,103 @@
+# Account Admission in the API
+
+The API starter uses Account Kit for sign-in and [Account Admission 0.2.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.2.0) to control access to
+application data. A signed-in account can check its own admission status and ask for approval
+while protected routes remain closed. The default API uses bearer tokens.
+
+## Set the requirements
+
+The API registers the [admission provider](../../apps/api/adonisrc.ts) and configures
+[admission requirements](../../apps/api/config/admission.ts). The starter requires invitation
+evidence and owner approval, with an optional domain allowlist from `ACCOUNT_KIT_ADMISSION_DOMAINS`.
+Protected routes also require a verified account.
+
+Account Kit records invitation evidence through `withInvitationEvidence`, which wraps Access
+Control's membership callback in the same acceptance transaction. The configuration also wires
+`withAdmissionCleanup` to the transaction hook used when Account Kit account deletion is enabled.
+The starter keeps that Account Kit feature disabled and demonstrates Lucid soft deletion through
+its own controller.
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/api/config/account_kit.ts -->
+```ts
+  onInvitationAccepted: withInvitationEvidence(teamCallbacks.onInvitationAccepted),
+  // Inactive here: they run only when `accountDeletion` and `dataExport` are enabled.
+  onAccountDeletingTransaction: withAdmissionCleanup(teamCallbacks.onAccountDeletingTransaction),
+```
+
+<!-- prettier-ignore-end -->
+
+## Put status and requests on the raw guard
+
+The [account routes](../../apps/api/start/routes.ts) authenticate with `resolveGuardName()`, which
+selects raw `api` for bearer tokens or raw `web` in the session reference. The bearer account
+blocker also prevents active masquerade from reaching these actions. The
+[account input helper](../../apps/api/app/services/account_input.ts) reads the account ID and
+credential from this raw guard. The controller calls the configured admission service for status
+and requests.
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/api/app/controllers/admissions_controller.ts -->
+```ts
+  async show({ auth, session, response }: HttpContext) {
+    const { decision } = await admission.current(readAccountInput({ auth, session }))
+    return response.ok(decision)
+  }
+
+  async request({ auth, session, response }: HttpContext) {
+    const record = await admission.request(readAccountInput({ auth, session }))
+    return response.ok({ requestedAt: record.requestedAt })
+  }
+```
+
+<!-- prettier-ignore-end -->
+
+## Require an admitted instance owner to decide
+
+The [admitted-account middleware](../../apps/api/app/middleware/admitted_account_middleware.ts)
+calls `admission.require` before the list and decision actions. The package then applies the
+starter's [owner policy](../../apps/api/app/services/account_kit_authorization.ts), which checks
+the instance-wide `owner` role in `role_assignments`. Team ownership is a separate Access Control
+role. The [decision service](../../apps/api/app/services/admission_decision_service.ts) validates
+the target user ID and uses the authenticated actor ID from the controller.
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/api/start/routes.ts -->
+```ts
+            // These remain reachable while admission is pending, rejected or revoked.
+            router.get('admission', [controllers.Admissions, 'show'])
+            router.post('admission/request', [controllers.Admissions, 'request'])
+            router
+              .get('admissions', [controllers.Admissions, 'index'])
+              .use(middleware.admittedAccount())
+            router
+              .post('admissions/:id/approve', [controllers.Admissions, 'approve'])
+              .use(middleware.admittedAccount())
+            router
+              .post('admissions/:id/reject', [controllers.Admissions, 'reject'])
+              .use(middleware.admittedAccount())
+            router
+              .post('admissions/:id/revoke', [controllers.Admissions, 'revoke'])
+              .use(middleware.admittedAccount())
+```
+
+<!-- prettier-ignore-end -->
+
+## Follow an admission request
+
+With a verified account that has accepted an invitation and a separately authenticated, admitted
+instance owner, follow the same sequence as the [API integration test](../../apps/api/tests/functional/admission.spec.ts).
+Use each account's own bearer token.
+
+1. As the invited account, send `GET /api/v1/account/admission` to see the pending decision.
+   `GET /api/v1/reports` returns 403 while approval is pending.
+2. As the invited account, send `POST /api/v1/account/admission/request`. The response includes
+   `requestedAt`.
+3. As the owner, send `GET /api/v1/account/admissions?status=pending` and use the requester's
+   user ID for `POST /api/v1/account/admissions/:id/approve`.
+4. As the admitted account, read admission status again or retry `GET /api/v1/reports`. The
+   reports route now returns 200. Clients can check status for the decision because the package
+   sends no approval notification.
