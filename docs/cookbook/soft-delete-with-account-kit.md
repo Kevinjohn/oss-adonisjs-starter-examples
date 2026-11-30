@@ -8,14 +8,14 @@ The Hypermedia app uses Account Kit for sign-in and Soft Delete to keep deleted 
 
 <!-- source: apps/hypermedia/app/models/user.ts -->
 ```ts
-import { SoftDeletes } from '@kevinjohn/adonisjs-lucid-soft-delete'
+import { withSoftDeletes } from '@kevinjohn/adonisjs-lucid-soft-delete'
 
-export default class User extends compose(UserSchema, withAuthFinder(hash), SoftDeletes) {
+export default class User extends compose(UserSchema, withAuthFinder(hash), withSoftDeletes) {
 ```
 
 <!-- prettier-ignore-end -->
 
-`SoftDeletes` changes `user.delete()` into a soft deletion and excludes deleted rows from normal model queries. The app also supplies the nullable `deleted_at` column in `database/migrations/1758943359073_add_deleted_at_to_users.ts`.
+`withSoftDeletes` changes `user.delete()` into a soft deletion and excludes deleted rows from normal model queries. The app also supplies the nullable `deleted_at` column in `database/migrations/1758943359073_add_deleted_at_to_users.ts`.
 
 ## Protect self-deletion routes
 

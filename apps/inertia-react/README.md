@@ -76,5 +76,5 @@ Use the IDs returned by the app for Alice, Bob and **Demo team**; they depend on
 
 ## Combined interactions
 
-See the sandbox's [API team request instructions](https://github.com/Kevinjohn/oss-adonisjs-starter-examples#api-team-requests)
+See the [API team request instructions](../../README.md#api-team-requests)
 for the bearer-token ability and context header required by the combined API app.

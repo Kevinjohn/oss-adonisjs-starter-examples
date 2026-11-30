@@ -6,7 +6,7 @@ As an API caller, I want to try a protected sample action so that I can see when
 **Access:** Authenticated API effective account with a current Masquerade context. Access-token control requests also require the `masquerade` ability. The sample route uses `api_effective` regardless of `ACCOUNT_KIT_AUTH_STRATEGY`.
 **Entry:** Read `GET /masquerade` with the raw bearer credential, then send `POST /api/v1/masquerade/sensitive` with its current `X-Masquerade-Context`.
 **Documentation:** [API app guide](../../apps/api/README.md#api).
-**Source:** [Masquerade sample route and sensitive marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.8.0/src/http/context_middleware.ts).
+**Source:** [Masquerade sample route and sensitive marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.9.0/src/http/context_middleware.ts).
 **Coverage:** [Masquerade functional tests](../../apps/api/tests/functional/masquerade.spec.ts).
 
 ## Acceptance criteria
@@ -48,4 +48,4 @@ flowchart TD
     J -->|No: idle| L["api_effective handler returns allowed true"]
 ```
 
-**Code references:** [Raw control mount and sample marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.8.0/src/http/context_middleware.ts), [Enforcement configuration](../../apps/api/config/masquerade.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).
+**Code references:** [Raw control mount and sample marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.9.0/src/http/context_middleware.ts), [Enforcement configuration](../../apps/api/config/masquerade.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).

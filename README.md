@@ -9,12 +9,12 @@ deduplication, password confirmation and masquerade context headers — across f
 
 ## What is included
 
-| App                                      | Auth & UI style                    | Packages demonstrated                                                                                                                                |
-| ---------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/api](apps/api)                     | Bearer tokens (JSON API)           | Account Kit, Account Admission, Access Control, Masquerade, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns            |
-| [apps/hypermedia](apps/hypermedia)       | Browser sessions (Edge)            | Account Kit, Access Control, Masquerade, Confirm Action with Password, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns |
-| [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                     |
-| [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                     |
+| App                                      | Auth & UI style                    | Packages demonstrated                                                                                                                                    |
+| ---------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/api](apps/api)                     | Bearer tokens (JSON API)           | Account Kit, Account Admission, Access Control, Masquerade, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns, SQLite Backup |
+| [apps/hypermedia](apps/hypermedia)       | Browser sessions (Edge)            | Account Kit, Access Control, Masquerade, Confirm Action with Password, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns     |
+| [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                         |
+| [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                         |
 
 Every release tag (for example `v0.18.0`) pins a verified, tested combination of package versions
 across all four apps.
@@ -43,17 +43,22 @@ pnpm test:app --kit api
 
 ## Key integration details
 
-- **API masquerade context.** Bearer-token team routes use tokens with the `masquerade` ability.
-  Fetch `GET /masquerade` and send its `contextToken` as `X-Masquerade-Context` on team writes
-  (including while idle), refreshing after starting or stopping masquerade. Account management and
-  deleted-account admin routes stay on the raw Account Kit guard.
+- **API masquerade context.** See [API team requests](#api-team-requests) for bearer-token team routes.
 - **Browser password confirmation.** The three session apps demonstrate two-step password
   confirmation for a secure note, rejecting active masquerade and spending the confirmation inside
   the write transaction; see the
   [password confirmation recipe](docs/cookbook/password-confirmation.md).
 - **Admission commands.** The API app uses the standalone Account Admission package (`admission:*`
-  Ace commands); see
-  [us-ops-10-run-admission-commands.md](user-stories/operations/us-ops-10-run-admission-commands.md).
+  Ace commands). See the [admission recipe](docs/cookbook/account-admission.md) and
+  [operator commands](user-stories/operations/us-ops-10-run-admission-commands.md).
+
+## API team requests
+
+For the scoped API team read and rename, use a bearer token with the `masquerade` ability. Login
+returns a full-access token with this ability. Read `GET /masquerade` with the same bearer token and
+send its `contextToken` as `X-Masquerade-Context` on `PATCH /api/v1/teams/:scopeId`, including while
+idle. Refresh the context after starting or stopping masquerade. Scoped team membership follows
+the effective account. Account management and deleted-account administration use the raw guard.
 
 ## Package ecosystem
 

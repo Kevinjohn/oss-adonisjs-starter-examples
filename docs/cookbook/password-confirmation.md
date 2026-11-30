@@ -26,8 +26,9 @@ export function buildNoteRequest(userId: number | string, body: string) {
 Enable the feature and configure the idle expiry in the [Account Kit configuration](../../apps/hypermedia/config/account_kit.ts).
 
 The existing `account_sessions` migration creates the registry referenced by
-`password_confirmations.sign_in_id`. The native guard stores Account Kit's handle at sign-in and checks it on each request. Password changes preserve the current registry
-row while ending other sign-ins; logout removes the current row.
+`password_confirmations.account_session_id`. The native guard stores Account Kit's handle at sign-in
+and checks it on each request. Password changes preserve the current registry row while ending
+other sign-ins. Logout removes the current row.
 
 Sessions created before this registry was enabled have no session handle. They are signed out on
 their next request and need to sign in once after adopting these examples.
@@ -39,7 +40,14 @@ ID. The service looks up the pending draft by the submitted ID and registered si
 its note body. If a later confirmation replaces the pending note, Save in an older tab is rejected and
 the newer confirmation remains available.
 
-When upgrading from Confirm Action with Password 0.6.0, stop the old application instances before running `node ace migration:run`. Each browser kit includes a [migration](../../apps/hypermedia/database/migrations/1810000003004_rename_password_confirmation_action.ts) that renames `password_confirmations.action` to `operation`. This preserves existing confirmations and intent hashes. Start the new instances after the rename. Deployments that customize the table name must use the configured name in the migration.
+When upgrading from Confirm Action with Password 0.7.0 to 0.8.0, stop the old application
+instances and run `node ace migration:run` before starting the new ones. The browser kits'
+[reversible migration](../../apps/hypermedia/database/migrations/1810000003005_rename_password_confirmation_account_session.ts)
+renames `password_confirmations.sign_in_id` to `account_session_id`, preserving existing rows, the
+index and the foreign key to `account_sessions`. Account Kit still exposes `signInId`, and
+`pending_secure_notes.sign_in_id` still identifies the pending draft's sign-in.
+
+When upgrading from Confirm Action with Password 0.6.0 to 0.7.0, stop the old application instances before running `node ace migration:run`. Each browser kit includes a [migration](../../apps/hypermedia/database/migrations/1810000003004_rename_password_confirmation_action.ts) that renames `password_confirmations.action` to `operation`. This preserves existing confirmations and intent hashes. Start the new instances after the rename. Deployments that customize the table name must use the configured name in the migration.
 
 The pending-note migration adds one row per registered sign-in, with cascading cleanup on logout.
 Account deletion uses the same managed logout to revoke the sign-in and clear browser session data.
