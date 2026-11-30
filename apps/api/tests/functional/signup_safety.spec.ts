@@ -181,10 +181,7 @@ test.group('Signup safety', (group) => {
     })
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
-  test('signup accepts a password within the shared 256 character limit', async ({
-    client,
-    assert,
-  }) => {
+  test('signup enforces the shared Unicode password length limits', async ({ client, assert }) => {
     const config = (await configProvider.resolve<ResolvedConfig>(app, accountKitConfig))!
     assert.equal(config.passwordPolicy.minLength, referencePasswordLimits.minLength)
     assert.equal(config.passwordPolicy.maxLength, referencePasswordLimits.maxLength)
@@ -195,7 +192,8 @@ test.group('Signup safety', (group) => {
     assert.equal(config.passwordPolicy.minScore, 0)
     assert.deepEqual(referencePasswordLimits, { minLength: 8, maxLength: 256 })
     await limiter.clear(['memory'])
-    const password = 'LongPassword123!'.padEnd(256, 'x')
+    const passwordPrefix = 'LongPassword123!'
+    const password = passwordPrefix + '🔑'.repeat(256 - passwordPrefix.length)
     const registration = await client.post('/api/v1/auth/signup').json({
       fullName: 'Long Password User',
       email: `long-password-${randomUUID()}@example.test`,
@@ -205,7 +203,7 @@ test.group('Signup safety', (group) => {
     assert.equal(registration.status(), 200)
     assert.isString(responseBody<{ data: { token: string } }>(registration).data.token)
 
-    const tooShortPassword = 'Short1!'
+    const tooShortPassword = 'Short1🔑'
     const rejectedShort = await client.post('/api/v1/auth/signup').json({
       fullName: 'Short Password User',
       email: `short-password-${randomUUID()}@example.test`,
@@ -213,6 +211,13 @@ test.group('Signup safety', (group) => {
       passwordConfirmation: tooShortPassword,
     })
     assert.equal(rejectedShort.status(), 422)
+    assert.include(
+      responseBody<{ errors: { field: string; rule: string }[] }>(rejectedShort).errors[0],
+      {
+        field: 'password',
+        rule: 'minLength',
+      }
+    )
 
     const tooLongPassword = `${password}x`
     const rejectedRegistration = await client.post('/api/v1/auth/signup').json({
@@ -222,5 +227,9 @@ test.group('Signup safety', (group) => {
       passwordConfirmation: tooLongPassword,
     })
     assert.equal(rejectedRegistration.status(), 422)
+    assert.include(
+      responseBody<{ errors: { field: string; rule: string }[] }>(rejectedRegistration).errors[0],
+      { field: 'password', rule: 'maxLength' }
+    )
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 })

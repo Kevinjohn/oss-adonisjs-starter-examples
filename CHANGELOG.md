@@ -2,11 +2,12 @@
 
 ## Unreleased
 
-- All four starters use Account Kit 0.12.0, Access Control 0.6.0, Masquerade 0.9.0,
-  Origin Guard 0.5.0, Request Deduplication 0.5.0, Lucid Checked Columns 0.5.0 and
-  Lucid Soft Delete 0.5.0. Their user models compose the renamed `withSoftDeletes` mixin.
-- API uses Account Admission 0.2.0 and SQLite Backup 0.6.0. Bearer tokens remain the default.
-- Hypermedia, React and Vue use Confirm Action with Password 0.8.0. Stop the old app and run
+- All four starters use Account Kit 0.13.0, Access Control 0.7.0, Masquerade 0.10.0,
+  Origin Guard 0.6.0, Request Deduplication 0.6.0, Lucid Checked Columns 0.6.0 and
+  Lucid Soft Delete 0.6.0. Their user models compose the renamed `withSoftDeletes` mixin.
+- All four starters count Unicode code points when validating new passwords, matching Account Kit.
+- API uses Account Admission 0.3.0 and SQLite Backup 0.7.0. Bearer tokens remain the default.
+- Hypermedia, React and Vue use Confirm Action with Password 0.9.0. Stop the old app and run
   `node ace migration:run` from its directory before starting the upgrade. The reversible
   migration renames `password_confirmations.sign_in_id` to `account_session_id` and preserves
   existing confirmations and pending drafts.
