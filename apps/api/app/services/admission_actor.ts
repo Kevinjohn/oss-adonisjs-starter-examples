@@ -34,7 +34,7 @@ export function readAdmissionActor(
           .select('credentials_changed_at')
           .where('id', input.userId)
           .first()
-        if (!user || !Object.hasOwn(input, 'revision')) return null
+        if (!user || !('revision' in input)) return null
         if (input.revision !== readIsoTimestamp(user.credentials_changed_at)) return null
       }
       return input.userId
