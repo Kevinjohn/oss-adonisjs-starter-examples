@@ -2,7 +2,7 @@
 
 As a kit operator, I want to run the Ace commands that the installed Account Kit, Masquerade, Access Control and SQLite Backup packages register so that I can perform their operator tasks from the kit's own application directory.
 
-**Status:** Operator; commands read from the tagged package source (`@kevinjohn/adonisjs-account-kit` 0.13.0, `@kevinjohn/adonisjs-masquerade` 0.10.0, `@kevinjohn/adonisjs-access-control` 0.7.0), not runtime-tested here. Flag spellings are the kebab-case form Ace derives from each declared flag.
+**Status:** Operator. Source-reviewed for Masquerade 0.12.2 and SQLite Backup 0.9.1. The Account Kit and Access Control command tables cite their original reviewed versions. Flag spellings are the kebab-case form Ace derives from each declared flag.
 **Access:** Kit operator with the kit's dependencies installed, a configured `.env` and, for commands that read or write application data, a migrated database.
 **Entry:** From `apps/<kit>`: `node ace <command>`, for a command registered by that kit's `commands` list in `adonisrc.ts`.
 **Documentation:** [Run an app](../../README.md#run-an-app).
@@ -11,7 +11,7 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 ## Acceptance criteria
 
 - Every kit registers three package command modules: Account Kit (`@kevinjohn/adonisjs-account-kit/commands`), Masquerade (`@kevinjohn/adonisjs-masquerade/commands`) and Access Control (`@kevinjohn/adonisjs-access-control/commands`).
-- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.7.0 command loader](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.7.0/commands/main.ts). That loader exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.7.0/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.7.0/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
+- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.9.1 command loader](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/main.ts). That loader exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
 - A command that is not registered by the kit is not available in that kit. Application commands in a kit's `./commands` directory are scanned separately.
 - The sandbox does not wrap these commands. The command loaders define the available package commands.
 
@@ -27,14 +27,14 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 | `account-kit:reset-link`        | argument `email`; `--print` (print the reset link instead of emailing it)                                                                                                                                                                                                          | Issue a password-reset link for an account, replacing its live reset link                                         |
 | `account-kit:openapi`           | `--output` (write to this file instead of stdout), `--title`, `--api-version`                                                                                                                                                                                                      | Print an OpenAPI 3.1 document for the registered managed routes                                                   |
 
-### Masquerade commands (0.10.0, `/commands`)
+### Masquerade commands (0.12.2, `/commands`)
 
-| Command             | Arguments and flags                                                                                                                                                                                                                                    | Purpose (package description)                                                                                      |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `masquerade:prune`  | `--batch-size` (number, 1–1000, default 100)                                                                                                                                                                                                           | Expire outdated masquerade modes and prune retained events                                                         |
-| `masquerade:routes` | `--verify` (exit 1 for findings), repeatable `--allow-outside-effective` (exact route exclusions in verify mode)                                                                                                                                       | Report masquerade route coverage and markers. Verification reports unclassified or incompatible routes.            |
-| `masquerade:status` | `--limit` (number, 1–1000, default 50)                                                                                                                                                                                                                 | List active masquerade modes (namespace, actor, incarnation, target, access, expiry)                               |
-| `masquerade:stop`   | `--actor` (operator account ID, at most 255 bytes), `--incarnation` (only with `--actor`, at most 128 bytes), `--all` (scan active modes in batches), `--force` (skip the `--all` confirmation); pass exactly one of `--actor` or `--all`, else exit 1 | End an operator's active masquerade mode, or scan every active mode until none remain or a batch makes no progress |
+| Command             | Arguments and flags                                                                                                                                                                                                                                    | Purpose (package description)                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `masquerade:prune`  | `--batch-size` (number, 1–1000, default 100)                                                                                                                                                                                                           | Expire outdated masquerade modes and prune retained events                                              |
+| `masquerade:routes` | `--verify` (exit 1 for findings), repeatable `--allow-outside-effective` (exact route exclusions in verify mode)                                                                                                                                       | Report masquerade route coverage and markers. Verification reports unclassified or incompatible routes. |
+| `masquerade:status` | `--limit` (number, 1–1000, default 50)                                                                                                                                                                                                                 | List active masquerade modes (namespace, actor, incarnation, target, access, expiry)                    |
+| `masquerade:stop`   | `--actor` (operator account ID, at most 255 bytes), `--incarnation` (only with `--actor`, at most 128 bytes), `--all` (scan active modes in batches), `--force` (skip the `--all` confirmation); pass exactly one of `--actor` or `--all`, else exit 1 | End an operator's active mode or scan for modes to stop in bounded batches                              |
 
 ### Access Control commands (0.7.0, `/commands`)
 
@@ -43,7 +43,9 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 | `access-control:doctor` | `--scope` (restrict the row checks to one scope id), `--json` (print JSON) | Check the memberships table against `config/access_control.ts` and the installed Account Kit version (exactly 0.13.0); exit code 0 when every check passes; 1 when a check fails, including a missing memberships table or column, missing or mismatched Account Kit; 2 when the doctor could not run, including an unreadable installed package manifest |
 
 - `masquerade:prune` processes expiry and event retention in a bounded pass. If a phase fails, it exits unsuccessfully and reports the failed phase plus confirmed expiry/deletion counts; an uncertain commit is identified separately.
-- `masquerade:stop --all` reports how many modes it stopped if a batch makes no progress and asks the operator to run it again for remaining modes.
+- `masquerade:status` applies its limit after excluding modes whose deadlines had passed when the scan began. Its table rows show the selected active mode summaries.
+- `masquerade:stop --all` also scans expired modes and reports them separately when cleared. If the scan reaches its batch limit or makes no progress, it reports how many modes it stopped and asks the operator to retry.
+- With Lucid, status and bulk stop warn once per skipped owner in the scanned range when an active row is malformed or its revision is exhausted. The warning shows namespace, actor ID and incarnation, with binary key components shown as `blobHex`. Inspect the reported rows in the control store. They stay active in storage and do not count toward the list limit or the stopped or expired totals. See the [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/docs/guide/operations.md#see-and-end-active-modes).
 
 ## User flow
 
@@ -58,7 +60,7 @@ flowchart TD
 
 ## Code flow
 
-Scope: registration of package command modules in each kit; command implementations live in the pinned packages and are outside this story except for the names and flags recorded above.
+The flow ends when Ace hands the command to the registered package loader. The [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/docs/guide/operations.md#see-and-end-active-modes) documents status and bulk stop. The [SQLite recovery drill](us-ops-11-recover-a-sqlite-row.md) follows the API kit’s backup commands.
 
 ```mermaid
 flowchart TD
