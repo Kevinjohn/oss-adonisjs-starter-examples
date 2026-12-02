@@ -1,6 +1,6 @@
 # Account Admission in the API
 
-The API starter uses Account Kit for sign-in and [Account Admission 0.7.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.7.0) to control access to
+The API starter uses Account Kit for sign-in and [Account Admission 0.8.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.8.0) to control access to
 application data. A signed-in account can check its own admission status and ask for approval
 while protected routes remain closed. The default API uses bearer tokens.
 
@@ -12,18 +12,18 @@ evidence and owner approval, with an optional domain allowlist from `ACCOUNT_KIT
 Protected routes also require a verified account.
 
 Account Kit records invitation evidence through `withInvitationEvidence`, which wraps Access
-Control's membership callback in the same acceptance transaction. The configuration also wires
-`withAdmissionCleanup` to the transaction hook used when Account Kit account deletion is enabled.
-The starter keeps that Account Kit feature disabled and demonstrates Lucid soft deletion through
-its own controller.
+Control's membership callback in the same acceptance transaction. The shared
+`prepareAccountDeletion` callback protects the remaining instance owner and composes
+`withAdmissionCleanup` with Access Control's deletion hook. Both the starter's soft-delete
+controller and the configured Account Kit deletion hook use it. Kit's permanent account-deletion
+feature remains disabled; the starter demonstrates recoverable Lucid soft deletion.
 
 <!-- prettier-ignore-start -->
 
 <!-- source: apps/api/config/account_kit.ts -->
 ```ts
   onInvitationAccepted: withInvitationEvidence(teamCallbacks.onInvitationAccepted),
-  // Inactive here: they run only when `accountDeletion` and `dataExport` are enabled.
-  onAccountDeletingTransaction: withAdmissionCleanup(teamCallbacks.onAccountDeletingTransaction),
+  onAccountDeletingTransaction: prepareAccountDeletion,
 ```
 
 <!-- prettier-ignore-end -->
@@ -63,11 +63,23 @@ the instance-wide `owner` role in `role_assignments`. Team ownership is a separa
 role. The [decision service](../../apps/api/app/services/admission_decision_service.ts) validates
 the target user ID. The [actor helper](../../apps/api/app/services/admission_actor.ts) captures the
 raw authenticated credential and passes `credential: 'live'`. Inside Admission's transaction it
-locks the native bearer token or database-session row and checks expiry. Session requests also
-recheck the credential revision under the account lock. A credential revoked after HTTP
-authentication therefore cannot list requests or decide approval.
+uses Account Kit's `currentInTransaction` to recheck the account, credential revision, access
+policy and native bearer-token ownership under the supplied transaction. A supplemental native
+store check retains token expiry and database-session row existence, expiry and locking. The API's
+optional session reference does not use Kit's session registry, so that native-store check is
+still required. A credential revoked after HTTP authentication therefore cannot list requests or
+decide approval. Invalid credentials return HTTP 401; admission policy refusals remain HTTP 403.
 The API session reference requires `SESSION_DRIVER=database`; it refuses cookie and memory
 stores at boot because these checks depend on the native stored session row.
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/api/app/services/admission_actor.ts -->
+```ts
+      const account = await kit.authentication.currentInTransaction(input, trx)
+```
+
+<!-- prettier-ignore-end -->
 
 <!-- prettier-ignore-start -->
 

@@ -1,6 +1,6 @@
 # Soft Delete with Account Kit
 
-The Hypermedia app uses Account Kit for sign-in and Soft Delete to keep deleted user rows available for restoration. Inertia React and Inertia Vue render these session flows with Inertia; `apps/api` uses bearer tokens, `DELETE /api/v1/account` for self-deletion and JSON responses under `/api/v1/admin/deleted-users`.
+Hypermedia, Inertia React and Inertia Vue use Account Kit sessions and keep soft-deleted users available for restoration. The API defaults to bearer tokens and uses `DELETE /api/v1/account` and `/api/v1/admin/deleted-users` for the same lifecycle.
 
 ## Compose the user model
 
@@ -43,16 +43,27 @@ router
 <!-- source: apps/hypermedia/app/controllers/account_deletion_controller.ts -->
 ```ts
   async destroy({ auth, response }: HttpContext) {
-    const current = await auth.use('web').current()
-    await auth.getUserOrFail().delete()
-    await kit.authentication.revokeCredential(auth.use('web').forRequest(), undefined, current)
+    const guard = auth.use('web')
+    const current = await guard.current()
+    await kit.authentication.changeRestriction({
+      userId: current.userId,
+      async change(account, trx) {
+        await kit.authentication.currentInTransaction(current, trx)
+        await prepareAccountDeletion(account, trx)
+        const user = await User.findOrFail(account.id, { client: trx })
+        await user.delete()
+      },
+    })
+    await kit.authentication.revokeCredential(guard.forRequest())
     return response.redirect().toRoute('session.create')
   }
 ```
 
 <!-- prettier-ignore-end -->
 
-The controller captures the registered sign-in, soft-deletes the account, and uses managed logout to revoke that sign-in and clear browser session data before redirecting to login. Pending secure-note rows are removed through their sign-in foreign key.
+The controller captures the raw guard's credential and rechecks it inside the deletion transaction. The Access Control callback refuses team owners until they transfer ownership and removes other memberships. The API also protects the final instance owner who can decide admissions. Its composed callback removes the departing user's admission record and clears references to them as an approver.
+
+`changeRestriction` holds the account lock and advances the credential revision and revokes sign-ins in the same transaction as the cleanup and soft deletion. The API revokes bearer tokens under its default strategy. Browser session rows are revoked in the same transaction. The browser apps clear the caller's session data after commit. Pending secure-note rows are removed by their sign-in foreign key. If a transaction step fails, the account, memberships, admission records and credentials retain their prior state.
 
 ## Expose deleted-account administration
 
@@ -89,7 +100,7 @@ router
 
 <!-- prettier-ignore-end -->
 
-Restoration selects only deleted rows and makes the account visible to normal queries again; the combined tests confirm that the same credentials then work.
+Restoration makes the user row visible to normal queries again. The user can sign in to obtain a fresh credential. Earlier bearer tokens and copied session cookies stay revoked. Memberships and admission evidence removed during deletion must be granted again where the app requires them.
 
 ## Reject sign-in while deleted
 
@@ -106,6 +117,6 @@ const users = createLucidAdapter(loadUser, {
 
 <!-- prettier-ignore-end -->
 
-`loadUser` loads this `User` model, and `SessionController.store` calls `kit.authentication.login` through this adapter. The adapter's normal Lucid lookup inherits the model's Soft Delete query filter, so a deleted account is not found and login fails with invalid credentials; Hypermedia displays its usual incorrect-email-or-password message. This is enforced by the model query filter, not `authentication.canAccess`, which returns `true` in this app.
+`loadUser` loads this `User` model, and `SessionController.store` calls `kit.authentication.login` through this adapter. The adapter inherits the model's Soft Delete query filter. When it cannot find the user row, Account Kit rejects the sign-in and Hypermedia shows its usual incorrect-email-or-password message.
 
-The integration tests exercise this recipe in [API](../../apps/api/tests/functional/account_kit_soft_delete.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/soft_delete_sign_in.spec.ts), [React](../../apps/inertia-react/tests/functional/soft_delete_sign_in.spec.ts) and [Vue](../../apps/inertia-vue/tests/functional/soft_delete_sign_in.spec.ts).
+The functional tests cover owner refusal, rollback, restored sign-in and rejection of earlier credentials. [API](../../apps/api/tests/functional/account_kit_soft_delete.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/soft_delete.spec.ts), [React](../../apps/inertia-react/tests/functional/soft_delete.spec.ts), [Vue](../../apps/inertia-vue/tests/functional/soft_delete.spec.ts).

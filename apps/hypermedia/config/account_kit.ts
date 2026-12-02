@@ -27,6 +27,8 @@ const fullNameFrom = (data: unknown) => {
  */
 const teamCallbacks = accessControlKitCallbacks()
 
+export const prepareAccountDeletion = teamCallbacks.onAccountDeletingTransaction
+
 const users = createLucidAdapter(loadUser, {
   mapRegistrationData(data, user) {
     user.fullName = fullNameFrom(data)
@@ -62,7 +64,7 @@ export default defineConfig({
    */
   authorize: teamCallbacks.authorize,
   onInvitationAccepted: teamCallbacks.onInvitationAccepted,
-  onAccountDeletingTransaction: teamCallbacks.onAccountDeletingTransaction,
+  onAccountDeletingTransaction: prepareAccountDeletion,
   exportAccountData: teamCallbacks.exportAccountData,
   /**
    * Links are built from APP_URL only, and must use HTTPS outside localhost.

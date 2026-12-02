@@ -9,7 +9,7 @@ Source baseline: committed apps and catalogue inputs at Starter Examples `614a05
 - **Application visitor/account owner:** registers, authenticates, manages their native account, joins teams and controls their own credentials.
 - **Team member/editor/inviter:** acts with the Access Control membership and permission resolved for the account authenticated on that route.
 - **Configured support operator:** account listed by the kit's Masquerade configuration; host `canMasquerade` policy and, for edit, `canEdit` must approve. The target's normal business permission still applies.
-- **Soft-delete administrator:** existing account with `is_soft_delete_admin` set to true through a trusted database operation; route guard determines which account is checked.
+- **Soft-delete administrator:** existing account with `is_soft_delete_admin` set to true through a trusted database operation; browser routes check the effective account. API routes check the raw account after the [credential and restriction gate](../apps/api/app/middleware/account_access_middleware.ts).
 - **App operator:** runs migrations, development server and optional demo seeder for one kit.
 - **App maintainer:** makes shared app and cookbook changes in Starter Examples and validates affected committed apps.
 - **Package maintainer:** changes package implementation and validates package-local consumers and contracts in that package repository.
