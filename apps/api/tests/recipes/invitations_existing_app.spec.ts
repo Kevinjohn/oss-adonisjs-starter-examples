@@ -1,4 +1,3 @@
-/* eslint-disable @unicorn/filename-case -- P6 names acceptance specs after the recipe slug. */
 /* eslint-disable @unicorn/no-await-expression-member -- Keep each assertion next to its request. */
 
 import { test } from '@japa/runner'

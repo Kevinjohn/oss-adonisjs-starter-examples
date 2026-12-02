@@ -11,7 +11,7 @@ export default class EmailVerificationsController {
       'success',
       result === 'already_verified'
         ? 'Your email address is already confirmed.'
-        : 'A current verification link may already be in your email. Requests within one minute may reuse that link without sending another message. If delivery failed, wait one minute before requesting a new link.'
+        : 'A current verification link may already be in your email. Requests within one minute may reuse that link without sending another message. Use this action if you need a verification link.'
     )
     return response.redirect().back()
   }

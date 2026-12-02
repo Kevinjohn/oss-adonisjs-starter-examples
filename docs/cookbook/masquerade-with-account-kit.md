@@ -113,3 +113,12 @@ schema. Apply future schema changes through new migrations.
   and [events](../../apps/inertia-react/database/migrations/1792342558359_create_masquerade_events_table.ts)
 - Vue [modes](../../apps/inertia-vue/database/migrations/1792342558358_create_masquerade_modes_table.ts)
   and [events](../../apps/inertia-vue/database/migrations/1792342558359_create_masquerade_events_table.ts)
+
+## Upgrade idle-mode storage
+
+Stop the old application and run `node ace migration:run` before starting these package versions.
+Each app includes an append-only `allow_idle_masquerade_mode` migration. It makes
+`masquerade_modes.mode_id` nullable and adds `ended_mode_fingerprint`. Idle rows retain a SHA-256
+fingerprint of their retired mode ID before that ID is cleared. Active modes, context nonces and
+revisions remain unchanged. Downgrading an existing idle row requires a
+pre-upgrade backup; the migration refuses to recreate a retired mode ID.

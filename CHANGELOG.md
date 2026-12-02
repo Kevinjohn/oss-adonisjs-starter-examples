@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- All four starters use Account Kit 0.15.0, Access Control 0.9.0, Masquerade 0.12.0,
+  Request Deduplication 0.8.0, Origin Guard 0.7.0, Lucid Checked Columns 0.7.0 and
+  Lucid Soft Delete 0.8.0. Note replay explicitly declares that its access check covers the result.
+- API uses Account Admission 0.7.0 and SQLite Backup 0.9.0. Bearer tokens remain the default.
+  Admission decisions and listing recheck the live credential in the operation's transaction.
+  The optional session reference requires `SESSION_DRIVER=database`.
+- Stop the API before running `node ace migration:run`. The new migration records approval
+  provenance and refuses ambiguous historical decisions until they are classified from audit
+  history; see the [upgrade instructions](docs/cookbook/account-admission.md#upgrade-existing-approval-records).
+- All four apps add a migration for Masquerade's nullable idle mode ID. Stop old instances before
+  running `node ace migration:run`; idle rows retain their context revisions and nonces, and
+  active modes remain unchanged. See [the upgrade instructions](docs/cookbook/masquerade-with-account-kit.md#upgrade-idle-mode-storage).
+- Hypermedia, React and Vue use Confirm Action with Password 0.11.0. Signup recovery permits an
+  immediate fresh verification link after delivery failure.
+
 ## v0.19.0
 
 - All four starters use Account Kit 0.13.0, Access Control 0.7.0, Masquerade 0.10.0,

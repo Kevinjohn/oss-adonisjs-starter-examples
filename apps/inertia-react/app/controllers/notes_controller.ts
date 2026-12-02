@@ -5,6 +5,7 @@ import { createNoteValidator } from '#validators/note'
 
 const createNote: Operation<{ body: string }, undefined, { noteId: number }> = {
   name: 'notes.create',
+  replayVisibility: 'covered-by-access',
   authorizeAccess: async ({ trx, actorId }) => {
     const user = await trx.from('users').where('id', actorId).first()
     if (!user) throw new Error('User no longer exists')

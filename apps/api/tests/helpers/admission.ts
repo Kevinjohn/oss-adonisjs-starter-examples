@@ -15,6 +15,7 @@ export async function grantAdmission(user: Person) {
     invitation_source: 'operator',
     invitation_recorded_at: now,
     approval_status: 'approved',
+    approval_actor_kind: 'operator',
     approval_decided_at: now,
     created_at: now,
     updated_at: now,

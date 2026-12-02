@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import User from '#models/user'
 import accessControl from '#config/access_control'
 import { notifications } from '#services/account_kit_notifications'
@@ -79,8 +80,23 @@ test.group('Release scenarios', (group) => {
     assert.isDefined(notice)
     const token = decodeURIComponent(new URL(notice!.value).pathname.split('/').at(-1)!)
 
-    // Without a team membership the inviter loses invitation authority.
-    await db.from('memberships').where('user_id', inviter.id).delete()
+    // Keep a live owner while the original inviter loses membership and issuance permission.
+    const successor = await User.create({
+      email: `successor-${suffix}@example.test`,
+      password: 'SuccessorPass123!',
+      emailVerifiedAt: DateTime.utc(),
+    })
+    await new TransactionManager(db).run((trx) =>
+      accessControl.memberships.grant({ scopeId: scope, userId: successor.id, role: 'viewer', trx })
+    )
+    await accessControl.memberships.transferOwnership({
+      actor: { id: inviter.id },
+      scopeId: scope,
+      toUserId: successor.id,
+    })
+    await accessControl.memberships.leave({ userId: inviter.id, scopeId: scope })
+    const successorMembership = await accessControl.memberships.find(scope, successor.id)
+    assert.equal(successorMembership?.role, 'owner')
     const deniedSend = client.post('/api/v1/account/invitations')
     if (ownerCredential.bearer) deniedSend.bearerToken(ownerCredential.bearer)
     else {

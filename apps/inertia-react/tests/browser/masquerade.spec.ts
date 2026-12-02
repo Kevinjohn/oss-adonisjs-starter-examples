@@ -59,7 +59,7 @@ test.group('masquerade in the browser', (group) => {
     await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
   })
 
-  test('an expired persisted mode offers recovery without acting-as controls', async ({
+  test('an expired persisted mode hides acting-as controls and recovers through a fresh start', async ({
     visit,
     assert,
   }) => {
@@ -101,10 +101,20 @@ test.group('masquerade in the browser', (group) => {
     )
 
     await page.goto('/masquerade/accounts')
-    await page.getByText('The persisted masquerade mode has expired.', { exact: false }).waitFor()
+    await page.getByRole('button', { name: 'Act as customer@example.test' }).waitFor()
+    await page.getByRole('link', { name: 'Open their dashboard' }).waitFor({ state: 'hidden' })
+    await page.getByText('You are acting as', { exact: false }).waitFor({ state: 'hidden' })
+
+    // Status hides the expired mode, but its context token safely clears it before a new start.
+    await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
+    await page.getByText('This page was out of date. Try again.', { exact: false }).waitFor()
+    const cleared = await db.from('masquerade_modes').first()
+    assert.equal(cleared.state, 'idle')
+    assert.isNull(cleared.mode_id)
+    await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
+    await page.waitForURL('**/dashboard')
+    await page.goto('/masquerade/accounts')
+    await page.getByText('You are acting as', { exact: false }).waitFor()
     await page.getByRole('button', { name: 'Stop masquerade' }).waitFor()
-    await page.getByRole('link', { name: 'Refresh status' }).waitFor()
-    await page.getByRole('link', { name: 'Open their dashboard' }).waitFor({ state: 'detached' })
-    await page.getByText('You are acting as', { exact: false }).waitFor({ state: 'detached' })
   })
 })

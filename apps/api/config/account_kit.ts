@@ -24,8 +24,10 @@ const authStrategy = env.get('ACCOUNT_KIT_AUTH_STRATEGY') ?? 'access_tokens'
 const accountUrl = (path: string, token: string) =>
   new URL(`api/v1/auth/${path}/${encodeURIComponent(token)}`, publicOrigin).toString()
 
-if (env.get('ACCOUNT_KIT_AUTH_STRATEGY') === 'session' && env.get('SESSION_DRIVER') === 'cookie') {
-  throw new Error('account_kit: session authentication requires a server-side session store')
+if (authStrategy === 'session' && env.get('SESSION_DRIVER') !== 'database') {
+  throw new Error(
+    'account_kit: session authentication requires SESSION_DRIVER=database for live admission checks'
+  )
 }
 
 /**

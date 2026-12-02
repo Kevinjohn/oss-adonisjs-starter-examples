@@ -1,6 +1,6 @@
 # Account Admission in the API
 
-The API starter uses Account Kit for sign-in and [Account Admission 0.3.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.3.0) to control access to
+The API starter uses Account Kit for sign-in and [Account Admission 0.7.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.7.0) to control access to
 application data. A signed-in account can check its own admission status and ask for approval
 while protected routes remain closed. The default API uses bearer tokens.
 
@@ -61,7 +61,13 @@ calls `admission.require` before the list and decision actions. The package then
 starter's [owner policy](../../apps/api/app/services/account_kit_authorization.ts), which checks
 the instance-wide `owner` role in `role_assignments`. Team ownership is a separate Access Control
 role. The [decision service](../../apps/api/app/services/admission_decision_service.ts) validates
-the target user ID and uses the authenticated actor ID from the controller.
+the target user ID. The [actor helper](../../apps/api/app/services/admission_actor.ts) captures the
+raw authenticated credential and passes `credential: 'live'`. Inside Admission's transaction it
+locks the native bearer token or database-session row and checks expiry. Session requests also
+recheck the credential revision under the account lock. A credential revoked after HTTP
+authentication therefore cannot list requests or decide approval.
+The API session reference requires `SESSION_DRIVER=database`; it refuses cookie and memory
+stores at boot because these checks depend on the native stored session row.
 
 <!-- prettier-ignore-start -->
 
@@ -101,3 +107,19 @@ Use each account's own bearer token.
 4. As the admitted account, read admission status again or retry `GET /api/v1/reports`. The
    reports route now returns 200. Clients can check status for the decision because the package
    sends no approval notification.
+
+## Upgrade existing approval records
+
+Stop the old application before running `node ace migration:run`. The
+[upgrade migration](../../apps/api/database/migrations/1810000004000_add_admission_approval_actor_kind.ts)
+adds approval provenance without rewriting the original migration. Decisions with an existing
+approver ID are user decisions; waiting bootstrap approvals are operator decisions.
+
+An existing account's decision with a null approver ID is ambiguous: an operator may have made
+it, or its approver may have been deleted. The migration stops before changing the schema when
+it finds such a row. Following the error instructions, add a nullable `varchar(8)` column named
+`approval_actor_kind` if absent, review the audit history, and set each ambiguous decision to
+`user` or `operator` accordingly. Rerun the migration after classification. It preserves those
+audited values. Do not classify these records from the null approver ID alone.
+Only the exact values `user` and `operator` are accepted. Correct any invalid manual value before
+retrying; the migration refuses it before writing records.

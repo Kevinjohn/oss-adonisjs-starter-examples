@@ -75,7 +75,10 @@ Use the IDs returned by the app for Alice, Bob and **Demo team**; they depend on
 
 ### Session reference
 
-The reference test command uses a server-side session store and Shield CSRF protection. From the
+The session reference requires `SESSION_DRIVER=database` so live admission checks can lock the
+stored session. Cookie and memory stores are refused at boot for session authentication.
+Bearer authentication keeps its existing session-store options. The reference test command uses
+Shield CSRF protection. From the
 prepared API app, run `ACCOUNT_KIT_AUTH_STRATEGY=session SESSION_DRIVER=database pnpm test:session`.
 Account and team routes authenticate with the raw `web` guard in this mode. Masquerade controls
 and sample endpoints belong to the default bearer configuration.

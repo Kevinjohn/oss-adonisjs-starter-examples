@@ -53,7 +53,7 @@ export default class NewAccountController {
     session.flash(
       'success',
       followUpFailed
-        ? 'Your account was created, but we could not confirm the verification email was sent. Wait a minute, then request a fresh link from your dashboard.'
+        ? 'Your account was created, but we could not confirm the verification email was sent. Request a fresh link from your dashboard.'
         : 'Account created. Open the verification message in tmp/mailbox.'
     )
     return response.redirect().toRoute('dashboard')

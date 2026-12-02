@@ -4,6 +4,7 @@ import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import { readAccountInput } from '#services/account_input'
 import { AdmissionDecisionService } from '#services/admission_decision_service'
 import { admissionListValidator } from '#validators/admission'
+import { readAdmissionActor } from '#services/admission_actor'
 
 /**
  * The account's own admission status and request, reachable while not admitted, and the owner's
@@ -28,24 +29,27 @@ export default class AdmissionsController {
     return response.ok({ requestedAt: record.requestedAt })
   }
 
-  async index({ auth, request, response }: HttpContext) {
-    const actor = await auth.getUserOrFail()
+  async index({ auth, session, request, response }: HttpContext) {
+    const actor = readAdmissionActor({ auth, session })
     const { status, cursor, limit } = await request.validateUsing(admissionListValidator)
-    return response.ok(await admission.list({ actorId: actor.id, status, cursor, limit }))
+    return response.ok(await admission.list({ ...actor, status, cursor, limit }))
   }
 
-  async approve({ auth, response, params }: HttpContext) {
-    const actor = await auth.getUserOrFail()
-    return response.ok(await this.#decisions.apply(actor.id, params.id, 'approve'))
+  async approve({ auth, session, response, params }: HttpContext) {
+    return response.ok(
+      await this.#decisions.apply(readAdmissionActor({ auth, session }), params.id, 'approve')
+    )
   }
 
-  async reject({ auth, response, params }: HttpContext) {
-    const actor = await auth.getUserOrFail()
-    return response.ok(await this.#decisions.apply(actor.id, params.id, 'reject'))
+  async reject({ auth, session, response, params }: HttpContext) {
+    return response.ok(
+      await this.#decisions.apply(readAdmissionActor({ auth, session }), params.id, 'reject')
+    )
   }
 
-  async revoke({ auth, response, params }: HttpContext) {
-    const actor = await auth.getUserOrFail()
-    return response.ok(await this.#decisions.apply(actor.id, params.id, 'revoke'))
+  async revoke({ auth, session, response, params }: HttpContext) {
+    return response.ok(
+      await this.#decisions.apply(readAdmissionActor({ auth, session }), params.id, 'revoke')
+    )
   }
 }

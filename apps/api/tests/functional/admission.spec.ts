@@ -5,6 +5,7 @@ import { test } from '@japa/runner'
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import admission from '@kevinjohn/adonisjs-account-admission/services/main'
 import User from '#models/user'
 import { notifications } from '#services/account_kit_notifications'
 import {
@@ -83,6 +84,74 @@ test.group('Admission', (group) => {
     const owner = await createPerson(`owner-${randomUUID()}@example.test`)
     const scope = await grantAdmittedOwner(owner)
     return { owner, scope, credential: await signIn(client, owner.email) }
+  }
+
+  /** Pause after the controller captures the authenticated credential, before Admission locks it. */
+  function pauseAdmission(action: 'list' | 'approve') {
+    const original = Reflect.get(admission, action) as (...args: unknown[]) => unknown
+    let signalPaused!: () => void
+    let resume!: () => void
+    const paused = new Promise<void>((resolve) => (signalPaused = resolve))
+    const released = new Promise<void>((resolve) => (resume = resolve))
+    Reflect.set(admission, action, async (input: unknown) => {
+      signalPaused()
+      await released
+      return Reflect.apply(original, admission, [input])
+    })
+    return {
+      paused,
+      release() {
+        Reflect.set(admission, action, original)
+        resume()
+      },
+    }
+  }
+
+  for (const action of ['list', 'approve'] as const) {
+    for (const invalidation of ['deleted', 'expired', 'revision'] as const) {
+      test(`admission ${action} refuses a credential ${invalidation} after HTTP authentication`, async ({
+        client,
+        assert,
+      }) => {
+        const { owner, credential } = await createOwner(client)
+        const person = await createPerson()
+        const barrier = pauseAdmission(action)
+        const pending = (async () =>
+          action === 'list'
+            ? await as(client.get('/api/v1/account/admissions'), credential)
+            : await as(
+                client.post(`/api/v1/account/admissions/${person.id}/approve`),
+                credential
+              ))()
+        try {
+          await Promise.race([
+            barrier.paused,
+            pending.then((response) => {
+              throw new Error(`Request finished before the admission barrier: ${response.status()}`)
+            }),
+          ])
+          if (invalidation === 'revision') {
+            await db
+              .from('users')
+              .where('id', owner.id)
+              .update({ credentials_changed_at: DateTime.utc().toSQL() })
+          } else {
+            const query = isSessionStrategy
+              ? db.from('sessions')
+              : db.from('auth_access_tokens').where('tokenable_id', owner.id)
+            if (invalidation === 'deleted') await query.delete()
+            else await query.update({ expires_at: DateTime.utc().minus({ minutes: 1 }).toJSDate() })
+          }
+        } finally {
+          barrier.release()
+        }
+        const refused = await pending
+        assert.equal(refused.status(), 403, JSON.stringify(refused.body()))
+        assert.equal(refusal(refused).errors[0].code, 'E_ACCOUNT_KIT_FORBIDDEN')
+        const record = await db.from('account_admissions').where('user_id', person.id).first()
+        assert.isNull(record ?? null)
+      }).skip(invalidation === 'revision' && !isSessionStrategy, 'Session credential revision only')
+    }
   }
 
   const decisionOf = (response: ApiResponse) => response.body() as Decision
