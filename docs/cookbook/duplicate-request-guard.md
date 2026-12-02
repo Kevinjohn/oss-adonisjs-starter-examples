@@ -32,6 +32,7 @@ The API app uses the selected raw guard and applies its admission and Account Ki
 ```ts
 const createNote: Operation<{ body: string }, undefined, { noteId: number }> = {
   name: 'notes.create',
+  replayVisibility: 'covered-by-access',
   authorizeAccess: async ({ trx, actorId }) => {
     const user = await trx.from('users').where('id', actorId).first()
     if (!user) throw new Error('User no longer exists')
@@ -50,6 +51,9 @@ The controller gets the owner from the raw guard and uses
 non-whitespace character and both identifiers are nonempty strings. Invalid input returns HTTP 400
 before the receipt operation. The apps pass valid input to `requestDeduplicator.execute` on the Lucid connection, with both parsed identifiers in `requestIdentity`.
 The controller derives both `actorId` and `scopeId` from the authenticated owner.
+`replayVisibility: 'covered-by-access'` declares that this access check covers the entire stored
+result: the response contains only the ID of the note created for that same owner. An operation
+with narrower result visibility needs its own `authorizeReplay` callback instead.
 See the complete controllers in [Hypermedia](../../apps/hypermedia/app/controllers/notes_controller.ts)
 and [API](../../apps/api/app/controllers/notes_controller.ts).
 
