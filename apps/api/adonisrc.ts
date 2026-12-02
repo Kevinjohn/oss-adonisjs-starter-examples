@@ -2,6 +2,7 @@ import { indexEntities } from '@adonisjs/core'
 import { defineConfig } from '@adonisjs/core/app'
 import { generateRegistry } from '@tuyau/core/hooks'
 import { indexPolicies } from '@adonisjs/bouncer'
+import { defineCommands } from '@kevinjohn/adonisjs-account-admission/define_commands'
 
 export default defineConfig({
   /*
@@ -30,7 +31,7 @@ export default defineConfig({
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/session/commands'),
     () => import('@kevinjohn/adonisjs-account-kit/commands'),
-    () => import('@kevinjohn/adonisjs-account-admission/commands'),
+    defineCommands(),
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@adonisjs/bouncer/commands'),

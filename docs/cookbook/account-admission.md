@@ -1,6 +1,6 @@
 # Account Admission in the API
 
-The API starter uses Account Kit for sign-in and [Account Admission 0.8.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.8.0) to control access to
+The API starter uses Account Kit for sign-in and [Account Admission 0.9.0](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.9.0) to control access to
 application data. A signed-in account can check its own admission status and ask for approval
 while protected routes remain closed. The default API uses bearer tokens.
 
@@ -27,6 +27,17 @@ feature remains disabled; the starter demonstrates recoverable Lucid soft deleti
 ```
 
 <!-- prettier-ignore-end -->
+
+## Register the operator commands
+
+The API uses `defineCommands()` from
+`@kevinjohn/adonisjs-account-admission/define_commands` in its
+[command list](../../apps/api/adonisrc.ts). Run `node ace list` from `apps/api` to see
+`admission:approve`, `admission:bootstrap`, `admission:grant-invitation`, and `admission:revoke`.
+
+A host that needs to omit the revoke CLI command can replace this entry with
+`defineCommands({ exclude: ['admission:revoke'] })`. This filters the Ace command list
+and command lookup. HTTP routes and their access rules are configured separately.
 
 ## Put status and requests on the raw guard
 

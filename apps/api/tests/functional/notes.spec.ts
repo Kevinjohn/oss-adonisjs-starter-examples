@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
+import { errors, requestDeduplicator } from '@kevinjohn/adonisjs-request-deduplication'
 import User from '#models/user'
 import { truncateDatabase } from '#tests/helpers/database'
 import { grantAdmittedOwner } from '#tests/helpers/admission'
@@ -68,6 +69,99 @@ test.group('guarded notes', (group) => {
     assert.equal(afterDelete.status(), 201)
     assert.deepEqual(afterDelete.body(), replay.body())
     assert.lengthOf(await db.from('notes').where('user_id', user.id), 0)
+  })
+
+  test('an operator can recover one orphaned receipt so the same bearer request writes once', async ({
+    assert,
+    client,
+  }) => {
+    const user = await User.create({ email: 'notes@example.test', password: 'NotesPass123!' })
+    await grantAdmittedOwner(user)
+    const token = await User.accessTokens.create(user)
+    const bearer = token.value!.release()
+    const input = {
+      body: 'Remember the meeting',
+      commandId: 'orphaned-note',
+      requestKey: 'attempt-1',
+    }
+    const unrelated = {
+      body: 'Remember the appointment',
+      commandId: 'other-note',
+      requestKey: 'attempt-2',
+    }
+    const connection = db.connection()
+    for (const { body, commandId, requestKey } of [input, unrelated]) {
+      const trx = await connection.transaction()
+      try {
+        await assert.rejects(
+          () =>
+            requestDeduplicator.executeIn(
+              trx,
+              {
+                name: 'notes.create',
+                replayVisibility: 'covered-by-access',
+                authorizeAccess() {},
+                async authorizeExecute({ trx: hostTransaction }) {
+                  // Model a host that commits the reservation before any note work runs.
+                  await hostTransaction.commit()
+                },
+                async work() {
+                  assert.fail('Note work must not run after the host commits')
+                },
+              },
+              {
+                actorId: String(user.id),
+                scopeId: String(user.id),
+                payload: { body },
+                requestIdentity: { commandId, requestKey },
+              }
+            ),
+          errors.E_TRANSACTION_LOST
+        )
+      } finally {
+        if (!trx.isCompleted) await trx.rollback()
+      }
+    }
+
+    const blocked = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
+    assert.equal(blocked.status(), 409)
+    assert.lengthOf(await connection.from('notes'), 0)
+
+    const completed = await client.post('/api/v1/notes').bearerToken(bearer).json({
+      body: 'Already written',
+      commandId: 'completed-note',
+      requestKey: 'attempt-3',
+    })
+    assert.equal(completed.status(), 201)
+    const receipts = await connection.from('request_receipts')
+    assert.lengthOf(receipts, 3)
+    const orphan = await connection
+      .from('request_receipts')
+      .where('command_id', input.commandId)
+      .firstOrFail()
+    assert.equal(orphan.state, 'pending')
+    const confirmedOrphanId = String(orphan.id)
+    assert.match(confirmedOrphanId, /^[0-9a-f-]{36}$/)
+    const recovered = await requestDeduplicator.recoverPendingReceipt(
+      db.connection(),
+      confirmedOrphanId
+    )
+    assert.isTrue(recovered)
+    assert.sameDeepMembers(
+      await connection.from('request_receipts'),
+      receipts.filter((receipt) => receipt.id !== orphan.id)
+    )
+
+    const retried = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
+    const replay = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
+    assert.equal(retried.status(), 201)
+    assert.isFalse(retried.body().replayed)
+    assert.equal(replay.status(), 201)
+    assert.deepEqual(replay.body(), { replayed: true, result: retried.body().result })
+    assert.deepEqual(await connection.from('notes').select('id', 'user_id', 'body').orderBy('id'), [
+      { id: completed.body().result.noteId, user_id: user.id, body: 'Already written' },
+      { id: retried.body().result.noteId, user_id: user.id, body: input.body },
+    ])
   })
 
   test('query inputs preserve whitespace in the note and receipt identifiers', async ({

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Update all four apps to Request Deduplication 0.9.0. Document and exercise recovery of
+  a confirmed orphaned pending note receipt through the operator-only package API.
+- Update the API to Account Admission 0.9.0 and register all four Ace commands through
+  `defineCommands()`. Document how a host can exclude individual commands.
+- Update the API to SQLite Backup 0.10.0 and exercise opt-in cooperative pruning of
+  CLI-created backups alongside the staged restore drill.
+
 ## v0.21.0
 
 - Update all four apps to Account Kit 0.16.0, Access Control 0.9.1 and Masquerade 0.12.2;

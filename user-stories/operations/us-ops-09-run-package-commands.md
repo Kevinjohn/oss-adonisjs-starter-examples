@@ -2,7 +2,7 @@
 
 As a kit operator, I want to run the Ace commands that the installed Account Kit, Masquerade, Access Control and SQLite Backup packages register so that I can perform their operator tasks from the kit's own application directory.
 
-**Status:** Operator. Source-reviewed for Masquerade 0.12.2 and SQLite Backup 0.9.1. The Account Kit and Access Control command tables cite their original reviewed versions. Flag spellings are the kebab-case form Ace derives from each declared flag.
+**Status:** Operator. Source-reviewed for Masquerade 0.12.2 and SQLite Backup 0.10.0. The Account Kit and Access Control command tables cite their original reviewed versions. Flag spellings are the kebab-case form Ace derives from each declared flag.
 **Access:** Kit operator with the kit's dependencies installed, a configured `.env` and, for commands that read or write application data, a migrated database.
 **Entry:** From `apps/<kit>`: `node ace <command>`, for a command registered by that kit's `commands` list in `adonisrc.ts`.
 **Documentation:** [Run an app](../../README.md#run-an-app).
@@ -11,7 +11,7 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 ## Acceptance criteria
 
 - Every kit registers three package command modules: Account Kit (`@kevinjohn/adonisjs-account-kit/commands`), Masquerade (`@kevinjohn/adonisjs-masquerade/commands`) and Access Control (`@kevinjohn/adonisjs-access-control/commands`).
-- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.9.1 command loader](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/main.ts). That loader exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
+- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.10.0 command loader](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.10.0/commands/main.ts). That loader exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.10.0/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.10.0/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
 - A command that is not registered by the kit is not available in that kit. Application commands in a kit's `./commands` directory are scanned separately.
 - The sandbox does not wrap these commands. The command loaders define the available package commands.
 
