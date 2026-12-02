@@ -3,7 +3,7 @@
 As a signed-in account, I want to read the current support mode status so that I can see whether a mode is active; a support operator uses it before starting or stopping one.
 
 **Status:** Current in the browser kits and API access-token starter; source-reviewed, not runtime-tested here. The response is read from `@kevinjohn/adonisjs-masquerade` 0.12.2 `src/http/masquerade_controller.ts`, `src/service.ts`, `src/mode_projection.ts` and `src/types.ts`.
-**Access:** Authenticated raw `web` session in browser kits or raw `api` bearer token with the `masquerade` ability in the API kit. The API ability check belongs to the configured Account Kit authority, which the status service calls after raw route authentication. The status action does not require operator membership.
+**Access:** Authenticated raw `web` session in browser kits or an admitted API actor with a raw `api` bearer token carrying the `masquerade` ability. The API ability check belongs to the configured Account Kit authority, which the status service calls after raw route authentication. The status action does not require operator membership.
 **Entry:** `GET /masquerade` in browser and API kits (route name `masquerade.status`). The operator page at `/masquerade/accounts` reads the same status through the Masquerade service.
 **Documentation:** [Masquerade with Access Control](../../docs/cookbook/masquerade-with-access-control.md).
 **Source:** [Hypermedia Masquerade routes](../../apps/hypermedia/start/masquerade_routes.ts), [Hypermedia form controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [Hypermedia accounts controller](../../apps/hypermedia/app/controllers/masquerade_accounts_controller.ts), [Hypermedia exception handler](../../apps/hypermedia/app/exceptions/handler.ts); `@kevinjohn/adonisjs-masquerade` 0.12.2 `src/http/masquerade_controller.ts`, `src/service.ts`, `src/mode_projection.ts`, `src/types.ts`, `src/context_token.ts`, `src/errors.ts`.
@@ -12,6 +12,7 @@ As a signed-in account, I want to read the current support mode status so that I
 ## Acceptance criteria
 
 - There are no input fields. Browser callers use the raw session; API callers use the raw bearer credential.
+- The API checks Account Admission on the raw bearer actor before Masquerade context middleware and named route authentication. Revoked admission returns HTTP 403 `E_ACCOUNT_KIT_ADMISSION_REQUIRED` before any mode read or change.
 - The browser kits inherit `MasqueradeFormController.status` from the package controller. The API route factory mounts the package controller directly.
 - The package controller answers HTTP 200 with a JSON body, with `Cache-Control: no-store` and `Vary: Accept, X-Masquerade-Context` (`@kevinjohn/adonisjs-masquerade` 0.12.2 `src/http/masquerade_controller.ts`).
 - For an absent, idle or expired mode the body is `{ "isMasquerading": false, "contextToken": "<token>" }`.
@@ -25,10 +26,13 @@ As a signed-in account, I want to read the current support mode status so that I
 
 ```mermaid
 flowchart TD
-    A["Signed-in account opens GET /masquerade"] --> B{"Raw session or bearer credential accepted?"}
-    B -->|No| C["Request is refused by the auth middleware"]
-    B -->|Browser session accepted| R{"Can status be read?"}
-    B -->|API bearer accepted| F{"Token has the masquerade ability?"}
+    A["Signed-in account opens GET /masquerade"] --> T{"Browser kit or API?"}
+    T -->|Browser| B{"Session accepted?"}
+    B -->|No| C["Sign in to the browser kit"]
+    B -->|Yes| R{"Can status be read?"}
+    T -->|API| H{"Bearer actor admitted?"}
+    H -->|No| I["Receive authentication or Account Admission refusal"]
+    H -->|Yes| F{"Token has the masquerade ability?"}
     F -->|Yes| R
     F -->|No| G["Request is refused; use a token with the required ability"]
     R -->|No| N["Receive the status error"]
@@ -43,12 +47,20 @@ Scope: browser and API route authentication through the shared package status ac
 ```mermaid
 flowchart TD
     A["GET /masquerade named masquerade.status"] --> T{"App transport"}
-    T -->|Browser| B["Authenticate raw web guard"]
-    T -->|API| R["Authenticate raw api guard for package route"]
-    R -->|Refused| C
-    R -->|Authenticated| D
-    B -->|"Refused"| C["No status returned"]
-    B -->|"Allowed"| D["Package MasqueradeController.status, inherited by browser form controller"]
+    T -->|Hypermedia| B["Authenticate raw web session in Hypermedia"]
+    T -->|Inertia React| X["Authenticate raw web session in React"]
+    T -->|Inertia Vue| Y["Authenticate raw web session in Vue"]
+    B --> W{"Browser auth accepted?"}
+    X --> W
+    Y --> W
+    W -->|No| C["No status returned"]
+    W -->|Yes| D["Package MasqueradeController.status via inherited browser action or API mount"]
+    T -->|API| H{"Actor admission middleware accepts raw api bearer?"}
+    H -->|No| I["Refuse before reading or changing the mode"]
+    H -->|Yes| R["Context middleware defers to raw route auth"]
+    R --> Q{"Named auth accepts raw api guard?"}
+    Q -->|No| C
+    Q -->|Yes| D
     D -->|"Guard is not raw"| F["503 JSON error E_MASQUERADE_UNAVAILABLE"]
     D -->|"Raw guard"| S["service.status calls the configured authority to authenticate the actor"]
     S -->|API token lacks configured masquerade ability| P["Account Kit authority refuses with E_MASQUERADE_NOT_ALLOWED"]
@@ -58,4 +70,4 @@ flowchart TD
     J --> E["Package returns 200 JSON with contextToken and mode state"]
 ```
 
-**Code references:** [Hypermedia routes](../../apps/hypermedia/start/masquerade_routes.ts), [React routes](../../apps/inertia-react/start/masquerade_routes.ts), [Vue routes](../../apps/inertia-vue/start/masquerade_routes.ts), [Hypermedia form controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [Hypermedia accounts controller](../../apps/hypermedia/app/controllers/masquerade_accounts_controller.ts), [API routes](../../apps/api/start/masquerade_routes.ts), [API authority configuration](../../apps/api/config/masquerade.ts#L14), [Masquerade Account Kit authority](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/account_kit/authority.ts), [Masquerade 0.12.2 status controller](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/http/masquerade_controller.ts).
+**Code references:** [API actor admission middleware](../../apps/api/app/middleware/account_kit_actor_admission_middleware.ts), [API kernel order](../../apps/api/start/kernel.ts), [Hypermedia routes](../../apps/hypermedia/start/masquerade_routes.ts), [React routes](../../apps/inertia-react/start/masquerade_routes.ts), [Vue routes](../../apps/inertia-vue/start/masquerade_routes.ts), [Hypermedia form controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [Hypermedia accounts controller](../../apps/hypermedia/app/controllers/masquerade_accounts_controller.ts), [API routes](../../apps/api/start/masquerade_routes.ts), [API authority configuration](../../apps/api/config/masquerade.ts#L14), [Masquerade Account Kit authority](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/account_kit/authority.ts), [Masquerade 0.12.2 status controller](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/http/masquerade_controller.ts).

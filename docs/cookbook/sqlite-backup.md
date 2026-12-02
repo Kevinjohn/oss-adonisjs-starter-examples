@@ -5,11 +5,11 @@ The API starter includes SQLite Backup 0.9.1. This local drill creates a backup 
 Seed the demo accounts. Use a fresh directory for this run so the newest bundle is the one you just created.
 
 ```sh
-node ace db:seed
-drill=$(mktemp -d "$PWD/tmp/backup-drill.XXXXXX")
-export SQLITE_BACKUP_DIRECTORY="$drill/bundles"
-node ace db:backup create
-node ace db:backup verify
+node ace db:seed &&
+drill=$(mktemp -d "$PWD/tmp/backup-drill.XXXXXX") &&
+export SQLITE_BACKUP_DIRECTORY="$drill/bundles" &&
+node ace db:backup create &&
+node ace db:backup verify &&
 node ace db:backup restore-prepare --target "$drill/restored.sqlite3"
 ```
 
