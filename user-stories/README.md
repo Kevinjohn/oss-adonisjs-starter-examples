@@ -2,7 +2,7 @@
 
 Journeys in the committed API, Hypermedia, Inertia React and Inertia Vue applications, the linked cookbook examples, demo seeder, and repository operator commands.
 
-The index covers 57 existing actions and eight newly documented actions. Source-reviewed availability is recorded separately from runtime tests. ‘New’ in COVERAGE means newly documented, not newly implemented.
+The index covers 57 existing actions and nine newly documented actions. Source-reviewed availability is recorded separately from runtime tests. ‘New’ in COVERAGE means newly documented, not newly implemented.
 
 ## Index
 

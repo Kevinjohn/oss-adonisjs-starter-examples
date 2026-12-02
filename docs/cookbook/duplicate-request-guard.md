@@ -106,9 +106,9 @@ const confirmedOrphanId = '<stored request_receipts.id UUID>'
 <!-- prettier-ignore-end -->
 
 Enter `recovered` in the console to inspect the result. Recovery owns its transaction
-and acquires the SQLite writer lock. It returns `true` if it
-removed the selected pending receipt and `false` if the row is absent or has completed. Check
-the current receipt state if it returns `false`. Once recovery is confirmed, resume traffic and
+and acquires the SQLite writer lock. It returns `true` if it removed the selected pending receipt
+and `false` when no matching pending receipt was removed. Check the current receipt state if it
+returns `false`. Once recovery is confirmed, resume traffic and
 retry through the original bearer-authenticated route with the same payload and identifiers.
 The [API integration test](../../apps/api/tests/functional/notes.spec.ts) exercises the refusal,
 operator recovery and successful retry, then confirms that a replay adds no second note.
