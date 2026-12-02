@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.20.0
+
 - All four starters use Account Kit 0.15.0, Access Control 0.9.0, Masquerade 0.12.0,
   Request Deduplication 0.8.0, Origin Guard 0.7.0, Lucid Checked Columns 0.7.0 and
   Lucid Soft Delete 0.8.0. Note replay explicitly declares that its access check covers the result.
@@ -11,11 +13,22 @@
 - Stop the API before running `node ace migration:run`. The new migration records approval
   provenance and refuses ambiguous historical decisions until they are classified from audit
   history; see the [upgrade instructions](docs/cookbook/account-admission.md#upgrade-existing-approval-records).
-- All four apps add a migration for Masquerade's nullable idle mode ID. Stop old instances before
-  running `node ace migration:run`; idle rows retain their context revisions and nonces, and
-  active modes remain unchanged. See [the upgrade instructions](docs/cookbook/masquerade-with-account-kit.md#upgrade-idle-mode-storage).
-- Hypermedia, React and Vue use Confirm Action with Password 0.11.0. Signup recovery permits an
-  immediate fresh verification link after delivery failure.
+- All four apps add a migration that makes Masquerade's idle mode ID nullable and adds
+  `ended_mode_fingerprint`. The migration hashes each retired idle mode ID before clearing it,
+  preserving context revisions, nonces and active modes. Take a pre-upgrade backup, stop old
+  instances, and run `node ace migration:run` before starting the new versions. Downgrading idle
+  rows requires that backup; the migration refuses to invent retired IDs. See
+  [the upgrade instructions](docs/cookbook/masquerade-with-account-kit.md#upgrade-idle-mode-storage).
+- Hypermedia, React and Vue use Confirm Action with Password 0.11.0. Verification recovery permits
+  an immediate fresh link after confirmed delivery failure. Delivered links and unknown
+  follow-up outcomes retain their normal resend cooldown; recovery feedback distinguishes these
+  cases and directs users to the dashboard resend action.
+- Browser examples treat an expired persisted support mode as inactive. If starting a new mode
+  reports stale context while clearing the expired row, retry explicitly with the refreshed
+  context. Client-side expiry and back/forward recovery remain covered.
+- Invitation examples preserve a live scope owner when the inviter leaves. Social callback
+  examples use the current `kind` discriminator, and account-linking fixtures use verified local
+  email addresses.
 
 ## v0.19.0
 
