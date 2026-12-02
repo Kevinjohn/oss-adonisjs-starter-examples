@@ -140,7 +140,10 @@ router
           })
           .use(accountKitAccountBlocker)
 
-        router.delete('/', [controllers.AccountDeletion, 'destroy']).use(accountKitAccountBlocker)
+        router
+          .delete('/', [controllers.AccountDeletion, 'destroy'])
+          .use(accountKitAccountBlocker)
+          .use(middleware.accountAccess())
 
         if (strategy === 'session') router.post('logout', [controllers.Session, 'destroy'])
         else router.post('logout', [controllers.AccessTokens, 'destroy'])
@@ -184,5 +187,6 @@ router
       .prefix('admin/deleted-users')
       .as('deleted_users')
       .use(middleware.auth({ guards: [resolveGuardName()] }))
+      .use(middleware.accountAccess())
   })
   .prefix('/api/v1')

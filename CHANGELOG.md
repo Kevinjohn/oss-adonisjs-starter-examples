@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Update all four apps to Account Kit 0.16.0, Access Control 0.9.1 and Masquerade 0.12.1;
+  use Account Admission 0.8.0 in the API and Confirm Action with Password 0.11.1 in the browser apps.
+  Other package versions and third-party dependency resolutions stay unchanged.
+- Soft deletion runs owner protection, membership and admission cleanup, credential revocation
+  and the user update in one transaction. Restoring an account requires fresh credentials;
+  copied pre-deletion browser cookies and bearer tokens stay invalid. The API also protects
+  the final instance owner who can decide admissions.
+- Apply Account Kit's credential and restriction gate to API self-deletion and deleted-account
+  administration. Admission uses caller-owned transaction verification; lost or expired
+  credentials return HTTP 401 instead of a policy refusal.
+
 ## v0.20.0
 
 - All four starters use Account Kit 0.15.0, Access Control 0.9.0, Masquerade 0.12.0,

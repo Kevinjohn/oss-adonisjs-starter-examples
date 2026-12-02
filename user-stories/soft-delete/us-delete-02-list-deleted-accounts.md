@@ -2,46 +2,51 @@
 
 As a configured soft-delete administrator, I want to review deleted accounts so that I can find an account eligible for restoration.
 
-**Status:** Current; source-reviewed, not runtime-tested here.
-**Access:** The authenticated account must have `is_soft_delete_admin` set to true. Browser routes use the default effective session guard; API routes use the configured raw account guard.
-**Entry:** Browser kits: `GET /admin/deleted-users`; API: `GET /api/v1/admin/deleted-users`.
+**Status:** Current.
+**Access:** Browser checks the effective session account. API checks the configured raw account after `accountAccess()`. The selected account must have `is_soft_delete_admin` set to true.
+**Entry:** Browser kits: “Deleted accounts” opens `GET /admin/deleted-users`; API: `GET /api/v1/admin/deleted-users`.
 **Documentation:** [Soft-delete administration guide](../../docs/cookbook/soft-delete-with-account-kit.md#expose-deleted-account-administration).
 **Source:** [Hypermedia admin routes](../../apps/hypermedia/start/routes.ts), [API admin routes](../../apps/api/start/routes.ts).
-**Coverage:** [API HTTP routes](../../apps/api/tests/functional/soft_delete.spec.ts), [Hypermedia routes](../../apps/hypermedia/tests/functional/soft_delete.spec.ts), [React routes](../../apps/inertia-react/tests/functional/soft_delete.spec.ts), [Vue routes](../../apps/inertia-vue/tests/functional/soft_delete.spec.ts), and [Hypermedia browser journey](../../apps/hypermedia/tests/browser/soft_delete.spec.ts), [React browser journey](../../apps/inertia-react/tests/browser/soft_delete.spec.ts), [Vue browser journey](../../apps/inertia-vue/tests/browser/soft_delete.spec.ts); these links identify source behavior coverage, not runtime verification of these docs.
+**Coverage:** [API HTTP routes](../../apps/api/tests/functional/soft_delete.spec.ts), [API access gates](../../apps/api/tests/functional/account_deletion_access.spec.ts), [Hypermedia routes](../../apps/hypermedia/tests/functional/soft_delete.spec.ts), [React routes](../../apps/inertia-react/tests/functional/soft_delete.spec.ts), [Vue routes](../../apps/inertia-vue/tests/functional/soft_delete.spec.ts), and [Hypermedia browser journey](../../apps/hypermedia/tests/browser/soft_delete.spec.ts), [React browser journey](../../apps/inertia-react/tests/browser/soft_delete.spec.ts), [Vue browser journey](../../apps/inertia-vue/tests/browser/soft_delete.spec.ts).
 
 ## Acceptance criteria
 
-- There are no editable fields; an administrator opens the deleted-users page or sends the API request.
-- Only the authenticated account's `is_soft_delete_admin` flag grants access. During browser support mode the effective target identity is checked; API uses the selected raw account guard.
-- An unauthorized account receives `403` and no deleted-account list.
-- Authorized results come from `User.onlyTrashed()` ordered by `deleted_at` descending. Browser shows email and deletion date with a restore action; API returns each account's ID, email, and deletion timestamp. Active users are not included.
+- There are no editable fields. The browser navigation shows “Deleted accounts” when the current identity has the administrator flag.
+- During browser support mode the controller checks the effective target. API uses the selected raw bearer or native web session guard and rejects invalid or restricted credentials through `accountAccess()` before checking the administrator flag.
+- A caller who passes the route gates but lacks the flag receives `403` and no list.
+- Authorized results include only deleted users, newest deletion first. The browser shows email, calendar date of deletion and `Restore <email>`, or “No account is deleted.” API returns an array with `id`, `email` and `deletedAt` (ISO timestamp or null), or an empty array.
 
 ## User flow
 
 ```mermaid
 flowchart TD
-    A["Administrator opens deleted-account list"] --> B{"Browser or API?"}
-    B -->|Browser| C["Resolve default effective session account"]
-    B -->|API| D["Resolve selected raw account guard"]
-    C --> E["Check is_soft_delete_admin flag"]
-    D --> E
-    E --> F{"Administrator flag set?"}
-    F -->|No| G["Return 403 without account list"]
-    F -->|Yes| H["Query only trashed users, newest deletion first"]
-    H --> I["Render browser list or return API account records"]
+    Browser["Open Deleted accounts"] --> BrowserAccount{"Effective browser account authenticated?"}
+    API["Send GET /api/v1/admin/deleted-users"] --> APIAccount{"Current raw API credential accepted and account unrestricted?"}
+    BrowserAccount -->|No| Access["Access refused"]
+    APIAccount -->|No| Access
+    BrowserAccount -->|Yes| Admin
+    APIAccount -->|Yes| Admin{"Selected account is a soft-delete administrator?"}
+    Admin -->|No| Forbidden["Receive 403"]
+    Admin -->|Yes| List["View deleted accounts newest first"]
+    List -->|Browser| Page["See emails, dates and restore controls or the empty message"]
+    List -->|API| Records["Receive account records or an empty array"]
 ```
 
 ## Code flow
 
 ```mermaid
 flowchart TD
-    A["GET /admin/deleted-users or GET /api/v1/admin/deleted-users"] --> B["Browser default auth / API resolveGuardName auth"]
-    B --> C["DeletedUsersController.index"]
-    C --> D["isSoftDeleteAdmin(auth.getUserOrFail())"]
-    D --> E{"Administrator flag set?"}
-    E -->|No| F["Return forbidden response"]
-    E -->|Yes| G["User.onlyTrashed ordered by deleted_at descending"]
-    G --> H["Render emails and dates / return id, email, and deletedAt"]
+    Browser["GET /admin/deleted-users"] --> BrowserAuth["Browser auth uses web_effective after Masquerade context"]
+    API["GET /api/v1/admin/deleted-users"] --> APIAuth["API auth uses resolveGuardName, then accountAccess checks Kit authentication.current"]
+    BrowserAuth -->|Refused| Access["Return authentication or access failure"]
+    APIAuth -->|Refused| Access
+    BrowserAuth -->|Allowed| Admin
+    APIAuth -->|Allowed| Admin["DeletedUsersController.index checks isSoftDeleteAdmin on auth.getUserOrFail"]
+    Admin -->|Flag absent| Forbidden["Return 403"]
+    Admin -->|Flag set| Query["User.onlyTrashed ordered by deleted_at descending"]
+    Query -->|Hypermedia| Edge["Render pages/deleted_users with calendar dates"]
+    Query -->|React or Vue| Inertia["Render Inertia deleted_users with calendar dates"]
+    Query -->|API| Records["Return array of id, email and deletedAt"]
 ```
 
-**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/deleted_users_controller.ts), [Deleted-users view](../../apps/hypermedia/resources/views/pages/deleted_users.edge), [Administrator flag check](../../apps/hypermedia/app/services/soft_delete_admins.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/deleted_users_controller.ts), [API administrator flag check](../../apps/api/app/services/soft_delete_admins.ts), [API HTTP routes](../../apps/api/tests/functional/soft_delete.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/deleted_users_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/deleted_users_controller.ts).
+**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/deleted_users_controller.ts), [Deleted-users view](../../apps/hypermedia/resources/views/pages/deleted_users.edge), [Administrator flag check](../../apps/hypermedia/app/services/soft_delete_admins.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/deleted_users_controller.ts), [API administrator flag check](../../apps/api/app/services/soft_delete_admins.ts), [API credential gate](../../apps/api/app/middleware/account_access_middleware.ts), [API credential input](../../apps/api/app/services/account_input.ts), [Browser auth configuration](../../apps/hypermedia/config/auth.ts), [Browser Masquerade middleware](../../apps/hypermedia/start/kernel.ts), [Inertia React routes](../../apps/inertia-react/start/routes.ts), [Inertia Vue routes](../../apps/inertia-vue/start/routes.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/deleted_users_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/deleted_users_controller.ts).

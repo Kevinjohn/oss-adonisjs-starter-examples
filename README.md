@@ -59,6 +59,10 @@ returns a full-access token with this ability. Read `GET /masquerade` with the s
 send its `contextToken` as `X-Masquerade-Context` on `PATCH /api/v1/teams/:scopeId`, including while
 idle. Refresh the context after starting or stopping masquerade. Scoped team membership follows
 the effective account. Account management and deleted-account administration use the raw guard.
+Self-deletion and deleted-account administration also apply Account Kit's credential and
+restriction checks. Soft deletion atomically protects ownership, cleans up memberships and
+admission records, and revokes existing credentials; restoring the account requires a fresh
+sign-in. See the [soft-delete recipe](docs/cookbook/soft-delete-with-account-kit.md).
 
 ## Package ecosystem
 

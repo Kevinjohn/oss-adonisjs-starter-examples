@@ -1,4 +1,4 @@
-import type { NotificationCallbacks } from '@kevinjohn/adonisjs-account-kit/types'
+import type { AccountUser, NotificationCallbacks, Trx } from '@kevinjohn/adonisjs-account-kit/types'
 /* eslint-disable @unicorn/no-await-expression-member -- Keep the transaction-aware Lucid query and result together in the adapter callbacks. */
 
 import app from '@adonisjs/core/services/app'
@@ -52,6 +52,14 @@ const notify = Object.fromEntries(
  */
 const teamCallbacks = accessControlKitCallbacks()
 
+const prepareTeamAndAdmission = withAdmissionCleanup(teamCallbacks.onAccountDeletingTransaction)
+
+export async function prepareAccountDeletion(user: AccountUser, trx: Trx) {
+  const ownership = await app.container.make('instance_ownership')
+  await ownership.assertCanDelete(user.id, trx)
+  await prepareTeamAndAdmission(user, trx)
+}
+
 const loadUser = async () => (await import('#models/user')).default
 const users = createLucidAdapter(loadUser, {
   mapRegistrationData(data, user) {
@@ -104,8 +112,8 @@ export default defineConfig({
   // Records invitation evidence for admission, then creates the team membership, in the
   // acceptance transaction.
   onInvitationAccepted: withInvitationEvidence(teamCallbacks.onInvitationAccepted),
-  // Inactive here: they run only when `accountDeletion` and `dataExport` are enabled.
-  onAccountDeletingTransaction: withAdmissionCleanup(teamCallbacks.onAccountDeletingTransaction),
+  onAccountDeletingTransaction: prepareAccountDeletion,
+  // Inactive here: it runs only when `dataExport` is enabled.
   exportAccountData,
   onCredentialsChangedTransaction,
   onLifecycleNotification: async (event) => notifications.recordLifecycle(event),

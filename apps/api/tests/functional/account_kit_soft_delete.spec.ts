@@ -1,27 +1,151 @@
-import { DateTime } from 'luxon'
+import database from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
-import User from '#models/user'
+import env from '#start/env'
+import { authenticate, loginRequest, signIn } from '#tests/helpers/account_credentials'
+import { credentialRevision, setupMember } from '#tests/helpers/account_kit_soft_delete'
 import { truncateDatabase } from '#tests/helpers/database'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 
 const password = 'CombinedPass123!'
 
 test.group('account kit with soft delete', (group) => {
   group.each.setup(truncateDatabase)
 
-  test('a soft-deleted account cannot sign in through Account Kit', async ({ client, assert }) => {
-    const member = await User.create({
-      email: 'member@example.test',
-      password,
-      emailVerifiedAt: DateTime.utc(),
-    })
-    const before = await client.post('/api/v1/auth/login').json({ email: member.email, password })
-    assert.equal(before.status(), 200)
+  test('restoring an account leaves its earlier credentials revoked', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { member, other, scope } = await setupMember(password)
+    other.isSoftDeleteAdmin = true
+    await other.save()
+    const first = await signIn(client, member.email, password)
+    const second = await signIn(client, member.email, password)
+    assert.notDeepEqual(first, second)
+    for (const credential of [first, second]) {
+      const current = await authenticate(client.visit('account.profile.show'), credential)
+      current.assertStatus(200)
+    }
+    const before = await credentialRevision(member)
 
-    await member.delete()
-    const after = await client.post('/api/v1/auth/login').json({ email: member.email, password })
-    assert.notEqual(after.status(), 200)
-    assert.notProperty(after.body() as object, 'token')
-    const stored = await User.withTrashed().where('id', member.id).firstOrFail()
-    assert.isTrue(stored.trashed)
+    const deleted = await authenticate(client.visit('account.account_deletion.destroy'), first)
+    deleted.assertStatus(204)
+    await db.assertModelMissing(member)
+    const refusedLogin = await loginRequest(client, member.email, password)
+    refusedLogin.assertStatus(401)
+
+    const admin = await signIn(client, other.email, password)
+    const restored = await authenticate(
+      client.visit('deleted_users.deleted_users.restore', { id: member.id }),
+      admin
+    )
+    restored.assertStatus(200)
+    for (const credential of [first, second]) {
+      const stale = await authenticate(client.visit('account.profile.show'), credential)
+      stale.assertStatus(401)
+    }
+
+    await db.assertMissing('users', { id: member.id, credentials_changed_at: before })
+    await db.assertMissing('account_admissions', { user_id: member.id })
+    await db.assertHas('account_admissions', { user_id: other.id, approval_actor_id: null })
+    await db.assertMissing('memberships', { scope_id: scope, user_id: member.id })
+    if (!isSessionStrategy) {
+      await db.assertMissing('auth_access_tokens', { tokenable_id: member.id })
+    }
+
+    const fresh = await signIn(client, member.email, password)
+    const profile = await authenticate(client.visit('account.profile.show'), fresh)
+    profile.assertStatus(200)
+    const reports = await authenticate(client.visit('reports.index'), fresh)
+    reports.assertStatus(403)
   })
+
+  test('refuses a sole team owner and rolls back admission cleanup', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { member, other, scope } = await setupMember(password, true)
+    const credential = await signIn(client, member.email, password)
+    const before = await credentialRevision(member)
+    const refused = await authenticate(client.visit('account.account_deletion.destroy'), credential)
+    refused.assertStatus(409)
+    const { errors } = refused.body() as { errors: [{ code: string }] }
+    assert.equal(errors[0].code, 'E_ACCESS_CONTROL_LAST_OWNER')
+    await db.assertModelExists(member)
+    await db.assertHas('users', { id: member.id, credentials_changed_at: before })
+    await db.assertHas('account_admissions', { user_id: member.id, approval_status: 'approved' })
+    await db.assertHas('account_admissions', { user_id: other.id, approval_actor_id: member.id })
+    await db.assertHas('memberships', { scope_id: scope, user_id: member.id, role: 'owner' })
+    const current = await authenticate(client.visit('account.profile.show'), credential)
+    current.assertStatus(200)
+  })
+
+  test('an instance owner needs another owner who can decide admissions', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { member, other, scope } = await setupMember(password)
+    await database.table('role_assignments').insert([
+      { user_id: member.id, role: 'owner' },
+      { user_id: other.id, role: 'owner' },
+      { user_id: other.id, role: 'disabled' },
+    ])
+    const credential = await signIn(client, member.email, password)
+    const before = await credentialRevision(member)
+    const refused = await authenticate(client.visit('account.account_deletion.destroy'), credential)
+    refused.assertStatus(409)
+    const { errors } = refused.body() as { errors: [{ code: string }] }
+    assert.equal(errors[0].code, 'E_ACCESS_CONTROL_LAST_OWNER')
+    await db.assertModelExists(member)
+    await db.assertHas('users', { id: member.id, credentials_changed_at: before })
+    const current = await authenticate(client.visit('account.profile.show'), credential)
+    current.assertStatus(200)
+    await db.assertHas('memberships', { scope_id: scope, user_id: member.id, role: 'viewer' })
+
+    await database.from('role_assignments').where({ user_id: other.id, role: 'disabled' }).delete()
+    const deleted = await authenticate(client.visit('account.account_deletion.destroy'), credential)
+    deleted.assertStatus(204)
+    const approver = await signIn(client, other.email, password)
+    const admissions = await authenticate(client.visit('account.admissions.index'), approver)
+    admissions.assertStatus(200)
+  })
+
+  test('rolls back deletion and cleanup if credential invalidation fails', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const { member, other, scope } = await setupMember(password)
+    const credential = await signIn(client, member.email, password)
+    const before = await credentialRevision(member)
+    await database.rawQuery(`
+      CREATE TRIGGER reject_soft_delete_revision BEFORE UPDATE OF credentials_changed_at ON users
+      WHEN OLD.deleted_at IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM account_admissions WHERE user_id = OLD.id)
+        AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = OLD.id)
+      BEGIN SELECT RAISE(ABORT, 'soft delete credential revision refused'); END
+    `)
+    try {
+      const failed = await authenticate(
+        client.visit('account.account_deletion.destroy'),
+        credential
+      )
+      failed.assertStatus(500)
+      assert.include(JSON.stringify(failed.body()), 'soft delete credential revision refused')
+    } finally {
+      await database.rawQuery('DROP TRIGGER reject_soft_delete_revision')
+    }
+
+    await db.assertModelExists(member)
+    await db.assertHas('users', { id: member.id, credentials_changed_at: before })
+    await db.assertHas('account_admissions', { user_id: member.id, approval_status: 'approved' })
+    await db.assertHas('account_admissions', { user_id: other.id, approval_actor_id: member.id })
+    await db.assertHas('memberships', { scope_id: scope, user_id: member.id, role: 'viewer' })
+    const current = await authenticate(client.visit('account.profile.show'), credential)
+    current.assertStatus(200)
+    const retried = await authenticate(client.visit('account.account_deletion.destroy'), credential)
+    retried.assertStatus(204)
+  }).skip(env.get('DB_CONNECTION') !== 'sqlite', 'Failure injection uses a SQLite trigger')
 })
