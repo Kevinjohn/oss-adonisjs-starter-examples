@@ -1,6 +1,6 @@
 # Request deduplication
 
-The guarded-note example requires the default SQLite connection. Request Deduplication 0.8.0 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
+The guarded-note example requires the default SQLite connection. Request Deduplication 0.9.0 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
 
 The starter apps use `@kevinjohn/adonisjs-request-deduplication` to make a create-note command safe to retry. The client supplies a `commandId` and a `requestKey`; the server scopes both to the raw authenticated account, reserves a receipt, and commits the note and completed receipt in one transaction. Repeating the same request returns the original result without inserting another note.
 
@@ -63,10 +63,52 @@ Generate `commandId` and `requestKey` once for an intended command and reuse bot
 
 ## Install the receipt table
 
-The app manifests pin the release archive for `@kevinjohn/adonisjs-request-deduplication`, published from the [oss-adonisjs-duplicate-request-guard repository](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/tag/v0.8.0). Each app includes a receipts migration and a notes migration. Run the app's migrations before serving requests; the migrations-generated database schema must include `request_receipts` and `notes`.
+The app manifests pin the release archive for `@kevinjohn/adonisjs-request-deduplication`, published from the [oss-adonisjs-duplicate-request-guard repository](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/tag/v0.9.0). Each app includes a receipts migration and a notes migration. Run the app's migrations before serving requests; the migrations-generated database schema must include `request_receipts` and `notes`.
 
 The receipt migration keeps unique indexes on `(operation, command_id)` and `(operation, request_key)` to arbitrate concurrent reservations. Keep both indexes in place. See the [receipt migration](../../apps/hypermedia/database/migrations/1810000001000_create_request_receipts_table.ts).
 
 The app tests cover receipt replay, one-write behavior, account ownership and the browser retry journey in [API](../../apps/api/tests/functional/notes.spec.ts), [Hypermedia](../../apps/hypermedia/tests/browser/notes.spec.ts), [React](../../apps/inertia-react/tests/browser/notes.spec.ts) and [Vue](../../apps/inertia-vue/tests/browser/notes.spec.ts).
 
 The Hypermedia browser tests also exercise missing-CSRF rejection and verify that no note or receipt is written. With JavaScript disabled, the submit button remains disabled and the page explains that JavaScript is required; note text cannot be submitted through a GET URL.
+
+## Recover an orphaned pending receipt
+
+A matching request with an unfinished receipt returns HTTP 409. A durable pending receipt
+can result from an early host commit. Treat the response as a signal to investigate.
+Recovery is an operator procedure. Leave the receipt in place while live work or prior
+effects are uncertain.
+
+1. Pause traffic and jobs for the affected operation. Wait for in-flight attempts to finish.
+2. Investigate the cause and reconcile any committed database writes and external effects,
+   including outbox deliveries. Proceed once another execution is safe.
+3. Identify the confirmed pending row in `request_receipts` and record its stored `id` UUID.
+   The command ID and request key identify the client request. The stored UUID selects the row
+   for maintenance.
+4. From `apps/api`, run `node ace repl` against the affected SQLite database. Import the Lucid
+   service and package, then pass the stored UUID on a standalone connection.
+
+```js
+const { default: db } = await import('@adonisjs/lucid/services/db')
+const { requestDeduplicator } = await import('@kevinjohn/adonisjs-request-deduplication')
+const confirmedOrphanId = '<stored request_receipts.id UUID>'
+```
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/api/tests/functional/notes.spec.ts -->
+```ts
+    const recovered = await requestDeduplicator.recoverPendingReceipt(
+      db.connection(),
+      confirmedOrphanId
+    )
+```
+
+<!-- prettier-ignore-end -->
+
+Enter `recovered` in the console to inspect the result. Recovery owns its transaction
+and acquires the SQLite writer lock. It returns `true` if it
+removed the selected pending receipt and `false` if the row is absent or has completed. Check
+the current receipt state if it returns `false`. Once recovery is confirmed, resume traffic and
+retry through the original bearer-authenticated route with the same payload and identifiers.
+The [API integration test](../../apps/api/tests/functional/notes.spec.ts) exercises the refusal,
+operator recovery and successful retry, then confirms that a replay adds no second note.

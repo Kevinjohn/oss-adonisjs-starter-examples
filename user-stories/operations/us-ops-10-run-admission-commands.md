@@ -2,17 +2,17 @@
 
 As an API kit operator, I want to run the Account Admission commands so that I can manage admission from the command line as well as through the admission routes.
 
-**Status:** Operator; commands read from the tagged package source (`@kevinjohn/adonisjs-account-admission` 0.3.0 `commands/`), not runtime-tested here.
+**Status:** Operator. The API integration test checks the Ace command list and revoke help for Account Admission 0.9.0.
 **Access:** API kit operator with installed dependencies, a configured `.env` and a migrated database.
-**Entry:** From `apps/api`: `node ace <command>`, for a command exported by `@kevinjohn/adonisjs-account-admission/commands`.
-**Documentation:** [Run an app](../../README.md#run-an-app).
+**Entry:** From `apps/api`: `node ace <command>`, for a command registered through `defineCommands()`.
+**Documentation:** [Admission cookbook](../../docs/cookbook/account-admission.md#register-the-operator-commands).
 **Source:** [API Ace registration](../../apps/api/adonisrc.ts); command behavior is supplied by the installed Account Admission package.
 
 ## Acceptance criteria
 
-- Only the API kit registers the admission command module; the browser kits do not.
-- The module is registered beside the admission routes covered by [US-API-17](../api/us-api-17-approve-admission.md) and [US-API-19](../api/us-api-19-revoke-admission.md); route access rules in those stories do not describe command access. The package source does not state a route-to-command mapping, so none is recorded.
-- The module registers exactly four commands (`@kevinjohn/adonisjs-account-admission` 0.3.0 `commands/`); each takes the account email as its argument and acts on the configured admission data through the package's operator API, without actor authorization.
+- Only the API kit registers the admission commands; the browser kits do not.
+- The commands are registered beside the admission routes covered by [US-API-17](../api/us-api-17-approve-admission.md) and [US-API-19](../api/us-api-19-revoke-admission.md); route access rules in those stories do not describe command access. The package source does not state a route-to-command mapping, so none is recorded.
+- The default API registers all four Admission commands; each takes the account email as its argument and acts on the configured admission data through the package's operator API, without actor authorization.
 
 | Command                      | Arguments and flags                                                                                                                                                                                         | Purpose (package description)                                                                                   |
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -29,7 +29,7 @@ As an API kit operator, I want to run the Account Admission commands so that I c
 ```mermaid
 flowchart TD
     A["Operator opens apps/api"] --> B["Runs node ace with an admission command"]
-    B --> C{"Command exported by the admission module?"}
+    B --> C{"Command registered in Ace?"}
     C -->|No| D["Command is unavailable"]
     C -->|Yes| E["Package command updates or reads admission data"]
     E --> F["Operator reads the command output"]
@@ -37,13 +37,14 @@ flowchart TD
 
 ## Code flow
 
-Scope: registration of the admission command module; command implementations live in the pinned package and are outside this story except for the names and flags recorded above.
+Scope: registration of the Admission command loader; command implementations live in the pinned package and are outside this story except for the names and flags recorded above.
 
 ```mermaid
 flowchart TD
     A["node ace in apps/api"] --> B["adonisrc.ts commands list"]
-    B --> C["account-admission/commands"]
-    C --> D["Package command runs against admission provider and database"]
+    B --> C["defineCommands() provides all four entries"]
+    C --> D["Ace reads command metadata and loads the selected command"]
+    D --> E["Package command uses the admission provider and database"]
 ```
 
-**Code references:** [API adonisrc](../../apps/api/adonisrc.ts), [admission functional tests](../../apps/api/tests/functional/admission.spec.ts).
+**Code references:** [API adonisrc](../../apps/api/adonisrc.ts), [Ace integration test](../../apps/api/tests/functional/admission_commands.spec.ts).
