@@ -66,6 +66,8 @@ raw authenticated credential and passes `credential: 'live'`. Inside Admission's
 locks the native bearer token or database-session row and checks expiry. Session requests also
 recheck the credential revision under the account lock. A credential revoked after HTTP
 authentication therefore cannot list requests or decide approval.
+The API session reference requires `SESSION_DRIVER=database`; it refuses cookie and memory
+stores at boot because these checks depend on the native stored session row.
 
 <!-- prettier-ignore-start -->
 
@@ -119,3 +121,5 @@ it finds such a row. Following the error instructions, add a nullable `varchar(8
 `approval_actor_kind` if absent, review the audit history, and set each ambiguous decision to
 `user` or `operator` accordingly. Rerun the migration after classification. It preserves those
 audited values. Do not classify these records from the null approver ID alone.
+Only the exact values `user` and `operator` are accepted. Correct any invalid manual value before
+retrying; the migration refuses it before writing records.

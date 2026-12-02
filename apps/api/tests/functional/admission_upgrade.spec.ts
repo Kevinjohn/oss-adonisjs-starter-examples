@@ -93,7 +93,9 @@ test.group('Admission approval provenance upgrade', (group) => {
     }
   })
 
-  test('preserves audited operator and deleted-user provenance on retry', async ({ assert }) => {
+  test('refuses invalid manual provenance and preserves audited values after correction', async ({
+    assert,
+  }) => {
     const operatorSubject = await User.create({
       email: 'operator@example.test',
       password: 'UpgradePass123!',
@@ -130,6 +132,22 @@ test.group('Admission approval provenance upgrade', (group) => {
           updated_at: now,
         },
       ])
+      for (const invalidKind of ['oprator', 'USER']) {
+        await trx
+          .from('account_admissions')
+          .where('user_id', operatorSubject.id)
+          .update({ approval_actor_kind: invalidKind })
+        const invalidRows = await trx.from('account_admissions').orderBy('id')
+        await assert.rejects(
+          () => new UpgradeAdmissions(trx, 'upgrade').execUp(),
+          /Admission upgrade found invalid approval_actor_kind values/
+        )
+        assert.deepEqual(await trx.from('account_admissions').orderBy('id'), invalidRows)
+      }
+      await trx
+        .from('account_admissions')
+        .where('user_id', operatorSubject.id)
+        .update({ approval_actor_kind: 'operator' })
       const before = await trx.from('account_admissions').orderBy('id')
       await new UpgradeAdmissions(trx, 'upgrade').execUp()
       assert.deepEqual(await trx.from('account_admissions').orderBy('id'), before)

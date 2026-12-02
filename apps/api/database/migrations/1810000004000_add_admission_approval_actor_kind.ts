@@ -6,6 +6,20 @@ export default class extends BaseSchema {
   async up() {
     this.defer(async (db) => {
       const hasKind = await db.schema.hasColumn(this.tableName, 'approval_actor_kind')
+      if (hasKind) {
+        const kinds = await db
+          .from(this.tableName)
+          .distinct('approval_actor_kind')
+          .whereNotNull('approval_actor_kind')
+        if (
+          kinds.some(
+            (row) => row.approval_actor_kind !== 'user' && row.approval_actor_kind !== 'operator'
+          )
+        )
+          throw new Error(
+            "Admission upgrade found invalid approval_actor_kind values. Correct each value to exactly 'user' or 'operator' using the audit history, then retry."
+          )
+      }
       const ambiguous = db
         .from(this.tableName)
         .select('id')

@@ -147,7 +147,7 @@ test.group('Admission', (group) => {
         }
         const refused = await pending
         assert.equal(refused.status(), 403, JSON.stringify(refused.body()))
-        assert.equal(refusal(refused).errors[0].code, 'E_ACCOUNT_KIT_AUTHORIZATION')
+        assert.equal(refusal(refused).errors[0].code, 'E_ACCOUNT_KIT_FORBIDDEN')
         const record = await db.from('account_admissions').where('user_id', person.id).first()
         assert.isNull(record ?? null)
       }).skip(invalidation === 'revision' && !isSessionStrategy, 'Session credential revision only')
