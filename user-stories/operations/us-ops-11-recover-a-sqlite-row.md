@@ -6,7 +6,7 @@ As an API app operator, I want to verify a backup and recover a seeded row into 
 **Access:** Local API starter operator with a migrated SQLite database, a fresh writable backup directory for the drill and a distinct restore target.
 **Entry:** Follow the SQLite backup drill from `apps/api`.
 **Documentation:** [Backup recovery drill](../../docs/cookbook/sqlite-backup.md).
-**Source:** [backup.ts](../../apps/api/config/backup.ts), [adonisrc.ts](../../apps/api/adonisrc.ts)
+**Source:** [backup.ts](../../apps/api/config/backup.ts), [adonisrc.ts](../../apps/api/adonisrc.ts), [SQLite Backup 0.9.1 command](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.9.1/commands/db_backup.ts).
 **Coverage:** [sqlite_backup.spec.ts](../../apps/api/tests/functional/sqlite_backup.spec.ts)
 
 ## Acceptance criteria

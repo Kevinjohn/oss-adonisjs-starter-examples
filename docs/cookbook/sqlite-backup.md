@@ -1,6 +1,6 @@
 # Recover a row from an API starter backup
 
-The API starter includes SQLite Backup 0.9.0. This local drill creates a backup of its SQLite database, verifies the bundle, and reads a seeded account from a separate restore file. Run the commands from `apps/api` after completing the [API setup](../../apps/api/README.md#run-it) with `DB_CONNECTION=sqlite`.
+The API starter includes SQLite Backup 0.9.1. This local drill creates a backup of its SQLite database, verifies the bundle, and reads a seeded account from a separate restore file. Run the commands from `apps/api` after completing the [API setup](../../apps/api/README.md#run-it) with `DB_CONNECTION=sqlite`.
 
 Seed the demo accounts. Use a fresh directory for this run so the newest bundle is the one you just created.
 
@@ -13,7 +13,7 @@ node ace db:backup verify
 node ace db:backup restore-prepare --target "$drill/restored.sqlite3"
 ```
 
-With the starter’s default SQLite journal mode, `create` warns that other writers wait during the copy.
+With the starter’s default SQLite journal mode, `create` warns that other writers wait during the copy. Run each backup command only after the previous one succeeds. If a command fails, read its terminal diagnostics and stop the drill.
 
 Open the staged file read-only and query the account created by the demo seeder. The command should print `alice@example.com`. The application continues using its original database.
 

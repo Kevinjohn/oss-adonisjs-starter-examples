@@ -2,9 +2,13 @@
 
 ## Unreleased
 
-- Update all four apps to Account Kit 0.16.0, Access Control 0.9.1 and Masquerade 0.12.1;
+- Update all four apps to Account Kit 0.16.0, Access Control 0.9.1 and Masquerade 0.12.2;
   use Account Admission 0.8.0 in the API and Confirm Action with Password 0.11.1 in the browser apps.
   Other package versions and third-party dependency resolutions stay unchanged.
+- Masquerade operator listings filter lapsed rows before the limit and report malformed or
+  revision-exhausted owners skipped by status and bulk stop. Bulk stop still clears expired modes.
+- Update the API starter to SQLite Backup 0.9.1 and align its recovery documentation. This patch
+  documents the existing error diagnostics and fake-service behavior; the backup workflow is unchanged.
 - Soft deletion runs owner protection, membership and admission cleanup, credential revocation
   and the user update in one transaction. Restoring an account requires fresh credentials;
   copied pre-deletion browser cookies and bearer tokens stay invalid. The API also protects
