@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.21.0
+
 - Update all four apps to Account Kit 0.16.0, Access Control 0.9.1 and Masquerade 0.12.2;
   use Account Admission 0.8.0 in the API and Confirm Action with Password 0.11.1 in the browser apps.
   Other package versions and third-party dependency resolutions stay unchanged.
