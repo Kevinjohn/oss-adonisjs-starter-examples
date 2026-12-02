@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.22.0
+
 - Update all four apps to Request Deduplication 0.9.0. Document and exercise recovery of
   a confirmed orphaned pending note receipt through the operator-only package API.
 - Update the API to Account Admission 0.9.0 and register all four Ace commands through
