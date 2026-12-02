@@ -8,10 +8,12 @@ import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
 export class AccountAdmissionSchema extends BaseModel {
-  static $columns = ['approvalActorId', 'approvalDecidedAt', 'approvalStatus', 'bootstrapEmail', 'createdAt', 'id', 'invitationId', 'invitationRecordedAt', 'invitationSource', 'invitedEmail', 'invitedRole', 'requestedAt', 'updatedAt', 'userId'] as const
+  static $columns = ['approvalActorId', 'approvalActorKind', 'approvalDecidedAt', 'approvalStatus', 'bootstrapEmail', 'createdAt', 'id', 'invitationId', 'invitationRecordedAt', 'invitationSource', 'invitedEmail', 'invitedRole', 'requestedAt', 'updatedAt', 'userId'] as const
   $columns = AccountAdmissionSchema.$columns
   @column()
   declare approvalActorId: number | null
+  @column()
+  declare approvalActorKind: string | null
   @column.dateTime()
   declare approvalDecidedAt: DateTime | null
   @column()
