@@ -11,7 +11,7 @@ import { lifecycleOverrides, notifyOverrides } from '../../config/account_kit.js
 test.group('Signup recovery in the browser', (group) => {
   group.each.setup(setupAccountDatabase)
 
-  test('recovers a failed first delivery without claiming an immediate resend sent mail', async ({
+  test('recovers a failed first delivery with an immediate fresh link', async ({
     visit,
     assert,
   }) => {
@@ -57,8 +57,16 @@ test.group('Signup recovery in the browser', (group) => {
       await page
         .getByText('A current verification link may already be in your email.', { exact: false })
         .waitFor()
-      assert.equal(deliveries, 1)
-      assert.equal((await tokensForUser().first())!.hash, originalToken)
+      assert.equal(deliveries, 2)
+      const immediateHash = (await tokensForUser().first())!.hash
+      assert.notEqual(immediateHash, originalToken)
+      assert.isFalse(await kit.emailVerification.inspect({ token: failedToken }))
+      await page.getByRole('button', { name: 'Resend link' }).click()
+      await page
+        .getByText('A current verification link may already be in your email.', { exact: false })
+        .waitFor()
+      assert.equal(deliveries, 2)
+      assert.equal((await tokensForUser().first())!.hash, immediateHash)
       assert.notInclude(
         await page.locator('body').innerText(),
         'We have sent a new verification link.'
@@ -76,7 +84,7 @@ test.group('Signup recovery in the browser', (group) => {
       await page
         .getByText('A current verification link may already be in your email.', { exact: false })
         .waitFor()
-      assert.equal(deliveries, 2)
+      assert.equal(deliveries, 3)
       assert.lengthOf(await User.query().where('email', email), 1)
       assert.notEqual((await tokensForUser().first())!.hash, originalToken)
       assert.isFalse(await kit.emailVerification.inspect({ token: failedToken }))

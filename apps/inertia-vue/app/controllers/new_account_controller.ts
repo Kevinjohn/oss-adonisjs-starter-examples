@@ -52,7 +52,7 @@ export default class NewAccountController {
       session.flash(
         'success',
         followUp
-          ? `${committedMessage} We could not sign you in. Please sign in and use the dashboard resend action after one minute if you need a new link.`
+          ? `${committedMessage} We could not sign you in. Please sign in and use the dashboard resend action if you need a new link.`
           : 'Your account was created, but we could not sign you in. Please sign in to continue.'
       )
       return response.redirect().toRoute('session.create')
@@ -61,7 +61,7 @@ export default class NewAccountController {
     session.flash(
       'success',
       followUp
-        ? `${committedMessage} Use the dashboard resend action after one minute if you need a new link.`
+        ? `${committedMessage} Use the dashboard resend action if you need a new link.`
         : 'Account created. Check your email for a verification link.'
     )
     return response.redirect().toRoute('dashboard')

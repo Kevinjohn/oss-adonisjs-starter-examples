@@ -89,13 +89,13 @@ test.group('Signup safety', (group) => {
       notifications.failVerification = false
       notifications.failLifecycle = false
       notifications.events.length = 0
-      const suppressed = await client
+      const immediateResend = await client
         .post('/api/v1/account/email-verification/send')
         .loginAs(user)
         .json({})
-      assert.equal(suppressed.status(), 200, JSON.stringify(suppressed.body()))
-      assert.equal((suppressed.body() as { result: string }).result, 'sent')
-      assert.lengthOf(notifications.events, 0)
+      assert.equal(immediateResend.status(), 200, JSON.stringify(immediateResend.body()))
+      assert.equal((immediateResend.body() as { result: string }).result, 'sent')
+      assert.lengthOf(notifications.events, failure === 'delivery' ? 1 : 0)
       await db
         .from('email_verification_tokens')
         .where('tokenable_id', user.id)

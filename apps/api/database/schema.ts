@@ -213,7 +213,7 @@ export class MasqueradeEventSchema extends BaseModel {
 }
 
 export class MasqueradeModeSchema extends BaseModel {
-  static $columns = ['access', 'actorId', 'actorIncarnation', 'actorStampHash', 'authorityNamespace', 'expiresAt', 'lastTransitionId', 'modeId', 'reason', 'revision', 'revisionNonce', 'startedAt', 'state', 'targetId', 'targetIncarnation', 'targetStampHash', 'updatedAt'] as const
+  static $columns = ['access', 'actorId', 'actorIncarnation', 'actorStampHash', 'authorityNamespace', 'endedModeFingerprint', 'expiresAt', 'lastTransitionId', 'modeId', 'reason', 'revision', 'revisionNonce', 'startedAt', 'state', 'targetId', 'targetIncarnation', 'targetStampHash', 'updatedAt'] as const
   $columns = MasqueradeModeSchema.$columns
   @column()
   declare access: string | null
@@ -226,11 +226,13 @@ export class MasqueradeModeSchema extends BaseModel {
   @column({ isPrimary: true })
   declare authorityNamespace: string
   @column()
+  declare endedModeFingerprint: string | null
+  @column()
   declare expiresAt: string | null
   @column()
   declare lastTransitionId: string
   @column()
-  declare modeId: string
+  declare modeId: string | null
   @column()
   declare reason: string | null
   @column()

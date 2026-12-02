@@ -11,7 +11,11 @@
 - Stop the API before running `node ace migration:run`. The new migration records approval
   provenance and refuses ambiguous historical decisions until they are classified from audit
   history; see the [upgrade instructions](docs/cookbook/account-admission.md#upgrade-existing-approval-records).
-- Hypermedia, React and Vue use Confirm Action with Password 0.11.0.
+- All four apps add a migration for Masquerade's nullable idle mode ID. Stop old instances before
+  running `node ace migration:run`; idle rows retain their context revisions and nonces, and
+  active modes remain unchanged. See [the upgrade instructions](docs/cookbook/masquerade-with-account-kit.md#upgrade-idle-mode-storage).
+- Hypermedia, React and Vue use Confirm Action with Password 0.11.0. Signup recovery permits an
+  immediate fresh verification link after delivery failure.
 
 ## v0.19.0
 
