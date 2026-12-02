@@ -123,7 +123,7 @@ test.group('Signup recovery in the browser', (group) => {
       await page.getByRole('button', { name: 'Resend link' }).click()
       await page
         .getByText(
-          'Your change was saved, but the email could not be sent. If you need a verification link, wait one minute before requesting another.',
+          'Your change was saved, but the email could not be sent. If you need a verification link, use the dashboard resend action.',
           { exact: false }
         )
         .waitFor()

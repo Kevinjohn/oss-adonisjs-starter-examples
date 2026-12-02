@@ -53,7 +53,15 @@ test.group('Signup recovery in the browser', (group) => {
       const originalToken = (await tokensForUser().first())!.hash
       assert.equal(deliveries, 1)
 
+      const immediateResponse = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/email-verification'
+      )
       await page.getByRole('button', { name: 'Resend link' }).click()
+      const immediateResult = await immediateResponse
+      await immediateResult.finished()
+      assert.isBelow(immediateResult.status(), 400)
       await page
         .getByText('A current verification link may already be in your email.', { exact: false })
         .waitFor()
@@ -61,7 +69,15 @@ test.group('Signup recovery in the browser', (group) => {
       const immediateHash = (await tokensForUser().first())!.hash
       assert.notEqual(immediateHash, originalToken)
       assert.isFalse(await kit.emailVerification.inspect({ token: failedToken }))
+      const suppressedResponse = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === '/email-verification'
+      )
       await page.getByRole('button', { name: 'Resend link' }).click()
+      const suppressedResult = await suppressedResponse
+      await suppressedResult.finished()
+      assert.isBelow(suppressedResult.status(), 400)
       await page
         .getByText('A current verification link may already be in your email.', { exact: false })
         .waitFor()
@@ -165,7 +181,10 @@ test.group('Signup recovery in the browser', (group) => {
       await page.waitForURL('**/dashboard')
       await page.getByRole('button', { name: 'Resend link' }).click()
       await page
-        .getByText('Your change was saved, but the email could not be sent.', { exact: false })
+        .getByText(
+          'Your change was saved, but the email could not be sent. If you need a verification link, use the dashboard resend action.',
+          { exact: false }
+        )
         .waitFor()
       assert.equal(deliveries, 1)
       assert.lengthOf(await db.from('email_verification_tokens').where('tokenable_id', owner.id), 1)

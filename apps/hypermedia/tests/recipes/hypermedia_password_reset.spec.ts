@@ -1,4 +1,4 @@
-/* eslint-disable @unicorn/no-await-expression-member, @unicorn/filename-case -- The recipe harness requires the filename to match its selector. */
+/* eslint-disable @unicorn/no-await-expression-member -- Keep HTTP assertions beside requests. */
 // The recipe harness copies one spec: keep its lifecycle and table-driven response cases together.
 import { createHash, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'

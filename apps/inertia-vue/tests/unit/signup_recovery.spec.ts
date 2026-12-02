@@ -92,7 +92,7 @@ test.group('Signup recovery', () => {
     assert.include(flashes[0]![1], 'account was created')
     assert.include(flashes[0]![1], 'resend')
     assert.include(flashes[0]![1], 'verification email could not be sent')
-    assert.include(flashes[0]![1], 'after one minute')
+    assert.include(flashes[0]![1], 'dashboard resend action')
     assert.notInclude(flashes[0]![1], 'private mail transport detail')
     assert.lengthOf(loggedErrors, 1)
     // The event is logged, not the error: its cause can carry transport details.
@@ -195,7 +195,7 @@ test.group('Signup recovery', () => {
       const message = flashes[0]![1]
       assert.include(message, 'Your account was created')
       assert.include(message, 'Please sign in')
-      assert.include(message, 'after one minute')
+      assert.include(message, 'dashboard resend action')
       assert.notInclude(message, 'private')
       if (ErrorClass === E_ACCOUNT_KIT_DELIVERY) assert.include(message, 'email could not be sent')
       else {

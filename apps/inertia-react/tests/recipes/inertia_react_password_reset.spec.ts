@@ -1,4 +1,4 @@
-/* eslint-disable @unicorn/no-await-expression-member, @unicorn/filename-case -- Keep browser assertions beside requests and match the recipe selector. */
+/* eslint-disable @unicorn/no-await-expression-member -- Keep browser assertions beside requests. */
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import type { Assert } from '@japa/assert'

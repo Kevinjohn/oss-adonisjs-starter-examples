@@ -195,7 +195,7 @@ test.group('Signup recovery', () => {
       assert.notInclude(flashes[0]![1], 'private')
       if (Failure === E_ACCOUNT_KIT_POST_COMMIT)
         assert.notInclude(flashes[0]![1], 'could not be sent')
-      else assert.include(flashes[0]![1], 'after one minute')
+      else assert.include(flashes[0]![1], 'dashboard resend action')
     })
   }
 

@@ -15,7 +15,7 @@ function formatAccountErrorMessage(error: InstanceType<typeof errors.E_ACCOUNT_K
   if (error instanceof errors.E_ACCOUNT_KIT_IDENTITY_NOT_CONFIRMED)
     return 'The password is incorrect.'
   if (error instanceof errors.E_ACCOUNT_KIT_DELIVERY)
-    return 'Your change was saved, but the email could not be sent. If you need a verification link, wait one minute before requesting another.'
+    return 'Your change was saved, but the email could not be sent. If you need a verification link, use the dashboard resend action.'
   if (error instanceof errors.E_ACCOUNT_KIT_POST_COMMIT)
     return 'Your change was saved, but a follow-up step failed. Check your email if you were expecting a link. If you need a new verification link, wait one minute before requesting another.'
   return 'Something went wrong. Please try again.'
