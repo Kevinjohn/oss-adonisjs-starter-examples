@@ -3,7 +3,7 @@
 As an admitted API instance owner, I want to approve a selected account's admission so that I can allow the approval requirement to become satisfied.
 
 **Status:** Current under the stated kit and configuration conditions; source-reviewed availability.
-**Access:** Raw authenticated admitted actor whose instance owner role passes admission authorize.decide; team ownership alone is insufficient.
+**Access:** Raw authenticated admitted actor. The route requires an admitted account; the package rechecks the actor's current session or access-token credential under transaction locks, requires the configured instance-owner `authorize.decide` policy, and refuses self-approval. Team ownership alone is insufficient.
 **Entry:** `POST /api/v1/account/admissions/:id/approve`.
 **Documentation:** [API app instructions](../../apps/api/README.md#account-admission).
 **Source:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
@@ -11,10 +11,10 @@ As an admitted API instance owner, I want to approve a selected account's admiss
 
 ## Acceptance criteria
 
-- `id` must be a canonical positive decimal safe-integer user ID, with source spelling no longer than 64 characters. No client actor ID or approval status body is trusted by this handler.
-- `AdmissionsController.approve` passes the raw actor ID and route ID to `AdmissionDecisionService.apply`. The service validates the target, calls `AccountAdmission.approve({ actorId, userId })` and returns `{ userId, approval }`.
+- `id` must be a canonical positive decimal safe-integer user ID, with source spelling no longer than 64 characters. The request supplies no actor ID or approval status body.
+- `AdmissionsController.approve` reads an `AdmissionActorInput` from the raw auth/session context through `readAdmissionActor`, then passes that credential-backed actor and route ID to `AdmissionDecisionService.apply`. The service validates the target and calls `admission.approve({ ...actor, userId })`; the actor's `current({ trx })` rechecks the live session/token inside the decision transaction.
 - This changes the approval component only. Approval alone does not satisfy invitation/domain requirements.
-- Invalid ID, owner-policy refusal, self-approval or package state failure is surfaced; the handler does not send a decision notification.
+- Invalid ID, stale credential, owner-policy refusal, self-approval or invalid package transition is refused. This API configuration has no admission `onEvent` callback. If transaction cleanup fails after commit, the API can return HTTP 500 `E_ACCOUNT_KIT_POST_COMMIT` even though approval is stored; check the admission list before retrying. No user notification is sent.
 
 ## User flow
 
@@ -22,8 +22,11 @@ As an admitted API instance owner, I want to approve a selected account's admiss
 flowchart TD
     A["Instance owner selects account to approve"] --> B{"Actor and target decision accepted?"}
     B -->|No| C["Receive refusal; approval does not change"]
-    B -->|Yes| D["Receive target userId and updated approval"]
-    D --> E["Subject reads status; protected data evaluates complete admission"]
+    B -->|Yes| D["Approval commits"]
+    D --> E{"API acknowledgement returned?"}
+    E -->|Yes| F["Receive target userId and approval"]
+    E -->|Post-commit error| G["Refresh the owner admission list before retrying"]
+    F --> H["Subject reads status; protected data evaluates complete admission"]
 ```
 
 ## Code flow
@@ -32,14 +35,20 @@ Scope: API route and controller through the Account Admission service boundary; 
 
 ```mermaid
 flowchart TD
-    A["AdmittedAccountMiddleware calls the Account Admission service.require"] --> B["AdmissionsController.approve"]
-    B --> C{"AdmissionDecisionService.apply validates target ID"}
-    C -->|No| I["Return 422"]
-    C -->|Yes| D["Account Admission service.approve({ actorId, userId })"]
-    D --> E{"Owner policy allows decision and actor differs from target?"}
-    E -->|No| F["Return refusal; no approval response"]
-    E -->|Yes| G["Apply approval transition"]
-    G --> H["Return response.ok userId/approval"]
+    A["admittedAccount middleware checks request account"] --> B["AdmissionsController.approve"]
+    B --> C["readAdmissionActor captures raw account and credential"]
+    C --> D{"AdmissionDecisionService.apply accepts route ID?"}
+    D -->|No| E["Return 422 invalid input"]
+    D -->|Yes| F["admission.approve passes actor credential callback and target"]
+    F --> G["decideAdmission locks actor and target"]
+    G --> H{"Live credential recheck succeeds?"}
+    H -->|No| I["Refuse before decision write"]
+    H -->|Yes| J{"Actor, owner policy, subject and approval transition accepted?"}
+    J -->|No| I
+    J -->|Yes| K["applyTransition writes approval and transaction commits"]
+    K --> L{"Post-commit cleanup succeeded?"}
+    L -->|No| M["Return 500 E_ACCOUNT_KIT_POST_COMMIT; approval remains stored"]
+    L -->|Yes| N["No onEvent callback is configured; return userId and approval"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Current account input](../../apps/api/app/services/account_input.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts).
+**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [AdmissionActorInput construction](../../apps/api/app/services/admission_actor.ts), [Decision service](../../apps/api/app/services/admission_decision_service.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts), [API error mapping](../../apps/api/app/exceptions/handler.ts), [Account Admission decision transaction](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.9.0/src/decisions.ts), [post-commit handling](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.9.0/src/events.ts).
