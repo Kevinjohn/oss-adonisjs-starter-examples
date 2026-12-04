@@ -9,6 +9,10 @@
 
 The browser kits expose an explicit pending-change cancellation form and route; see [US-ACCOUNT-06](accounts/us-account-06-cancel-email-change.md). The API has no dedicated cancellation route. Its current profile PATCH can cancel a pending address by supplying the confirmed current address, as described in [US-ACCOUNT-05](accounts/us-account-05-request-email-change.md). The repository does not record a target requiring a separate API cancellation endpoint, so the catalogue records the existing route difference without treating endpoint parity as an agreed feature.
 
+## Admission decision credential check
+
+The earlier descriptions in [US-API-17](api/us-api-17-approve-admission.md), [US-API-18](api/us-api-18-reject-admission.md) and [US-API-19](api/us-api-19-revoke-admission.md) said the controller passed a raw actor ID to the package. At the pinned source baseline, `readAdmissionActor({ auth, session })` supplies the raw account ID together with a callback that revalidates the live session or access-token credential under the Account Admission transaction's locks. The catalogue now records that actual handoff and the owner-policy, self-decision and transition checks. This was a documentation correction; no conflicting accepted product target was found.
+
 No other mismatch between a current capability and an explicit accepted product target was identified in the reviewed app routes, cookbook contracts, and repository ownership guidance.
 
 ## Remaining unverified details

@@ -2,7 +2,7 @@
 
 ## Source baseline and scope
 
-Source baseline: committed apps and catalogue inputs at Starter Examples `614a056b931e42f070eca67ed5af43bb5fa6a1d4`. Inventory covers four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands.
+Source baseline: committed apps and catalogue inputs at Starter Examples `e6c9d9d24eb5819c90e627ba4b66afc0dc33ff05`. This refresh rechecked four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands. Code flows are source reviewed; this is not runtime verification.
 
 ## Roles and boundaries
 
