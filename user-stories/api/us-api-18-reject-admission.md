@@ -23,7 +23,7 @@ flowchart TD
     B -->|No| C["Receive refusal"]
     B -->|Yes| D["Rejection commits"]
     D --> E{"API acknowledgement returned?"}
-    E -->|Yes| F["Receive target userId and approval"]
+    E -->|Yes| F["Receive target userId and rejected approval status"]
     E -->|Post-commit error| G["Refresh the owner admission list before retrying"]
     F --> H["Subject reads status; protected data evaluates complete admission"]
 ```

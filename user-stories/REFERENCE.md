@@ -2,7 +2,7 @@
 
 ## Source baseline and scope
 
-Source baseline: committed apps and catalogue inputs at Starter Examples `e6c9d9d24eb5819c90e627ba4b66afc0dc33ff05`. This refresh rechecked four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands. Code flows are source reviewed; this is not runtime verification.
+Source baseline: committed apps and catalogue inputs at Starter Examples `5a8e48ada3419667be26be8cc2105f262f020142`. The previous source review covered four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands. This update confirms that the source tree is unchanged from `e6c9d9d24eb5819c90e627ba4b66afc0dc33ff05`; only root ESLint tooling and its lockfile changed. Code flows remain source reviewed; this is not runtime verification.
 
 ## Roles and boundaries
 
