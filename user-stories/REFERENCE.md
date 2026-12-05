@@ -2,7 +2,7 @@
 
 ## Source baseline and scope
 
-Source baseline: committed apps and catalogue inputs at Starter Examples `5a8e48ada3419667be26be8cc2105f262f020142`. The previous source review covered four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands. This update confirms that the source tree is unchanged from `e6c9d9d24eb5819c90e627ba4b66afc0dc33ff05`; only root ESLint tooling and its lockfile changed. Code flows remain source reviewed; this is not runtime verification.
+Previous full-catalogue source baseline: Starter Examples merge `5a8e48ada3419667be26be8cc2105f262f020142`. This targeted refresh reviewed the proof-link configuration, affected routes and handlers, exception handling, app logging configuration and linked tests at implementation PR #104 head `f0231590aa0a0655339649d9efde85e7a08d7f36`. Scope is US-ACCOUNT-07–09, US-ACCOUNT-11 and US-TEAM-05 plus their shared proof-link transport and logging boundary; this is not a full-catalogue source refresh. The implementation changes since the previous source baseline are reconciled for these stories below.
 
 ## Roles and boundaries
 
@@ -24,6 +24,20 @@ The API [createNotify adapter](../apps/api/config/account_kit_notifications.ts) 
 
 Signup, reset, verification, email-change and invitation acknowledgements retain their actual UI wording; “sent” or “check your email” in that wording does not establish inbox delivery. In development, open a browser app’s private mailbox file or read the API server output. Tests can inspect their configured notification records. Opening or submitting a proof link remains the separate token journey documented by its story.
 
+## Browser proof URL and host logging boundary
+
+The Hypermedia, React and Vue configurations set `createActionUrls` to place managed proof tokens in the URL path. Their landing routes read `/:token` for password reset (`/reset-password/:token`), email verification (`/verify-email/:token`), email change (`/confirm-email/:token`) and invitation (`/invitation/:token`). The browser does not send a URL fragment in its HTTP request, so the candidate default `#token=…` does not reach these server-rendered routes. This repository’s examples are configured for path tokens. See the [Hypermedia](../apps/hypermedia/config/account_kit.ts), [React](../apps/inertia-react/config/account_kit.ts) and [Vue](../apps/inertia-vue/config/account_kit.ts) URL configuration and the corresponding [routes](../apps/hypermedia/start/routes.ts).
+
+API routes and request-body formats remain unchanged for this work; API URL callbacks remain host-owned. The API continues to accept its existing path-token proof routes. This decision is recorded in [issue #102](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/issues/102#issuecomment-7446590597); adopting managed-route parity is outside this change.
+
+The four examples enable request IDs and configure the application logger for application events; they do not install an HTTP access logger. See the [API HTTP config](../apps/api/config/app.ts) and [logger config](../apps/api/config/logger.ts), [Hypermedia HTTP config](../apps/hypermedia/config/app.ts) and [logger config](../apps/hypermedia/config/logger.ts), [React HTTP config](../apps/inertia-react/config/app.ts) and [logger config](../apps/inertia-react/config/logger.ts), and [Vue HTTP config](../apps/inertia-vue/config/app.ts) and [logger config](../apps/inertia-vue/config/logger.ts). Adonis ignores route-not-found exceptions in its exception report path, and reported exception context includes the request ID rather than the request target. This does not control logs produced by a deployment’s proxy, CDN, load balancer, APM agent or hosting platform. A path token can appear in the request target on both GET and POST, and in a Referer header. Hosts must configure those access logs to omit the full request target and Referer for the proof routes above, or redact the `:token` segment before logs leave the trusted boundary. Verify that every upstream and downstream log export applies the rule; the application’s logger configuration does not provide that protection.
+
+### Verification record
+
+Candidate integration evidence was produced with the Account Kit archive built from merge `a9405ec295f9375bdd28c70644a2abfab6c0794f`, while PR #1281 head was `39d0510f27ccc60fb6f03544ee1927a0e365dceb`. Archive SHA-256: `5e40c864356268416909879277ee253ec736565433506b9dc4abc435f11aed07`. The React and Vue settings journeys were rerun with this archive after the disabled-capability handler change (8/8 each); the path-proof browser suites and full app suites had passed earlier against the same archive: Hypermedia 177, API 107 passed / 22 conditional skips, React 186 and Vue 186. Candidate browser journeys cover the stories linked here; API suite counts refer to the unchanged API examples and routes. These are candidate-package results, not released-package behavior or CI results.
+
+The released Kit 0.16.0 dependencies remain pinned in the app manifests and lockfiles. All four apps passed code generation and typechecking with those dependencies. After the handler change, the React settings journey passed 8/8, the Vue suite passed 186/186, and the API disabled-social-capability regression passed. The candidate API suite also covered duplicate signup and unknown restriction target behavior. The focused real-link screenshot journey passed 15 tests against the candidate archive. These checks cover the named journeys only; they do not establish a full catalogue runtime baseline.
+
 ## Availability and evidence
 
 - **Current:** route or command exists subject to the stated guard, config, middleware and policy.
@@ -31,7 +45,7 @@ Signup, reset, verification, email-change and invitation acknowledgements retain
 - **Demo:** seeder or walkthrough only.
 - Hidden, Removed and Planned are used only when a repository source or accepted decision establishes those states.
 
-Current is source availability, not a runtime result. No app journeys were run for this prose catalogue. Test links identify inspected evidence locations only.
+Current is source availability, not a runtime result. Test links identify evidence locations, not whether a test ran. The scoped candidate and released-package results above are separate from source review and exact-head CI.
 
 ## Kit boundaries and source map
 

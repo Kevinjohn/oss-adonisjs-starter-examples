@@ -2,12 +2,13 @@
 
 As the recipient of an email-verification link, I want to prove control of the address so that it becomes confirmed for account access.
 
-**Status:** Current; source-reviewed, not runtime-tested here.
+**Status:** Current; source-reviewed.
 **Access:** Anyone holding a valid, unexpired, unused verification token, unless the Account Kit blocker refuses the request during support mode; token page and API proof responses use no-store/no-referrer headers.
 **Entry:** Browser kits: `GET/POST /verify-email/:token`; API: `GET/POST /api/v1/auth/email-verification/:token`.
 **Documentation:** [Hypermedia verification form](../../apps/hypermedia/resources/views/pages/auth/verify_email.edge).
 **Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
 **Coverage:** [Email-verification functional tests](../../apps/api/tests/functional/account_email_verification.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
+**Verification:** Candidate browser suites exercised verification requests and generated-link use; see the [verification record](../REFERENCE.md#verification-record) for API coverage and released-package limits.
 
 ## Acceptance criteria
 
@@ -25,6 +26,7 @@ As the recipient of an email-verification link, I want to prove control of the a
 - Inertia terminates the current raw web session after successful verification when signed in; Hypermedia redirects to sign-in without terminating it. The proof does not sign the browser in as the address owner.
 
 - Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
+- The generated browser verification link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
 ## User flow
 
