@@ -24,6 +24,10 @@ Development email previews are saved in this app’s `tmp/mailbox/` directory. O
 message to use its verification, password-reset or invitation link. Configure an email transport
 before running in production.
 
+Proof links use tokens in their URL paths so the server-rendered forms can submit them. Configure
+reverse proxies and hosting access logs to redact the token segment for `/reset-password/*`,
+`/verify-email/*`, `/confirm-email/*` and `/invitation/*` while retaining the route name.
+
 ## Try it
 
 After running the migrations, seed the demo data from the app directory (use another terminal

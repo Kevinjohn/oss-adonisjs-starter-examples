@@ -4,6 +4,7 @@ import { appendFileSync } from 'node:fs'
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
@@ -173,6 +174,33 @@ test.group('standalone native proof response boundary', (group) => {
       return { result: await operation(), flashes }
     } finally {
       committing.commit = previous
+    }
+  }
+
+  /** Capture the real serialized application logger output while proof routes are exercised. */
+  async function capturedApplicationLogs<T>(operation: () => Promise<T>) {
+    const applicationLogger = logger.use('app')
+    const streamSymbol = Object.getOwnPropertySymbols(applicationLogger.pino).find(
+      (symbol) => symbol.description === 'pino.stream'
+    )
+    if (!streamSymbol) throw new Error('The application logger has no Pino stream')
+    const stream = (
+      applicationLogger.pino as unknown as Record<
+        symbol,
+        { write: (...args: unknown[]) => boolean }
+      >
+    )[streamSymbol]
+    const write = stream.write
+    const entries: string[] = []
+    stream.write = function (this: typeof stream, ...args: unknown[]) {
+      entries.push(String(args[0]))
+      return write.apply(this, args)
+    }
+    try {
+      applicationLogger.info({ event: 'proof_log_capture_control' }, 'Logger capture is active')
+      return { result: await operation(), entries }
+    } finally {
+      stream.write = write
     }
   }
 
@@ -729,4 +757,37 @@ test.group('standalone native proof response boundary', (group) => {
       }
     })
   }
+
+  test('real proof route logs do not contain path tokens', async ({ assert }) => {
+    const secrets: string[] = []
+    const observed = await capturedApplicationLogs(async () => {
+      for (const family of families) {
+        const proof = await proofFor(family)
+        secrets.push(proof.token)
+        const session = new ProofSession()
+        await session.prime()
+        const read = await session.request(proof.path)
+        assert.equal(read.status, 200)
+        const done = await session.request(proof.path, { form })
+        assert.equal(done.status, 302)
+
+        const invalid = await session.request(`/${family}/invalid-token`)
+        assert.equal(invalid.status, 200)
+        const failed = await session.request(`/${family}/invalid-token`, { form })
+        assert.equal(failed.status, 302)
+      }
+
+      const invitation = new ProofSession()
+      await invitation.prime()
+      const inviteToken = randomBytes(40).toString('base64url')
+      secrets.push(inviteToken)
+      assert.equal((await invitation.request(`/invitation/${inviteToken}`)).status, 200)
+      assert.equal((await invitation.request(`/invitation/${inviteToken}`, { form })).status, 302)
+    })
+
+    assert.isNotEmpty(observed.entries)
+    assert.include(observed.entries.join(''), 'proof_log_capture_control')
+    for (const secret of secrets) assert.notInclude(observed.entries.join(''), secret)
+    assert.equal(observed.result, undefined)
+  })
 })

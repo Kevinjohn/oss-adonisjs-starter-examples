@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Adopt Account Kit 0.17.0, Access Control 0.10.0 and Masquerade 0.13.0 in all four apps, Account Admission 0.10.0 in the API, and Confirm Action with Password 0.12.0 in the three browser apps.
+- Keep server-rendered proof links in the path with `tokenPlacement: 'path'`. Verify delivered URL placement and proof log privacy, and document proxy and hosting log redaction.
+- Handle disabled capabilities as server failures, retain the API’s host-owned path routes, and align stories and recipes with the released proof transport.
+
+- Update all four apps to Lucid Checked Columns 0.7.1, Lucid Soft Delete 0.9.0, Origin Guard 0.8.0
+  and Request Deduplication 0.10.0. The API also updates to SQLite Backup 0.11.0.
+- Refresh current cookbook and user-story package references to match the runnable app pins.
+
 ## v0.22.0
 
 - Update all four apps to Request Deduplication 0.9.0. Document and exercise recovery of

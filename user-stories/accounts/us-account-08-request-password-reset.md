@@ -5,10 +5,11 @@ As a person who may own an account, I want to request a password-reset link so t
 **Status:** Current; source-reviewed.
 **Access:** Public recovery form or API endpoint; browser routes apply guest plus account blocker; the API public route applies its account blocker without guest middleware.
 **Entry:** Browser kits: `POST /forgot-password`; API: `POST /api/v1/auth/password-reset`.
+**Browser-kit transport:** Hypermedia, React and Vue select `tokenPlacement: 'path'` and verify proof paths stay out of application logs. Account Kit v0.17.0 defaults to `#token=` links for managed `POST …/inspect`, `…/complete` or `…/accept` body-token routes. The host-owned landing routes and deployment redaction boundary are described in [the reference](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 **Documentation:** [Hypermedia recovery form](../../apps/hypermedia/resources/views/pages/auth/forgot_password.edge).
 **Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
 **Coverage:** [Password-reset functional tests](../../apps/api/tests/functional/account_password_reset.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
-**Verification:** Candidate browser suites exercised reset requests and generated-link use; see the [verification record](../REFERENCE.md#verification-record) for API coverage and released-package limits.
+**Verification:** Released-package browser suites exercise reset requests and generated-link use; see the [verification record](../REFERENCE.md#released-integration-verification) for API coverage and released-package limits.
 
 ## Acceptance criteria
 
@@ -20,7 +21,7 @@ As a person who may own an account, I want to request a password-reset link so t
 - Browser delivery failure is logged but keeps the same acknowledgement. The API logs recognized delivery/post-commit failure while keeping the accepted response, so clients cannot use the result to enumerate accounts.
 - Invalid email input is returned as validation feedback; it does not start a recovery request.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
 - When browser delivery is enabled, its generated reset link places the token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
 ## User flow

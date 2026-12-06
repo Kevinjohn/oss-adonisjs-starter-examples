@@ -3,7 +3,8 @@ import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
-import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
+import { AccountKit, errors } from '@kevinjohn/adonisjs-account-kit'
+import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import User from '#models/user'
 import { AccountAccessInspection } from '#services/account_access_inspection'
 import { grantAdmission, grantAdmittedOwner } from '#tests/helpers/admission'
@@ -85,6 +86,21 @@ test.group('application account access inspection', (group) => {
       },
     })
     assert.isNull(await inspection.inspectForOwner(owner, target.id))
+  })
+
+  test('a missing restriction target keeps the released not-found contract', async ({ assert }) => {
+    let changed = false
+    const error = await kit.authentication
+      .changeRestriction({
+        userId: 999999,
+        change: async () => {
+          changed = true
+        },
+      })
+      .catch((failure: unknown) => failure)
+    assert.instanceOf(error, errors.E_ACCOUNT_KIT_USER_NOT_FOUND)
+    assert.equal((error as { status: number }).status, 404)
+    assert.isFalse(changed)
   })
 
   test('rechecks owner permission before comparing a captured revision', async ({ assert }) => {

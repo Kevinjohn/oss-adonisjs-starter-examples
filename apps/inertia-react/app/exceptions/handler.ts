@@ -87,7 +87,6 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ctx.session.flash('error', 'Your session has ended. Please sign in again.')
       return ctx.response.redirect().toRoute('session.create')
     }
-    if (error instanceof errors.E_ACCOUNT_KIT_CAPABILITY_DISABLED) return super.handle(error, ctx)
     if (error instanceof errors.E_ACCOUNT_KIT) {
       ctx.session.flash('error', formatAccountErrorMessage(error))
       const proof = parseProofRequest(ctx.request)

@@ -4,6 +4,7 @@ import { errors as authErrors } from '@adonisjs/auth'
 import db from '@adonisjs/lucid/services/db'
 import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { notifyOverrides } from '../../config/account_kit.js'
@@ -72,11 +73,11 @@ test.group('profile and email settings HTTP journey', (group) => {
   group.each.setup(setupAccountDatabase)
 
   test('disabled account capability stays a server failure', async ({ assert }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
+    }).create()
     const browser = new BrowserSession()
     await browser.login(owner)
     const original = Object.getOwnPropertyDescriptor(kit, 'emailPasswordManagement')
