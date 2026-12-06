@@ -106,14 +106,6 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       const [entry] = mapped.body.errors
       return sendAccountError(ctx, mapped.status, entry.code, entry.message)
     }
-    if (social && capabilityDisabled) {
-      return sendAccountError(
-        ctx,
-        500,
-        'E_ACCOUNT_KIT_OPERATION_FAILED',
-        'Account operation failed.'
-      )
-    }
     if (social && (provider || unexpected)) {
       return sendAccountError(
         ctx,
