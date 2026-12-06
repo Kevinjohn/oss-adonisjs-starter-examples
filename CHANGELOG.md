@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Update all four apps to Lucid Checked Columns 0.7.1, Lucid Soft Delete 0.9.0, Origin Guard 0.8.0
+  and Request Deduplication 0.10.0. The API also updates to SQLite Backup 0.11.0.
+- Refresh current cookbook and user-story package references to match the runnable app pins.
+
 ## v0.22.0
 
 - Update all four apps to Request Deduplication 0.9.0. Document and exercise recovery of
