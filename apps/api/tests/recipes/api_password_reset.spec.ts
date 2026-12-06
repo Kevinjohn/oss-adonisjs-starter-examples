@@ -5,6 +5,7 @@ import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { captureNotifications } from '@kevinjohn/adonisjs-account-kit/testing/notifications'
 import User from '#models/user'
+import { responseBody } from '#tests/helpers/response_body'
 import { notifyOverrides } from '../../config/account_kit.js'
 
 const resetPath = '/account-kit/auth/password-reset'
@@ -31,7 +32,7 @@ test.group('API password reset recipe', () => {
       for (let index = 0; index < 2; index++) {
         const response = await login(originalPassword)
         assert.equal(response.status(), 200)
-        const body = response.body() as { data: { token: string } }
+        const body = responseBody<{ data: { token: string } }>(response)
         assert.isString(body.data.token)
         tokens.push(body.data.token)
       }
@@ -117,7 +118,9 @@ test.group('API password reset recipe', () => {
       for (let index = 0; index < 2; index++) {
         const response = await login(replacementPassword)
         assert.equal(response.status(), 200)
-        tokens.push((response.body() as { data: { token: string } }).data.token)
+        const body = responseBody<{ data: { token: string } }>(response)
+        assert.isString(body.data.token)
+        tokens.push(body.data.token)
       }
       assert.notEqual(tokens[0], tokens[1])
       await user.refresh()
