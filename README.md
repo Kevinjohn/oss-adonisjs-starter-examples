@@ -16,7 +16,7 @@ deduplication, password confirmation and masquerade context headers — across f
 | [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                         |
 | [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                         |
 
-Every release tag (for example `v0.18.0`) pins a verified, tested combination of package versions
+Every release tag (for example `v0.23.0`) pins a verified, tested combination of package versions
 across all four apps.
 
 ## Run an app
