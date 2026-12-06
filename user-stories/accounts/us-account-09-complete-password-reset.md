@@ -2,12 +2,14 @@
 
 As the recipient of a reset link, I want to choose a new password so that I can sign in with a replacement credential.
 
-**Status:** Current; source-reviewed, not runtime-tested here.
+**Status:** Current; source-reviewed.
 **Access:** Anyone holding a valid, unexpired, unused reset token, unless the Account Kit blocker refuses the request during support mode; API proof responses and browser token page use no-store/no-referrer headers.
 **Entry:** Browser kits: `GET/POST /reset-password/:token`; API: `GET/POST /api/v1/auth/password-reset/:token`.
+**Browser-kit transport:** Hypermedia, React and Vue select `tokenPlacement: 'path'` and verify proof paths stay out of application logs. Account Kit v0.17.0 defaults to `#token=` links for managed `POST …/inspect`, `…/complete` or `…/accept` body-token routes. The host-owned landing routes and deployment redaction boundary are described in [the reference](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 **Documentation:** [Hypermedia reset form](../../apps/hypermedia/resources/views/pages/auth/reset_password.edge).
 **Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
 **Coverage:** [Password-reset functional tests](../../apps/api/tests/functional/account_password_reset.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
+**Verification:** Released-package browser suites exercise password-reset links and completion; see the [verification record](../REFERENCE.md#released-integration-verification) for API coverage and released-package limits.
 
 ## Acceptance criteria
 
@@ -23,7 +25,8 @@ As the recipient of a reset link, I want to choose a new password so that I can 
 - The API limits reset completion requests through `accountPublicLimit('password-reset')`.
 - Inertia terminates the current raw web session after a successful reset when signed in; Hypermedia redirects to sign-in without terminating it. The proof does not sign the browser in as the token owner.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
+- The generated browser reset link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
 ## User flow
 

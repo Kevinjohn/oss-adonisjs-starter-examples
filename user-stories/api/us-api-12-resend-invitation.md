@@ -16,7 +16,7 @@ As an API scope manager, I want to resend an existing invitation so that the rec
 - A completed resend invalidates the previous invitation link and makes a replacement proof current. The recipient uses the newest link available through configured delivery. If delivery is uncertain or an old link is opened, the manager checks the resend outcome and requests another resend if needed; the recipient must use only the newest proof. A 202 does not restore the previous link or confirm delivery.
 - Invalid identity, authorization or other unexpected failure propagates. Resend does not allow the caller to manage a foreign scope merely by knowing an ID.
 
-- Supplied notification delivery uses [development server output and API process-memory records](../REFERENCE.md#proof-delivery-boundary), rather than real inbox mail.
+- Supplied notification delivery uses [API private process-memory notification records](../REFERENCE.md#proof-delivery-boundary), rather than real inbox mail.
 
 ## User flow
 

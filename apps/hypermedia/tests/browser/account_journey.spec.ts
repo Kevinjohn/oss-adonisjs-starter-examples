@@ -42,6 +42,14 @@ test.group('native account journeys', (group) => {
     assert.equal(new URL(page.url()).pathname, '/dashboard')
 
     const token = accountKitNotifications.tokenFor('accountActivationProvision', user.email)
+    const actionUrl = accountKitNotifications.last(
+      'accountActivationProvision',
+      user.email
+    )?.actionUrl
+    assert.isDefined(actionUrl)
+    const deliveredUrl = new URL(actionUrl!)
+    assert.equal(deliveredUrl.pathname, `/verify-email/${encodeURIComponent(token)}`)
+    assert.notInclude(deliveredUrl.href, '#token=')
     const proofPath = `/verify-email/${encodeURIComponent(token)}`
     await page.goto(proofPath)
     await page.getByRole('heading', { name: 'Confirm your email' }).waitFor()

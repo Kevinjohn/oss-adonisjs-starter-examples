@@ -1,5 +1,7 @@
 /* eslint-disable @unicorn/no-await-expression-member -- Inline awaited requests keep each assertion tied to the HTTP operation it verifies. */
 
+import logger from '@adonisjs/core/services/logger'
+import { captureApplicationLogs } from '#tests/helpers/log_capture'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
@@ -17,7 +19,11 @@ test.group('Account password reset', (group) => {
   test('password reset over HTTP hides unknown accounts, consumes tokens once, and retries the outbox', async ({
     client,
     assert,
+    cleanup,
   }) => {
+    const logs = captureApplicationLogs()
+    cleanup(logs.restore)
+    logger.info('password-reset-log-control')
     notifications.reset()
 
     const recoveryUser = await User.create({
@@ -223,6 +229,8 @@ test.group('Account password reset', (group) => {
       notifications.events.filter((event) => event.value === pendingOutbox.operation_id).length,
       1
     )
+    assert.include(logs.messages.join('\n'), 'password-reset-log-control')
+    assert.notInclude(logs.messages.join('\n'), recoveryToken)
   })
 
   test('the credential notice outbox recovers after a worker process restarts', async ({

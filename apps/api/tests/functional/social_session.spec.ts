@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 import db from '@adonisjs/lucid/services/db'
+import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
+import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
+import { derivePkceChallenge } from '#services/social_browser_transaction'
 import { setSocialFixture } from '#tests/helpers/social_provider_fixture'
 import { SESSION_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
 import { cookies as rawCookies } from '#tests/helpers/cookies'
@@ -10,6 +15,49 @@ import { truncateDatabase } from '#tests/helpers/database'
 
 test.group('Social session', (group) => {
   group.each.setup(truncateDatabase)
+
+  function visitSessionRoute(client: ApiClient) {
+    return (client.visit as unknown as (route: 'auth.session.csrf') => ApiRequest)(
+      'auth.session.csrf'
+    )
+  }
+
+  test('disabled social capability is a generic service failure, not a provider failure', async ({
+    client,
+    assert,
+  }) => {
+    const bootstrap = isSessionStrategy ? await visitSessionRoute(client) : undefined
+    const original = Object.getOwnPropertyDescriptor(accountKit, 'socialAuthentication')
+    Object.defineProperty(accountKit, 'socialAuthentication', {
+      configurable: true,
+      value: {
+        begin: async () => {
+          throw new accountErrors.E_ACCOUNT_KIT_CAPABILITY_DISABLED()
+        },
+      },
+    })
+
+    try {
+      const request = client.visit('auth.social_auth.redirect', { provider: 'google' })
+      if (bootstrap) {
+        request.header('cookie', rawCookies(bootstrap))
+        request.header('x-csrf-token', (bootstrap.body() as { csrfToken: string }).csrfToken)
+      }
+      const response = await request.json({
+        intent: 'login',
+        clientChallenge: derivePkceChallenge('a'.repeat(43)),
+      })
+      assert.equal(response.status(), 500)
+      assert.equal(response.header('cache-control'), 'no-store')
+      assert.isString(response.header('x-correlation-id'))
+      assert.deepEqual(response.body(), {
+        errors: [{ code: 'E_ACCOUNT_KIT_OPERATION_FAILED', message: 'Account operation failed.' }],
+      })
+    } finally {
+      if (original) Object.defineProperty(accountKit, 'socialAuthentication', original)
+      else Reflect.deleteProperty(accountKit, 'socialAuthentication')
+    }
+  })
 
   test('password signup records the visitor method after the web guard is established', async ({
     client,
@@ -123,11 +171,12 @@ test.group('Social session', (group) => {
     client,
     assert,
   }) => {
-    const user = await User.create({
+    const user = await UserFactory.merge({
       fullName: 'Session Link User',
       email: `session-link-${randomUUID()}@example.test`,
       password: 'OriginalPass123!',
-    })
+      emailVerifiedAt: DateTime.utc(),
+    }).create()
     const bootstrap = await client.get('/api/v1/auth/csrf')
     const login = await client
       .post('/api/v1/auth/login')
@@ -185,11 +234,12 @@ test.group('Social session', (group) => {
     client,
     assert,
   }) => {
-    const user = await User.create({
+    const user = await UserFactory.merge({
       fullName: 'Stale Session User',
       email: `stale-social-${randomUUID()}@example.test`,
       password: 'OriginalPass123!',
-    })
+      emailVerifiedAt: DateTime.utc(),
+    }).create()
     const bootstrap = await client.get('/api/v1/auth/csrf')
     const login = await client
       .post('/api/v1/auth/login')

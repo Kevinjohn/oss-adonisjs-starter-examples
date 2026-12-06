@@ -57,8 +57,13 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
         ? error.status
         : undefined
+    const capabilityDisabled = error instanceof errors.E_ACCOUNT_KIT_CAPABILITY_DISABLED
     const unexpected =
-      social && !provider && !(error instanceof errors.E_ACCOUNT_KIT) && !(status && status < 500)
+      social &&
+      !provider &&
+      !(error instanceof errors.E_ACCOUNT_KIT) &&
+      !capabilityDisabled &&
+      !(status && status < 500)
     if (provider || (social && status && status >= 500) || unexpected) {
       logSocialFailure(ctx, provider, unexpected)
     }

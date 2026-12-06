@@ -108,3 +108,11 @@ admission and owner role before inspecting an account or comparing a captured re
 
 See the [API team request instructions](../../README.md#api-team-requests)
 for the bearer-token ability and context header required by the combined API app.
+
+## Proof links and access logs
+
+The API owns its `GET` and `POST /api/v1/auth/.../:token` routes and action URL callbacks. Application logging tests verify that these request targets stay out of serialized logs, and the development notification adapter logs delivery metadata. Proof links remain available in the private notification capture for tests. Configure a mailer callback for manual delivery.
+
+Reverse proxies, CDNs, hosting access logs and telemetry must omit the full request target and Referer for these routes or redact the trailing proof segment before export. Apply the rule to successful requests, refusals and missing routes.
+
+For the host-owned URL callbacks, run `node ace account-kit:doctor --app-url "$APP_URL"` after exporting the public origin from the configured environment. The command checks the same migrated database as the application. Browser apps use `createActionUrls`, which supplies their configured origin to the doctor.
