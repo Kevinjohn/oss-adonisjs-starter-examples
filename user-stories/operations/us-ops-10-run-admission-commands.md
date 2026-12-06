@@ -2,7 +2,7 @@
 
 As an API kit operator, I want to run the Account Admission commands so that I can manage admission from the command line as well as through the admission routes.
 
-**Status:** Operator. The API integration test checks the Ace command list and revoke help for Account Admission 0.9.0.
+**Status:** Operator. The API integration test checks the Ace command list and revoke help for Account Admission 0.10.0.
 **Access:** API kit operator with installed dependencies, a configured `.env` and a migrated database.
 **Entry:** From `apps/api`: `node ace <command>`, for a command registered through `defineCommands()`.
 **Documentation:** [Admission cookbook](../../docs/cookbook/account-admission.md#register-the-operator-commands).

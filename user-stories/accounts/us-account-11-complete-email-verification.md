@@ -2,12 +2,14 @@
 
 As the recipient of an email-verification link, I want to prove control of the address so that it becomes confirmed for account access.
 
-**Status:** Current; source-reviewed, not runtime-tested here.
+**Status:** Current; source-reviewed.
 **Access:** Anyone holding a valid, unexpired, unused verification token, unless the Account Kit blocker refuses the request during support mode; token page and API proof responses use no-store/no-referrer headers.
 **Entry:** Browser kits: `GET/POST /verify-email/:token`; API: `GET/POST /api/v1/auth/email-verification/:token`.
+**Browser-kit transport:** Hypermedia, React and Vue select `tokenPlacement: 'path'` and verify proof paths stay out of application logs. Account Kit v0.17.0 defaults to `#token=` links for managed `POST …/inspect`, `…/complete` or `…/accept` body-token routes. The host-owned landing routes and deployment redaction boundary are described in [the reference](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 **Documentation:** [Hypermedia verification form](../../apps/hypermedia/resources/views/pages/auth/verify_email.edge).
 **Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
 **Coverage:** [Email-verification functional tests](../../apps/api/tests/functional/account_email_verification.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
+**Verification:** Released-package browser suites exercise verification requests and generated-link use; see the [verification record](../REFERENCE.md#released-integration-verification) for API coverage and released-package limits.
 
 ## Acceptance criteria
 
@@ -24,7 +26,8 @@ As the recipient of an email-verification link, I want to prove control of the a
 - A recognized delivery or post-commit failure after verification is logged. The browser still reports verification and redirects to sign-in; API still returns the result-shaped response, whose fallback value is `verified` when follow-up handling returns no result.
 - Inertia terminates the current raw web session after successful verification when signed in; Hypermedia redirects to sign-in without terminating it. The proof does not sign the browser in as the address owner.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
+- The generated browser verification link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
 ## User flow
 

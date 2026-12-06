@@ -7,7 +7,6 @@ import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/ac
 import { accountKitNotify } from '#services/account_kit_notifications'
 
 const environment = app.inProduction ? 'production' : app.inTest ? 'test' : 'development'
-const proofUrlOptions = { tokenPlacement: 'path' as const }
 
 const loadUser = async () => {
   const { default: User } = await import('#models/user')
@@ -75,7 +74,7 @@ export default defineConfig({
     appFrontendUrl: publicOrigin,
     environment,
     // These server-rendered landing routes read proofs from the path on GET and POST.
-    ...proofUrlOptions,
+    tokenPlacement: 'path',
     destinations: {
       passwordReset: 'reset-password',
       emailVerification: 'verify-email',

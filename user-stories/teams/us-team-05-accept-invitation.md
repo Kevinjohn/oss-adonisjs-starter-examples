@@ -2,12 +2,14 @@
 
 As an invitation recipient, I want to accept a valid invitation so that I can create my account and join the intended team with the role chosen by the inviter.
 
-**Status:** Current; source-reviewed, not runtime-tested here.
+**Status:** Current; source-reviewed.
 **Access:** Public invitation link with valid, unexpired, unused token; the invited email is supplied by the invitation record. The Account Kit blocker refuses the route during support mode; end support mode and reopen the link.
 **Entry:** Browser kits: `GET/POST /invitation/:token`; API: `GET/POST /api/v1/auth/invitations/:token`.
+**Browser-kit transport:** Hypermedia, React and Vue select `tokenPlacement: 'path'` and verify proof paths stay out of application logs. Account Kit v0.17.0 defaults to `#token=` links for managed `POST …/inspect`, `…/complete` or `…/accept` body-token routes. The host-owned landing routes and deployment redaction boundary are described in [the reference](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 **Documentation:** [Hypermedia invitation page](../../apps/hypermedia/start/routes.ts).
 **Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
 **Coverage:** [Invitation functional tests](../../apps/api/tests/functional/account_invitations.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
+**Verification:** Released-package browser suites exercise invitation links and acceptance; see the [verification record](../REFERENCE.md#released-integration-verification) for API coverage and released-package limits.
 
 ## Acceptance criteria
 
@@ -24,7 +26,8 @@ As an invitation recipient, I want to accept a valid invitation so that I can cr
 - Invalid-page recovery: Hypermedia shows the unavailable invitation with no recovery control on that page; React and Vue offer **Sign in**.
 - If a recognized delivery or post-commit failure follows committed acceptance, the browser logs it and still reports the account ready; API logs it and returns `202` with `accepted: true`.
 
-- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in memory and logs them in development; no supplied adapter proves inbox delivery.
+- Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
+- The generated browser invitation link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
 ## User flow
 
