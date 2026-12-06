@@ -73,6 +73,8 @@ export default defineConfig({
     backendOrigin: publicOrigin,
     appFrontendUrl: publicOrigin,
     environment,
+    // These server-rendered landing routes read proofs from the path on GET and POST.
+    tokenPlacement: 'path',
     destinations: {
       passwordReset: 'reset-password',
       emailVerification: 'verify-email',

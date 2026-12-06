@@ -4,8 +4,11 @@ import { appendFileSync } from 'node:fs'
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
+import kit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { notifyOverrides } from '#config/account_kit'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 
 const origin = process.env.APP_URL!
@@ -179,6 +182,92 @@ test.group('standalone React proof response boundary', (group) => {
   }
 
   group.each.setup(setupAccountDatabase)
+
+  test('the application logger redacts delivered and requested proof URLs', async ({ assert }) => {
+    const pino = logger.use('app').pino as unknown as object
+    const streamSymbol = Object.getOwnPropertySymbols(pino).find(
+      (symbol) => symbol.description === 'pino.stream'
+    )
+    if (!streamSymbol) throw new Error('The configured Pino logger has no output stream')
+    const logDestination = (pino as { [key: symbol]: unknown })[streamSymbol] as {
+      write: (...args: unknown[]) => boolean
+    }
+    const originalWrite = logDestination.write
+    const originalNotify = notifyOverrides.passwordResetProvision
+    let output = ''
+    const secrets: string[] = []
+    let actionUrl: string | undefined
+    try {
+      logDestination.write = function (...args) {
+        output += String(args[0])
+        return originalWrite.apply(this, args)
+      }
+
+      const owner = await User.create({
+        fullName: 'Delivered Proof Owner',
+        email: 'delivered-proof@example.test',
+        password: 'OldPass123!',
+      })
+      notifyOverrides.passwordResetProvision = async (_account, url) => {
+        actionUrl = url
+      }
+      await kit.passwordReset.request({ email: owner.email, clientKey: 'proof-log-test' })
+      assert.isString(actionUrl)
+      const delivered = new URL(actionUrl!)
+      assert.equal(delivered.hash, '')
+      assert.match(delivered.pathname, /^\/reset-password\/[^/]+$/)
+      const resetToken = delivered.pathname.split('/').at(-1)!
+      secrets.push(resetToken)
+
+      logger.info({ event: 'proof-log-capture-control' }, 'logger capture control')
+      const verification = await proofFor('verify-email')
+      const emailChange = await proofFor('confirm-email')
+      secrets.push(verification.token, emailChange.token)
+      const validProofs = [
+        { path: delivered.pathname, token: resetToken },
+        { path: verification.path, token: verification.token },
+        { path: emailChange.path, token: emailChange.token },
+      ]
+      const invitationToken = randomBytes(40).toString('base64url')
+      secrets.push(invitationToken)
+      const invalidProofs = [
+        ...families.map((family) => ({ path: `/${family}/not-a-proof`, token: 'not-a-proof' })),
+        { path: `/invitation/${invitationToken}`, token: invitationToken },
+      ]
+      const session = new ProofSession(false)
+      await session.prime()
+      for (const proof of validProofs) {
+        logger.info(
+          { event: 'proof_request_log_capture', url: new URL(proof.path, origin).href },
+          'proof request log capture'
+        )
+        assert.equal((await session.request(proof.path)).status, 200)
+        const complete = await session.request(proof.path, { form })
+        assert.include([302, 303], complete.status)
+      }
+      for (const proof of invalidProofs) {
+        logger.info(
+          { event: 'proof_request_log_capture', url: new URL(proof.path, origin).href },
+          'proof request log capture'
+        )
+        assert.equal((await session.request(proof.path)).status, 200)
+        const invalidForm = proof.path.startsWith('/invitation/')
+          ? { fullName: 'Invitee', password, passwordConfirmation: password }
+          : form
+        const rejected = await session.request(proof.path, { form: invalidForm })
+        assert.include([302, 303], rejected.status)
+      }
+
+      assert.include(output, 'proof-log-capture-control')
+      assert.include(output, 'proof_request_log_capture')
+      for (const token of secrets) assert.notInclude(output, token)
+      for (const family of [...families, 'invitation'])
+        assert.include(output, `/${family}/[Redacted]`)
+    } finally {
+      logDestination.write = originalWrite
+      notifyOverrides.passwordResetProvision = originalNotify
+    }
+  })
 
   for (const family of families) {
     for (const inertia of [false, true]) {

@@ -1,9 +1,42 @@
+import { randomBytes } from 'node:crypto'
+import logger from '@adonisjs/core/services/logger'
+import { captureApplicationLogs } from '#tests/helpers/log_capture'
 import { test } from '@japa/runner'
 import { SESSION_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
 import { truncateDatabase } from '#tests/helpers/database'
 
 test.group('Proof headers', (group) => {
   group.each.setup(truncateDatabase)
+
+  test('proof GET and malformed POST never log their path tokens', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const capture = captureApplicationLogs()
+    cleanup(capture.restore)
+    const marker = 'proof-log-capture-control'
+    logger.info(marker)
+    const secrets: string[] = []
+    for (const family of [
+      'password-reset',
+      'email-verification',
+      'email-change',
+      'invitations',
+      'social-verification',
+    ]) {
+      const token = randomBytes(40).toString('base64url')
+      secrets.push(token)
+      const path = `/api/v1/auth/${family}/${token}`
+      const response = await client.get(path)
+      assert.isBelow(response.status(), 500)
+      const rejected = await client.post(path).unsafeJson('{"password":')
+      assert.isBelow(rejected.status(), 500)
+    }
+    const output = capture.messages.join('\n')
+    assert.include(output, marker)
+    for (const token of secrets) assert.notInclude(output, token)
+  })
 
   test('malformed proof submission still receives private-cache and referrer headers', async ({
     client,

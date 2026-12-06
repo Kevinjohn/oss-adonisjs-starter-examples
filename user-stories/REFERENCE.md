@@ -2,7 +2,7 @@
 
 ## Source baseline and scope
 
-Source baseline: committed apps and catalogue inputs at Starter Examples `5a8e48ada3419667be26be8cc2105f262f020142`. The previous source review covered four owned apps (`api`, `hypermedia`, `inertia-react`, `inertia-vue`), their routes, pages, controllers, validators, guards and tests, linked cookbooks, demo seeders and app/repository operator commands. This update confirms that the source tree is unchanged from `e6c9d9d24eb5819c90e627ba4b66afc0dc33ff05`; only root ESLint tooling and its lockfile changed. Code flows remain source reviewed; this is not runtime verification.
+The previous full-catalogue source baseline is Starter Examples merge `5a8e48ada3419667be26be8cc2105f262f020142`. This targeted update starts from `9d2b34b22fb8f72e37f6042ceae750b392a06c27`, folds in the preparation from #104 and #105, and adopts released Account Kit v0.17.0 at `bb9864169f417e6fb35066b3293470741024aa37`. It covers US-ACCOUNT-07–09, US-ACCOUNT-11, US-TEAM-05 and their shared proof transport, logging, companion-package and operator-command contracts.
 
 ## Roles and boundaries
 
@@ -14,15 +14,29 @@ Source baseline: committed apps and catalogue inputs at Starter Examples `5a8e48
 - **App maintainer:** makes shared app and cookbook changes in Starter Examples and validates affected committed apps.
 - **Package maintainer:** changes package implementation and validates package-local consumers and contracts in that package repository.
 
-Roles summarize actual config, route and policy checks; they do not imply a package-wide application role system. Host authentication, mail delivery, database, deployment, policy, scheduler and email environment values remain host-owned. Browser examples save development mail in a private mailbox and require a host mailer for production. The API adapter records notifications in process memory and logs proof links in development; production delivery requires a host integration. As supplied, none of these adapters sends real inbox email.
+Roles summarize actual config, route and policy checks; they do not imply a package-wide application role system. Host authentication, mail delivery, database, deployment, policy, scheduler and email environment values remain host-owned. Browser examples save development mail in a private mailbox and require a host mailer for production. The API adapter records notifications in process memory and logs delivery metadata in development; production delivery requires a host integration. As supplied, none of these adapters sends real inbox email.
 
 ## Proof delivery boundary
 
 The supplied adapters do not send real inbox email. Browser development runs save each message, including its proof link, under the app’s `tmp/mailbox/` directory. The preview refuses production use. See the [Hypermedia configuration](../apps/hypermedia/config/account_kit.ts), [React configuration](../apps/inertia-react/config/account_kit.ts) and [Vue configuration](../apps/inertia-vue/config/account_kit.ts) for the actual notification selection and test seams.
 
-The API [createNotify adapter](../apps/api/config/account_kit_notifications.ts) calls [notifications.send](../apps/api/app/services/account_kit_notifications.ts), which appends notices, including proof-link values, to process-memory `notifications.events`. In development it additionally logs those values. The array is application/test state, not an inbox or a durable delivery queue, and is not a public link-retrieval endpoint. Production API delivery needs a host notification integration.
+The API [createNotify adapter](../apps/api/config/account_kit_notifications.ts) calls [notifications.send](../apps/api/app/services/account_kit_notifications.ts), which appends notices, including proof-link values, to process-memory `notifications.events`. In development it logs the recipient and notice kind. Proof-link values stay in the notification records. The array is application/test state, not an inbox or a durable delivery queue, and is not a public link-retrieval endpoint. Production API delivery needs a host notification integration.
 
-Signup, reset, verification, email-change and invitation acknowledgements retain their actual UI wording; “sent” or “check your email” in that wording does not establish inbox delivery. In development, open a browser app’s private mailbox file or read the API server output. Tests can inspect their configured notification records. Opening or submitting a proof link remains the separate token journey documented by its story.
+Signup, reset, verification, email-change and invitation acknowledgements retain their actual UI wording; “sent” or “check your email” in that wording does not establish inbox delivery. In development, open a browser app’s private mailbox file. For manual API delivery, configure notification callbacks that send the recorded link through the application’s mailer. Tests can inspect their configured notification records. Opening or submitting a proof link remains the separate token journey documented by its story.
+
+## Browser proof URL and host logging boundary
+
+The Hypermedia, React and Vue configurations set `createActionUrls` to place managed proof tokens in the URL path. Their landing routes read `/:token` for password reset (`/reset-password/:token`), email verification (`/verify-email/:token`), email change (`/confirm-email/:token`) and invitation (`/invitation/:token`). The browser does not send a URL fragment in its HTTP request, so Account Kit v0.17.0’s default `#token=…` does not reach these server-rendered routes. This repository’s examples are configured for path tokens. See the [Hypermedia](../apps/hypermedia/config/account_kit.ts), [React](../apps/inertia-react/config/account_kit.ts) and [Vue](../apps/inertia-vue/config/account_kit.ts) URL configuration and the corresponding [routes](../apps/hypermedia/start/routes.ts).
+
+API routes and request-body formats remain unchanged for this work; API URL callbacks remain host-owned. The API continues to accept its existing path-token proof routes. This decision is recorded in [issue #102](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/issues/102#issuecomment-7446590597); adopting managed-route parity is outside this change.
+
+The four examples enable request IDs and configure application event logging. The proof tests capture the serialized application logger, exercise proof GET and POST outcomes, and assert that the raw proof is absent. A safe control entry proves the log capture is active. The API development notification adapter logs delivery metadata while retaining the proof link in its private notification records. Request exception context and telemetry sites are included in the logging audit.
+
+Configure every reverse proxy, CDN, hosting access logger and telemetry exporter to omit the full request target and Referer for proof routes, or redact their token segment before exporting records. This includes the API’s host-owned `/api/v1/auth/.../:token` routes. See each browser app’s README for its deployment boundary.
+
+### Released integration verification
+
+All four apps pin Account Kit v0.17.0 and the released companion archives. The Account Kit tag resolves to `bb9864169f417e6fb35066b3293470741024aa37`, and its downloaded archive SHA-256 is `c36c9806b2e68af184cfd24d30c3844c7f840de30f476444b5aed41d8353e656`. Browser proof tests exercise real landing routes, log capture, replay, CSRF recovery and privacy headers. Captured delivered action URLs are also checked for path placement. The app acceptance runner verifies installation from each frozen lockfile, generated types, build and the complete configured suites. Exact executed counts and doctor outcomes are recorded in the pull request.
 
 ## Availability and evidence
 
@@ -31,7 +45,7 @@ Signup, reset, verification, email-change and invitation acknowledgements retain
 - **Demo:** seeder or walkthrough only.
 - Hidden, Removed and Planned are used only when a repository source or accepted decision establishes those states.
 
-Current is source availability, not a runtime result. No app journeys were run for this prose catalogue. Test links identify inspected evidence locations only.
+Current is source availability, not a runtime result. Test links identify evidence locations, not whether a test ran. Runtime evidence is recorded separately from source review in the pull request.
 
 ## Kit boundaries and source map
 
@@ -77,7 +91,7 @@ App and operator details describe source-reviewed contracts. Individual stories 
 
 Use the kit’s [API manifest](../apps/api/package.json) or [browser manifest](../apps/hypermedia/package.json) to identify the installed release. The app owns the request, rendered response and supplied callbacks. Package code owns the operation reached through those interfaces.
 
-- [Account Kit 0.13.0 service](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.13.0/src/account_kit.ts) and [Account Admission 0.9.0 service](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.9.0/src/service.ts).
-- [Masquerade 0.12.2 HTTP controller](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/http/masquerade_controller.ts), [middleware and integration](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.12.2/src/integration), and [Access Control 0.7.0 scope middleware](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.7.0/src/middleware/main.ts).
-- [Request Deduplication 0.10.0](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/tree/v0.10.0), [Checked Columns 0.7.1](https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/tree/v0.7.1), [Password Confirmation 0.9.0](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/tree/v0.9.0), [Origin Guard 0.8.0](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/tree/v0.8.0), and [SQLite Backup 0.11.0 commands export](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/package.json#L26-L29).
+- [Account Kit 0.17.0 service](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.0/src/account_kit.ts) and [Account Admission 0.10.0 service](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.10.0/src/service.ts).
+- [Masquerade 0.13.0 HTTP controller](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/src/http/masquerade_controller.ts), [middleware and integration](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.13.0/src/integration), and [Access Control 0.10.0 scope middleware](https://github.com/Kevinjohn/oss-adonisjs-access-control/blob/v0.10.0/src/middleware/main.ts).
+- [Request Deduplication 0.10.0](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/tree/v0.10.0), [Checked Columns 0.7.1](https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/tree/v0.7.1), [Password Confirmation 0.12.0](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/tree/v0.12.0), [Origin Guard 0.8.0](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/tree/v0.8.0), and [SQLite Backup 0.11.0 commands export](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.0/package.json#L26-L29).
 - [Lucid Soft Delete 0.9.0](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/tree/v0.9.0).

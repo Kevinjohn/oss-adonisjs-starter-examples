@@ -4,9 +4,11 @@ import { appendFileSync } from 'node:fs'
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
+import { notifyOverrides } from '../../config/account_kit.js'
 
 const origin = process.env.APP_URL!
 const password = 'CorrectedPassword123!'
@@ -178,9 +180,55 @@ test.group('standalone Vue proof response boundary', (group) => {
     for (const secret of secrets) assert.notInclude(persisted, secret)
   }
 
+  /** Capture the real Pino destination while preserving normal application logging. */
+  async function capturedApplicationLogs<T>(operation: () => Promise<T>) {
+    const pino = logger.use('app').pino
+    const streamKey = Object.getOwnPropertySymbols(pino).find(
+      (symbol) => symbol.description === 'pino.stream'
+    )
+    if (!streamKey) throw new Error('The application logger has no Pino destination stream')
+    const stream = (pino as unknown as Record<symbol, unknown>)[streamKey] as {
+      write: (chunk: string | Uint8Array, ...args: unknown[]) => boolean
+    }
+    const previous = stream.write
+    const records: string[] = []
+    stream.write = function (chunk, ...args) {
+      records.push(typeof chunk === 'string' ? chunk : Buffer.from(chunk).toString())
+      return previous.call(this, chunk, ...args)
+    }
+    try {
+      return { result: await operation(), records }
+    } finally {
+      stream.write = previous
+    }
+  }
+
   group.each.setup(setupAccountDatabase)
 
   for (const family of families) {
+    test(`${family}: the application logger does not record proof tokens across GET and POST`, async ({
+      assert,
+    }) => {
+      const proof = await proofFor(family)
+      const session = new ProofSession(false)
+      await session.prime()
+      const observed = await capturedApplicationLogs(async () => {
+        logger.use('app').error({ event: 'proof_log_capture_control' }, 'proof log capture control')
+        const read = await session.request(proof.path)
+        assert.equal(read.status, 200)
+        protectedResponse(assert, read)
+        const completed = await session.request(proof.path, { form })
+        protectedResponse(assert, completed)
+        assert.include([302, 303], completed.status)
+        const replayed = await session.request(proof.path, { form })
+        protectedResponse(assert, replayed)
+        assert.include([302, 303], replayed.status)
+      })
+      const logs = observed.records.join('')
+      assert.include(logs, 'proof_log_capture_control')
+      assert.notInclude(logs, proof.token)
+    })
+
     for (const inertia of [false, true]) {
       const representation = inertia ? 'Inertia' : 'HTML'
       const fallback = family === 'reset-password' ? '/forgot-password' : '/login'
@@ -456,6 +504,59 @@ test.group('standalone Vue proof response boundary', (group) => {
       assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
     })
   }
+
+  test('invitation: the application logger does not record proof tokens across GET and POST', async ({
+    assert,
+  }) => {
+    const token = randomBytes(40).toString('base64url')
+    const path = `/invitation/${token}`
+    const session = new ProofSession(false)
+    await session.prime()
+    const observed = await capturedApplicationLogs(async () => {
+      logger
+        .use('app')
+        .error({ event: 'invitation_log_capture_control' }, 'invitation log capture control')
+      const read = await session.request(path)
+      assert.equal(read.status, 200)
+      protectedResponse(assert, read)
+      const failed = await session.request(path, {
+        form: { fullName: 'Invited User', password, passwordConfirmation: password },
+      })
+      protectedResponse(assert, failed)
+      assert.include([302, 303], failed.status)
+      assert.equal(new URL(failed.headers.get('location')!, origin).pathname, '/login')
+    })
+    const logs = observed.records.join('')
+    assert.include(logs, 'invitation_log_capture_control')
+    assert.notInclude(logs, token)
+  })
+
+  test('password reset delivery uses a path token without a fragment', async ({ assert }) => {
+    const owner = await User.create({
+      fullName: 'Delivered Proof Owner',
+      email: 'delivered-proof@example.test',
+      password: 'OldPass123!',
+    })
+    const notifications = notifyOverrides
+    const original = notifications.passwordResetProvision
+    let actionUrl: string | undefined
+    notifications.passwordResetProvision = async (_user, url) => {
+      actionUrl = url
+    }
+    try {
+      const session = new ProofSession(false)
+      await session.prime()
+      const page = await session.request('/forgot-password')
+      assert.equal(page.status, 200)
+      const requested = await session.request('/forgot-password', { form: { email: owner.email } })
+      assert.include([302, 303], requested.status)
+      assert.isString(actionUrl)
+      assert.equal(new URL(actionUrl!).hash, '')
+      assert.match(new URL(actionUrl!).pathname, /^\/reset-password\/[^/]+$/)
+    } finally {
+      notifications.passwordResetProvision = original
+    }
+  })
 
   for (const family of families) {
     test(`${family}: browser correction, identity and same-origin referrer protection`, async ({

@@ -2,6 +2,8 @@
 import { test } from '@japa/runner'
 import { errors as authErrors } from '@adonisjs/auth'
 import db from '@adonisjs/lucid/services/db'
+import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
+import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { notifyOverrides } from '../../config/account_kit.js'
@@ -68,6 +70,37 @@ test.group('profile and email settings HTTP journey', (group) => {
   }
 
   group.each.setup(setupAccountDatabase)
+
+  test('disabled account capability stays a server failure', async ({ assert }) => {
+    const owner = await User.create({
+      fullName: 'Owner',
+      email: 'owner@example.test',
+      password: currentPassword,
+    })
+    const browser = new BrowserSession()
+    await browser.login(owner)
+    const original = Object.getOwnPropertyDescriptor(kit, 'emailPasswordManagement')
+    Object.defineProperty(kit, 'emailPasswordManagement', {
+      configurable: true,
+      value: {
+        requestEmailChange: async () => {
+          throw new accountErrors.E_ACCOUNT_KIT_CAPABILITY_DISABLED()
+        },
+      },
+    })
+
+    try {
+      const response = await browser.request('/settings/email', {
+        email: 'new@example.test',
+        currentPassword,
+      })
+      assert.equal(response.status, 500)
+      assert.isNull(response.headers.get('location'))
+    } finally {
+      if (original) Object.defineProperty(kit, 'emailPasswordManagement', original)
+      else Reflect.deleteProperty(kit, 'emailPasswordManagement')
+    }
+  })
 
   test('settings bind reads and profile writes to the signed-in owner', async ({ assert }) => {
     const owner = await User.create({

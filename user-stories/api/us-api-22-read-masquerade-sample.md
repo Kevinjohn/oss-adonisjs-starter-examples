@@ -2,12 +2,13 @@
 
 As an API caller, I want to inspect the effective account so that I can see which account a business request will use.
 
-**Status:** Current in the API sample; source-reviewed, not runtime-tested here.
+**Status:** Current in the API sample; source-reviewed.
 **Access:** Admitted API actor with a bearer token carrying the `masquerade` ability. The sample is mounted in access-token mode and uses `api_effective`.
 **Entry:** `GET /api/v1/masquerade/account`.
 **Documentation:** [API app guide](../../apps/api/README.md#api).
-**Source:** [Masquerade sample routes](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/http/context_middleware.ts).
+**Source:** [Masquerade sample routes](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/src/http/context_middleware.ts).
 **Coverage:** [Masquerade functional tests](../../apps/api/tests/functional/masquerade.spec.ts).
+**Verification:** The API Masquerade journey runs in the app acceptance suite; see the [released integration verification record](../REFERENCE.md#released-integration-verification).
 
 ## Acceptance criteria
 
@@ -47,4 +48,4 @@ flowchart TD
     F --> G["Return effective account ID and email"]
 ```
 
-**Code references:** [API actor admission middleware](../../apps/api/app/middleware/account_kit_actor_admission_middleware.ts), [Mounted sample and context integration](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.12.2/src/http/context_middleware.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).
+**Code references:** [API actor admission middleware](../../apps/api/app/middleware/account_kit_actor_admission_middleware.ts), [Mounted sample and context integration](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.13.0/src/http/context_middleware.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).

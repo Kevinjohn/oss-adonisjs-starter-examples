@@ -22,7 +22,7 @@ export function createNotify(
       const loggerService = await import('@adonisjs/core/services/logger')
       logger = loggerService.default
     }
-    logger.info(`[account-kit example] mail to ${recipient}: ${kind}\n${value}`)
+    logger.info(`[account-kit example] mail to ${recipient}: ${kind}`)
   }
 
   return {

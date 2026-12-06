@@ -57,8 +57,13 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
         ? error.status
         : undefined
+    const capabilityDisabled = error instanceof errors.E_ACCOUNT_KIT_CAPABILITY_DISABLED
     const unexpected =
-      social && !provider && !(error instanceof errors.E_ACCOUNT_KIT) && !(status && status < 500)
+      social &&
+      !provider &&
+      !(error instanceof errors.E_ACCOUNT_KIT) &&
+      !capabilityDisabled &&
+      !(status && status < 500)
     if (provider || (social && status && status >= 500) || unexpected) {
       logSocialFailure(ctx, provider, unexpected)
     }
@@ -100,6 +105,14 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       for (const [name, value] of Object.entries(mapped.headers)) ctx.response.header(name, value)
       const [entry] = mapped.body.errors
       return sendAccountError(ctx, mapped.status, entry.code, entry.message)
+    }
+    if (social && capabilityDisabled) {
+      return sendAccountError(
+        ctx,
+        500,
+        'E_ACCOUNT_KIT_OPERATION_FAILED',
+        'Account operation failed.'
+      )
     }
     if (social && (provider || unexpected)) {
       return sendAccountError(
