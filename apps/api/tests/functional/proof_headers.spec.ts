@@ -8,7 +8,7 @@ import { truncateDatabase } from '#tests/helpers/database'
 test.group('Proof headers', (group) => {
   group.each.setup(truncateDatabase)
 
-  test('proof GET and malformed POST never log their path tokens', async ({
+  test('proof requests and malformed submissions never log their path tokens', async ({
     client,
     assert,
     cleanup,
@@ -18,19 +18,41 @@ test.group('Proof headers', (group) => {
     const marker = 'proof-log-capture-control'
     logger.info(marker)
     const secrets: string[] = []
-    for (const family of [
-      'password-reset',
-      'email-verification',
-      'email-change',
-      'invitations',
-      'social-verification',
+    for (const proof of [
+      {
+        family: 'password-reset',
+        inspect: (token: string) => client.visit('auth.password_resets.inspect', { token }),
+        complete: (token: string) => client.visit('auth.password_resets.complete', { token }),
+      },
+      {
+        family: 'email-verification',
+        inspect: (token: string) => client.visit('auth.email_verifications.inspect', { token }),
+        complete: (token: string) => client.visit('auth.email_verifications.complete', { token }),
+      },
+      {
+        family: 'email-change',
+        inspect: (token: string) =>
+          client.visit('auth.email_changes.inspect_email_change', { token }),
+        complete: (token: string) =>
+          client.visit('auth.email_changes.complete_email_change', { token }),
+      },
+      {
+        family: 'invitations',
+        inspect: (token: string) => client.visit('auth.invitations.inspect', { token }),
+        complete: (token: string) => client.visit('auth.invitations.accept', { token }),
+      },
+      {
+        family: 'social-verification',
+        inspect: (token: string) => client.visit('auth.social_auth.verification_entry', { token }),
+      },
     ]) {
       const token = randomBytes(40).toString('base64url')
       secrets.push(token)
-      const path = `/api/v1/auth/${family}/${token}`
-      const response = await client.get(path)
+      const path = `/api/v1/auth/${proof.family}/${token}`
+      const response = await proof.inspect(token)
       assert.isBelow(response.status(), 500)
-      const rejected = await client.post(path).unsafeJson('{"password":')
+      const request = proof.complete ? proof.complete(token) : client.post(path)
+      const rejected = await request.unsafeJson('{"password":')
       assert.isBelow(rejected.status(), 500)
     }
     const output = capture.messages.join('\n')

@@ -6,6 +6,7 @@ import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { notifyOverrides } from '#config/account_kit'
@@ -183,7 +184,10 @@ test.group('standalone React proof response boundary', (group) => {
 
   group.each.setup(setupAccountDatabase)
 
-  test('the application logger redacts delivered and requested proof URLs', async ({ assert }) => {
+  test('the application logger redacts delivered and requested proof links', async ({
+    assert,
+    cleanup,
+  }) => {
     const pino = logger.use('app').pino as unknown as object
     const streamSymbol = Object.getOwnPropertySymbols(pino).find(
       (symbol) => symbol.description === 'pino.stream'
@@ -193,7 +197,6 @@ test.group('standalone React proof response boundary', (group) => {
       write: (...args: unknown[]) => boolean
     }
     const originalWrite = logDestination.write
-    const originalNotify = notifyOverrides.passwordResetProvision
     let output = ''
     const secrets: string[] = []
     let actionUrl: string | undefined
@@ -203,10 +206,14 @@ test.group('standalone React proof response boundary', (group) => {
         return originalWrite.apply(this, args)
       }
 
-      const owner = await User.create({
+      const owner = await UserFactory.merge({
         fullName: 'Delivered Proof Owner',
         email: 'delivered-proof@example.test',
         password: 'OldPass123!',
+      }).create()
+      const originalNotify = notifyOverrides.passwordResetProvision
+      cleanup(() => {
+        notifyOverrides.passwordResetProvision = originalNotify
       })
       notifyOverrides.passwordResetProvision = async (_account, url) => {
         actionUrl = url
@@ -265,7 +272,6 @@ test.group('standalone React proof response boundary', (group) => {
         assert.include(output, `/${family}/[Redacted]`)
     } finally {
       logDestination.write = originalWrite
-      notifyOverrides.passwordResetProvision = originalNotify
     }
   })
 

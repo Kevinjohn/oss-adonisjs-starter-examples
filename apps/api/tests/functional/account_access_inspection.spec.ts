@@ -4,6 +4,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import { AccountKit, errors } from '@kevinjohn/adonisjs-account-kit'
+import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import User from '#models/user'
 import { AccountAccessInspection } from '#services/account_access_inspection'
 import { grantAdmission, grantAdmittedOwner } from '#tests/helpers/admission'
@@ -88,7 +89,6 @@ test.group('application account access inspection', (group) => {
   })
 
   test('a missing restriction target keeps the released not-found contract', async ({ assert }) => {
-    const kit = await app.container.make(AccountKit)
     let changed = false
     const error = await kit.authentication
       .changeRestriction({

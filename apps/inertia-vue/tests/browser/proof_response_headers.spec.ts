@@ -6,9 +6,10 @@ import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
-import { notifyOverrides } from '../../config/account_kit.js'
+import { notifyOverrides } from '#config/account_kit'
 
 const origin = process.env.APP_URL!
 const password = 'CorrectedPassword123!'
@@ -206,7 +207,7 @@ test.group('standalone Vue proof response boundary', (group) => {
   group.each.setup(setupAccountDatabase)
 
   for (const family of families) {
-    test(`${family}: the application logger does not record proof tokens across GET and POST`, async ({
+    test(`${family}: the application logger does not record proof tokens across get and post`, async ({
       assert,
     }) => {
       const proof = await proofFor(family)
@@ -505,7 +506,7 @@ test.group('standalone Vue proof response boundary', (group) => {
     })
   }
 
-  test('invitation: the application logger does not record proof tokens across GET and POST', async ({
+  test('invitation: the application logger does not record proof tokens across get and post', async ({
     assert,
   }) => {
     const token = randomBytes(40).toString('base64url')
@@ -531,31 +532,35 @@ test.group('standalone Vue proof response boundary', (group) => {
     assert.notInclude(logs, token)
   })
 
-  test('password reset delivery uses a path token without a fragment', async ({ assert }) => {
-    const owner = await User.create({
+  test('password reset delivery uses a path token without a fragment', async ({
+    assert,
+    cleanup,
+  }) => {
+    const owner = await UserFactory.merge({
       fullName: 'Delivered Proof Owner',
       email: 'delivered-proof@example.test',
       password: 'OldPass123!',
-    })
+    }).create()
     const notifications = notifyOverrides
     const original = notifications.passwordResetProvision
     let actionUrl: string | undefined
     notifications.passwordResetProvision = async (_user, url) => {
       actionUrl = url
     }
-    try {
-      const session = new ProofSession(false)
-      await session.prime()
-      const page = await session.request('/forgot-password')
-      assert.equal(page.status, 200)
-      const requested = await session.request('/forgot-password', { form: { email: owner.email } })
-      assert.include([302, 303], requested.status)
-      assert.isString(actionUrl)
-      assert.equal(new URL(actionUrl!).hash, '')
-      assert.match(new URL(actionUrl!).pathname, /^\/reset-password\/[^/]+$/)
-    } finally {
+    cleanup(() => {
       notifications.passwordResetProvision = original
-    }
+    })
+
+    const session = new ProofSession(false)
+    await session.prime()
+    const page = await session.request('/forgot-password')
+    assert.equal(page.status, 200)
+    const requested = await session.request('/forgot-password', { form: { email: owner.email } })
+    assert.include([302, 303], requested.status)
+    assert.isString(actionUrl)
+    const deliveredUrl = new URL(actionUrl!)
+    assert.equal(deliveredUrl.hash, '')
+    assert.match(deliveredUrl.pathname, /^\/reset-password\/[^/]+$/)
   })
 
   for (const family of families) {
