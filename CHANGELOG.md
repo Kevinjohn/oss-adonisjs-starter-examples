@@ -2,12 +2,12 @@
 
 ## v0.23.1
 
-- Align the root `@poppinss/ts-exec` tool floor and tracked-file formatter check. App source and
-  migrations are unchanged; all four apps retain these package versions:
+- Align the root `@poppinss/ts-exec` tool floor and tracked-file formatter check. The four apps
+  use these package versions:
   - Account Kit 0.17.0, Access Control 0.10.0, Lucid Checked Columns 0.7.1, Lucid Soft Delete 0.9.0,
     Masquerade 0.13.0, Origin Guard 0.8.0 and Request Deduplication 0.10.0 in all four apps.
-  - Account Admission 0.10.0 and SQLite Backup 0.11.0 in the API; Confirm Action with Password
-    0.12.0 in Hypermedia, React and Vue.
+  - The API uses Account Admission 0.10.0 and SQLite Backup 0.11.0.
+  - Hypermedia, React and Vue use Confirm Action with Password 0.12.0.
 - See the [v0.23.1 release notes](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/releases/tag/v0.23.1)
   for links to each tagged app and the cookbook recipes.
 
