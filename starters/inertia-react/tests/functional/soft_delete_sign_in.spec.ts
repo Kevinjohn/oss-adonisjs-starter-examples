@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
@@ -21,8 +21,8 @@ test.group('account kit and masquerade with soft delete', (group) => {
 
   test('a soft-deleted account cannot sign in or be masqueraded as', async ({ assert }) => {
     masqueradeOperatorEmails.add('operator@example.test')
-    const operator = await User.create({ email: 'operator@example.test', password })
-    const member = await User.create({ email: 'member@example.test', password })
+    const operator = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const member = await UserFactory.merge({ email: 'member@example.test', password }).create()
     await new InertiaSession().login(member.email, password)
 
     await member.delete()
