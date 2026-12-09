@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { STARTER, testStarter } from '../../src/starter_test.ts'
 import { exactly } from '../helpers/exact_message.ts'
 import { fakeRunner } from '../helpers/fake_runner.ts'
+import { writeFiles } from '../helpers/app_fixture.ts'
 
 const source = 'github:owner/repo/starters/inertia-react#v1.0.0'
 const pillars = {
@@ -40,6 +41,7 @@ test.group('starter smoke test', () => {
     })
     assert.deepEqual(lines(calls), [
       `node <create-adonisjs> <app> --kit=${source} --pkg=pnpm --verbose`,
+      'node ace codegen',
       'node ace migration:run',
       'node ace account-kit:doctor',
       'node ace access-control:doctor',
@@ -74,6 +76,24 @@ test.group('starter smoke test', () => {
       )
       assert.notInclude(lines(calls), 'pnpm test')
     }
+  })
+
+  test('fails when the committed generated files are out of date', async ({ assert }) => {
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars }))
+    const run = runner.run
+    runner.run = async (command, args, options) => {
+      await run(command, args, options)
+      if (args[0] === 'ace' && args[1] === 'codegen') {
+        writeFiles(options.cwd, { '.adonisjs/server/controllers.ts': 'export {}\n' })
+      }
+    }
+    await assert.rejects(
+      () => testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} }),
+      exactly(
+        `${STARTER}/.adonisjs is out of date (server/controllers.ts). Run node ace codegen in ${STARTER} and commit the result.`
+      )
+    )
+    assert.notInclude(lines(calls), 'node ace migration:run')
   })
 
   test('refuses an uncommitted starter when no source is given', async ({ assert }) => {

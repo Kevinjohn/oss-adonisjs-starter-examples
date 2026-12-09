@@ -1,5 +1,13 @@
 import { once } from 'node:events'
-import { createReadStream, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  createReadStream,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import type { AddressInfo } from 'node:net'
@@ -30,6 +38,20 @@ export interface StarterTestOptions {
 function resolveCreateAdonisjs(root: string): string {
   const main = createRequire(join(root, 'package.json')).resolve('create-adonisjs')
   return join(dirname(main), 'bin', 'run.js')
+}
+
+/** Every file under `folder`, by relative path, with its contents. */
+function snapshot(folder: string): Map<string, string> {
+  if (!existsSync(folder)) return new Map()
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) =>
+    entry.isFile()
+  )
+  return new Map(
+    files.map((entry) => {
+      const path = join(entry.parentPath, entry.name)
+      return [path.slice(folder.length + 1), readFileSync(path, 'utf8')]
+    })
+  )
 }
 
 /** Serve one file at a fixed path on a loopback port until `close` is called. */
@@ -98,6 +120,21 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       [createAdonisjs, app, `--kit=${source}`, '--pkg=pnpm', '--verbose'],
       work
     )
+
+    // The template ships its generated `.adonisjs` files, as AdonisJS starter kits do, because
+    // routes import them before any command can generate them.
+    const generated = join(app, '.adonisjs')
+    const committed = snapshot(generated)
+    await run('node', ['ace', 'codegen'])
+    const regenerated = snapshot(generated)
+    const stale = [...new Set([...committed.keys(), ...regenerated.keys()])]
+      .filter((path) => committed.get(path) !== regenerated.get(path))
+      .sort()
+    if (stale.length > 0) {
+      throw new SandboxError(
+        `${STARTER}/.adonisjs is out of date (${stale.join(', ')}). Run node ace codegen in ${STARTER} and commit the result.`
+      )
+    }
 
     await run('node', ['ace', 'migration:run'])
     await run('node', ['ace', 'account-kit:doctor'])
