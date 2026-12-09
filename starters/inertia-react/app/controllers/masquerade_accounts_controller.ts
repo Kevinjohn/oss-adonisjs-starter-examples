@@ -11,7 +11,8 @@ export default class MasqueradeAccountsController {
     const operator = auth.use('web').getUserOrFail()
     const mode = await runtime.service.status(await containerResolver.make(HttpContext))
     const canMasquerade = isMasqueradeOperator(operator)
-    const accounts = canMasquerade && !mode.isMasquerading ? await listCandidateAccounts() : []
+    const accounts =
+      canMasquerade && !mode.isMasquerading ? await this.#listCandidateAccounts() : []
     const target = mode.isMasquerading ? await User.find(mode.targetId) : null
     return inertia.render('masquerade/accounts', {
       operatorEmail: operator.email,
@@ -30,6 +31,16 @@ export default class MasqueradeAccountsController {
       targetEmail: target?.email ?? null,
       outcome: buildFormOutcome(session.flashMessages.get('masquerade')) ?? null,
     })
+  }
+
+  /** Keep the chooser bounded; a production host should add search or pagination. */
+  async #listCandidateAccounts() {
+    const query = User.query().select('id', 'email').orderBy('email').limit(50)
+    if (masqueradeOperatorEmails.size) {
+      const operators = [...masqueradeOperatorEmails]
+      query.whereRaw(`lower(email) not in (${operators.map(() => '?').join(', ')})`, operators)
+    }
+    return query
   }
 }
 
@@ -52,14 +63,4 @@ function buildFormOutcome(flash: unknown) {
     type: 'error' as const,
     message: errorMessages[message.code] ?? 'Masquerade is not available right now. Try again.',
   }
-}
-
-/** Keep the demo chooser bounded; a production host should add search or pagination. */
-async function listCandidateAccounts() {
-  const query = User.query().select('id', 'email').orderBy('email').limit(50)
-  if (masqueradeOperatorEmails.size) {
-    const operators = [...masqueradeOperatorEmails]
-    query.whereRaw(`lower(email) not in (${operators.map(() => '?').join(', ')})`, operators)
-  }
-  return query
 }
