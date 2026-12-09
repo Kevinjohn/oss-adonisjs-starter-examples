@@ -16,9 +16,4 @@ export default defineAccessControl({
     members: { list: 'viewer', manage: 'admin' },
     invitations: { manage: 'admin' },
   },
-  /**
-   * Runs inside the write transaction after each membership change, for audit rows or
-   * notifications queued on commit.
-   */
-  // onMembershipChanged: async (event, trx) => {},
 })

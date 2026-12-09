@@ -1,14 +1,6 @@
-/*
-|--------------------------------------------------------------------------
-| Masquerade route verification
-|--------------------------------------------------------------------------
-|
-| Runs `node ace masquerade:routes --verify` with the routes reviewed to
-| stay outside the effective guard. A new route outside the effective
-| guard fails until you review it and add it here; an entry for a route
-| that no longer exists fails too.
-|
-*/
+// Runs `node ace masquerade:routes --verify` with the routes reviewed to stay outside the effective
+// guard. A new route outside the effective guard fails until you review it and add it here; an
+// entry for a route that no longer exists fails too.
 
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
