@@ -1,13 +1,10 @@
-import app from '@adonisjs/core/services/app'
 import type { HttpContext } from '@adonisjs/core/http'
-import { Database } from '@adonisjs/lucid/database'
-import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
 import { createManagedGuard } from '@kevinjohn/adonisjs-account-kit/http'
 import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import { LucidControlStore } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 import type User from '#models/user'
-import { userProvider } from './auth.js'
+import { userModel, userProvider } from './auth.js'
 import { isMasqueradeOperator } from './operators.js'
 
 /**
@@ -21,8 +18,14 @@ export const managedGuard = createManagedGuard({
 })
 
 async function loadUser() {
-  const { default: User } = await import('#models/user')
+  const { default: User } = await userModel()
   return User
+}
+
+// Services resolve from the container, so they load once the application has booted.
+async function loadAccountKit() {
+  const { default: kit } = await import('@kevinjohn/adonisjs-account-kit/services/main')
+  return kit
 }
 
 /**
@@ -33,7 +36,7 @@ async function loadUser() {
 export const nativeAdapter = accountKitAuthority<User>({
   namespace: 'starter',
   incarnation: 'id',
-  kit: () => app.container.make(AccountKit),
+  kit: loadAccountKit,
   managedGuard,
   provider: userProvider,
 })
@@ -61,8 +64,8 @@ export default defineConfig<User, HttpContext>({
     },
   },
   store: async () => {
-    const database = await app.container.make(Database)
-    return new LucidControlStore(database.connection())
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+    return new LucidControlStore(db.connection())
   },
   contextEnforcement: 'report',
   // A start reason is optional. Use 'required' when every start must be justified in the audit.

@@ -5,12 +5,16 @@ import { effectiveSessionGuard } from '@kevinjohn/adonisjs-masquerade/auth'
 import { sessionUserProvider } from '@adonisjs/auth/session'
 
 /**
+ * The lazy user model loader, shared with `config/account_kit.ts` and `config/masquerade.ts` so
+ * config files import no application code themselves.
+ */
+export const userModel = () => import('#models/user')
+
+/**
  * The one user provider instance shared by the raw `web` guard and Masquerade's Account Kit
  * authority in `config/masquerade.ts`. Masquerade requires the same object in both places.
  */
-export const userProvider = sessionUserProvider({
-  model: () => import('#models/user'),
-})
+export const userProvider = sessionUserProvider({ model: userModel })
 
 const webGuard = accountKitSessionGuard({ provider: userProvider })
 const authConfig = defineConfig({

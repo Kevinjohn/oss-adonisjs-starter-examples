@@ -27,7 +27,7 @@ const loggerConfig = defineConfig({
       /**
        * Logger name shown in log records.
        */
-      name: env.get('APP_NAME'),
+      name: app.appName,
 
       /**
        * Minimum level to output (trace, debug, info, warn, error, fatal).
