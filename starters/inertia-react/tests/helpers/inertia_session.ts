@@ -5,19 +5,19 @@ const origin = process.env.APP_URL!
  * bodies and the XSRF token from Shield's cookie. Redirects are not followed.
  */
 export class InertiaSession {
-  private cookies = new Map<string, string>()
-  private version: string | undefined
+  #cookies = new Map<string, string>()
+  #version: string | undefined
 
   async request(path: string, body?: Record<string, unknown>, method = body ? 'POST' : 'GET') {
     const headers = new Headers({
       'accept': 'text/html, application/xhtml+xml',
-      'cookie': [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
+      'cookie': [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; '),
       'x-inertia': 'true',
     })
-    if (this.version) headers.set('x-inertia-version', this.version)
+    if (this.#version) headers.set('x-inertia-version', this.#version)
     if (body) {
       headers.set('content-type', 'application/json')
-      headers.set('x-xsrf-token', decodeURIComponent(this.cookies.get('XSRF-TOKEN') ?? ''))
+      headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
     }
     const response = await fetch(new URL(path, origin), {
       method,
@@ -27,7 +27,7 @@ export class InertiaSession {
     })
     for (const cookie of response.headers.getSetCookie()) {
       const [name, value] = cookie.split(';')[0].split('=', 2)
-      if (name) this.cookies.set(name, value ?? '')
+      if (name) this.#cookies.set(name, value ?? '')
     }
     return response
   }
@@ -37,12 +37,12 @@ export class InertiaSession {
     let response = await this.request(path)
     // A missing or stale asset version answers 409 with the current one, as for a real client.
     if (response.status === 409) {
-      this.version = response.headers.get('x-inertia-version') ?? undefined
+      this.#version = response.headers.get('x-inertia-version') ?? undefined
       response = await this.request(path)
     }
     if (response.status !== 200) throw new Error(`${path} answered ${response.status}`)
     const page = (await response.json()) as { version: string; props: Props }
-    this.version = page.version
+    this.#version = page.version
     return page.props
   }
 

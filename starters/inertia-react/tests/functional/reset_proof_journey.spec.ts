@@ -12,18 +12,18 @@ const origin = process.env.APP_URL!
 
 test.group('reset proof HTTP journey', (group) => {
   class HttpSession {
-    private cookies = new Map<string, string>()
-    private version: string | undefined
+    #cookies = new Map<string, string>()
+    #version: string | undefined
 
     async request(path: string, form?: Record<string, string>) {
       const headers = new Headers({
-        cookie: [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; '),
+        cookie: [...this.#cookies].map(([key, value]) => `${key}=${value}`).join('; '),
       })
       headers.set('x-inertia', 'true')
-      if (this.version) headers.set('x-inertia-version', this.version)
+      if (this.#version) headers.set('x-inertia-version', this.#version)
       if (form) {
         headers.set('content-type', 'application/x-www-form-urlencoded')
-        headers.set('x-xsrf-token', decodeURIComponent(this.cookies.get('XSRF-TOKEN') ?? ''))
+        headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
         headers.set('referer', new URL(path, origin).href)
       }
       const response = await fetch(new URL(path, origin), {
@@ -34,14 +34,14 @@ test.group('reset proof HTTP journey', (group) => {
       })
       for (const cookie of response.headers.getSetCookie()) {
         const [name, value] = cookie.split(';')[0].split('=', 2)
-        if (name) this.cookies.set(name, value ?? '')
+        if (name) this.#cookies.set(name, value ?? '')
       }
       return response
     }
 
     async login(user: User) {
       const loginPage = await this.request('/login')
-      this.version = ((await loginPage.json()) as { version: string }).version
+      this.#version = ((await loginPage.json()) as { version: string }).version
       const response = await this.request('/login', { email: user.email, password: 'OldPass123!' })
       // A refused login also answers 302, back to the form; only the dashboard means signed in.
       if (!response.headers.get('location')?.endsWith('/dashboard'))
