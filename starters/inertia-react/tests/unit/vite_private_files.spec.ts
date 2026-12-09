@@ -1,10 +1,10 @@
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { isFileServingAllowed, normalizePath, resolveConfig } from 'vite'
 
 test('vite denies tmp/ and keeps its default exclusions', async ({ assert }) => {
-  const root = fileURLToPath(new URL('../../', import.meta.url))
+  const root = app.makePath()
   const defaults = await resolveConfig({ root, configFile: false }, 'serve')
   const configured = await resolveConfig({ root }, 'serve')
 

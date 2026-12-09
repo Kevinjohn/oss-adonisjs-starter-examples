@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 
 test('tests serve on their own port and reach only that server', ({ assert }) => {
-  const example = readFileSync(new URL('../../.env.example', import.meta.url), 'utf8')
+  const example = readFileSync(app.makePath('.env.example'), 'utf8')
   const developmentPort = example.match(/^PORT=(\d+)$/m)?.[1]
   assert.exists(developmentPort)
   assert.notEqual(String(env.get('PORT')), developmentPort)
