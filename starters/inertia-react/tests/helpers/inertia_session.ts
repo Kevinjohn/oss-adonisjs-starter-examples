@@ -32,8 +32,8 @@ export class InertiaSession {
     return response
   }
 
-  /** The props of an Inertia page. */
-  async props<Props>(path: string) {
+  /** Reads an Inertia page object: its props, flash messages and asset version. */
+  async readPage<Props>(path: string) {
     let response = await this.request(path)
     // A missing or stale asset version answers 409 with the current one, as for a real client.
     if (response.status === 409) {
@@ -41,15 +41,29 @@ export class InertiaSession {
       response = await this.request(path)
     }
     if (response.status !== 200) throw new Error(`${path} answered ${response.status}`)
-    const page = (await response.json()) as { version: string; props: Props }
+    // Sound because a 200 answer to an Inertia request is always a page object.
+    const page = (await response.json()) as {
+      version: string
+      props: Props
+      flash?: Record<string, unknown>
+    }
     this.#version = page.version
+    return page
+  }
+
+  /** The props of an Inertia page. */
+  async props<Props>(path: string) {
+    const page = await this.readPage<Props>(path)
     return page.props
   }
 
+  /** Signs in and returns the sign-in response, or throws unless it redirects to the dashboard. */
   async login(email: string, password: string) {
     await this.props('/login')
     const response = await this.request('/login', { email, password })
+    // A refused login also answers 302, back to the form; only the dashboard means signed in.
     if (!response.headers.get('location')?.endsWith('/dashboard'))
       throw new Error(`Login for ${email} did not sign in`)
+    return response
   }
 }

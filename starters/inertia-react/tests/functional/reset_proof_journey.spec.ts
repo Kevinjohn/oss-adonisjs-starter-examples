@@ -5,51 +5,15 @@ import database from '@adonisjs/lucid/services/db'
 import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
+import { InertiaSession } from '#tests/helpers/inertia_session'
 
 const password = 'ReplacementPass123!'
 const replayPassword = 'SecondReplacement123!'
 const origin = process.env.APP_URL!
 
+type ProofPageProps = { valid: boolean; user?: { id: number } }
+
 test.group('reset proof HTTP journey', (group) => {
-  class HttpSession {
-    #cookies = new Map<string, string>()
-    #version: string | undefined
-
-    async request(path: string, form?: Record<string, string>) {
-      const headers = new Headers({
-        cookie: [...this.#cookies].map(([key, value]) => `${key}=${value}`).join('; '),
-      })
-      headers.set('x-inertia', 'true')
-      if (this.#version) headers.set('x-inertia-version', this.#version)
-      if (form) {
-        headers.set('content-type', 'application/x-www-form-urlencoded')
-        headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
-        headers.set('referer', new URL(path, origin).href)
-      }
-      const response = await fetch(new URL(path, origin), {
-        method: form ? 'POST' : 'GET',
-        headers,
-        body: form ? new URLSearchParams(form) : undefined,
-        redirect: 'manual',
-      })
-      for (const cookie of response.headers.getSetCookie()) {
-        const [name, value] = cookie.split(';')[0].split('=', 2)
-        if (name) this.#cookies.set(name, value ?? '')
-      }
-      return response
-    }
-
-    async login(user: User) {
-      const loginPage = await this.request('/login')
-      this.#version = ((await loginPage.json()) as { version: string }).version
-      const response = await this.request('/login', { email: user.email, password: 'OldPass123!' })
-      // A refused login also answers 302, back to the form; only the dashboard means signed in.
-      if (!response.headers.get('location')?.endsWith('/dashboard'))
-        throw new Error(`Login for ${user.email} did not sign in`)
-      return response
-    }
-  }
-
   async function proofFor(user: User, expired = false) {
     const token = randomBytes(40).toString('base64url')
     const hash = createHash('sha256').update(token).digest('hex')
@@ -64,12 +28,6 @@ test.group('reset proof HTTP journey', (group) => {
     return { token, hash, path: `/reset-password/${token}` }
   }
 
-  async function page(session: HttpSession, path: string) {
-    const response = await session.request(path)
-    const body = (await response.json()) as { props: { valid: boolean; user?: { id: number } } }
-    return { status: response.status, body }
-  }
-
   group.each.setup(setupAccountDatabase)
 
   test('a guest inspects a valid proof without consuming it and completes once', async ({
@@ -82,19 +40,19 @@ test.group('reset proof HTTP journey', (group) => {
       password: 'OldPass123!',
     }).create()
     const proof = await proofFor(owner)
-    const session = new HttpSession()
-    const firstInspection = await page(session, proof.path)
-    assert.equal(firstInspection.body.props.valid, true)
-    const secondInspection = await page(session, proof.path)
-    assert.equal(secondInspection.body.props.valid, true)
+    const session = new InertiaSession()
+    const firstInspection = await session.props<ProofPageProps>(proof.path)
+    assert.equal(firstInspection.valid, true)
+    const secondInspection = await session.props<ProofPageProps>(proof.path)
+    assert.equal(secondInspection.valid, true)
     await db.assertHas('password_reset_tokens', { hash: proof.hash })
 
     const done = await session.request(proof.path, { password, passwordConfirmation: password })
     assert.equal(done.status, 302)
     assert.include(done.headers.get('location')!, '/login')
     await db.assertMissing('password_reset_tokens', { hash: proof.hash })
-    const consumed = await page(session, proof.path)
-    assert.equal(consumed.body.props.valid, false)
+    const consumed = await session.props<ProofPageProps>(proof.path)
+    assert.equal(consumed.valid, false)
   })
 
   for (const sameAccount of [true, false]) {
@@ -114,21 +72,20 @@ test.group('reset proof HTTP journey', (group) => {
       }).create()
       const signedIn = sameAccount ? owner : other
       const proof = await proofFor(owner)
-      const session = new HttpSession()
-      const signInResponse = await session.login(signedIn)
+      const session = new InertiaSession()
+      const signInResponse = await session.login(signedIn.email, 'OldPass123!')
       assert.equal(signInResponse.status, 302)
-      const inspect = await page(session, proof.path)
-      assert.equal(inspect.status, 200)
-      assert.equal(inspect.body.props.valid, true)
-      assert.equal(inspect.body.props.user?.id, signedIn.id)
+      const inspect = await session.props<ProofPageProps>(proof.path)
+      assert.equal(inspect.valid, true)
+      assert.equal(inspect.user?.id, signedIn.id)
       await db.assertHas('password_reset_tokens', { hash: proof.hash })
 
       const done = await session.request(proof.path, { password, passwordConfirmation: password })
       assert.equal(done.status, 302)
       assert.include(done.headers.get('location')!, '/login')
       await db.assertMissing('password_reset_tokens', { hash: proof.hash })
-      const consumed = await page(session, proof.path)
-      assert.equal(consumed.body.props.valid, false)
+      const consumed = await session.props<ProofPageProps>(proof.path)
+      assert.equal(consumed.valid, false)
       const dashboard = await session.request('/dashboard')
       assert.include(dashboard.headers.get('location')!, '/login')
 
@@ -180,11 +137,11 @@ test.group('reset proof HTTP journey', (group) => {
       password: 'OldPass123!',
     }).create()
     const expired = await proofFor(owner, true)
-    const session = new HttpSession()
-    const malformed = await page(session, '/reset-password/not-a-proof')
-    assert.equal(malformed.body.props.valid, false)
-    const expiredPage = await page(session, expired.path)
-    assert.equal(expiredPage.body.props.valid, false)
+    const session = new InertiaSession()
+    const malformed = await session.props<ProofPageProps>('/reset-password/not-a-proof')
+    assert.equal(malformed.valid, false)
+    const expiredPage = await session.props<ProofPageProps>(expired.path)
+    assert.equal(expiredPage.valid, false)
     await db.assertHas('password_reset_tokens', { hash: expired.hash })
   })
 
@@ -194,8 +151,8 @@ test.group('reset proof HTTP journey', (group) => {
       email: 'signed-in@example.test',
       password: 'OldPass123!',
     }).create()
-    const session = new HttpSession()
-    const signInResponse = await session.login(user)
+    const session = new InertiaSession()
+    const signInResponse = await session.login(user.email, 'OldPass123!')
     assert.equal(signInResponse.status, 302)
     for (const path of ['/signup', '/login']) {
       const response = await session.request(path)

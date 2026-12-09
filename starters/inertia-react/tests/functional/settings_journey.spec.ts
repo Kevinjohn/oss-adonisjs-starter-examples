@@ -5,69 +5,19 @@ import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
+import { InertiaSession } from '#tests/helpers/inertia_session'
 import { clearMailbox, linkSentTo } from '#tests/helpers/mailbox'
 
-const origin = process.env.APP_URL!
 const currentPassword = 'OldPass123!'
 
+type SettingsProps = {
+  profile?: { fullName: string }
+  user?: { id: number }
+  valid?: boolean
+  canRequestChange?: boolean
+}
+
 test.group('profile and email settings HTTP journey', (group) => {
-  class BrowserSession {
-    #cookies = new Map<string, string>()
-    #version: string | undefined
-
-    async request(path: string, form?: Record<string, string>) {
-      const headers = new Headers({
-        'cookie': [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; '),
-        'x-inertia': 'true',
-      })
-      if (this.#version) headers.set('x-inertia-version', this.#version)
-      if (form) {
-        headers.set('content-type', 'application/x-www-form-urlencoded')
-        headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
-        headers.set('referer', new URL(path, origin).href)
-      }
-      const response = await fetch(new URL(path, origin), {
-        method: form ? 'POST' : 'GET',
-        headers,
-        body: form ? new URLSearchParams(form) : undefined,
-        redirect: 'manual',
-      })
-      for (const cookie of response.headers.getSetCookie()) {
-        const [name, value] = cookie.split(';')[0].split('=', 2)
-        if (name) this.#cookies.set(name, value ?? '')
-      }
-      return response
-    }
-
-    async login(user: User) {
-      const page = await this.request('/login')
-      this.#version = ((await page.json()) as { version: string }).version
-      const response = await this.request('/login', {
-        email: user.email,
-        password: currentPassword,
-      })
-      // A refused login also answers 302, back to the form; only the dashboard means signed in.
-      if (!response.headers.get('location')?.endsWith('/dashboard'))
-        throw new Error(`Login for ${user.email} did not sign in`)
-      return response
-    }
-
-    async props(path: string) {
-      const response = await this.request(path)
-      return {
-        status: response.status,
-        props: (await response.json()) as {
-          props: {
-            profile?: { fullName: string }
-            user?: { id: number }
-            valid?: boolean
-            canRequestChange?: boolean
-          }
-        },
-      }
-    }
-  }
-
   group.each.setup(async () => {
     await clearMailbox()
     return setupAccountDatabase()
@@ -79,8 +29,8 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'owner@example.test',
       password: currentPassword,
     }).create()
-    const browser = new BrowserSession()
-    await browser.login(owner)
+    const browser = new InertiaSession()
+    await browser.login(owner.email, currentPassword)
     const original = Object.getOwnPropertyDescriptor(kit, 'emailPasswordManagement')
     Object.defineProperty(kit, 'emailPasswordManagement', {
       configurable: true,
@@ -116,17 +66,16 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'other@example.test',
       password: currentPassword,
     }).create()
-    const ownerBrowser = new BrowserSession()
-    const otherBrowser = new BrowserSession()
-    const ownerLogin = await ownerBrowser.login(owner)
+    const ownerBrowser = new InertiaSession()
+    const otherBrowser = new InertiaSession()
+    const ownerLogin = await ownerBrowser.login(owner.email, currentPassword)
     assert.equal(ownerLogin.status, 302)
-    const otherLogin = await otherBrowser.login(other)
+    const otherLogin = await otherBrowser.login(other.email, currentPassword)
     assert.equal(otherLogin.status, 302)
-    const read = await ownerBrowser.props('/settings/profile')
-    assert.equal(read.status, 200)
-    assert.equal(read.props.props.profile?.fullName, 'Owner')
-    const otherRead = await otherBrowser.props('/settings/profile')
-    assert.equal(otherRead.props.props.profile?.fullName, 'Other')
+    const read = await ownerBrowser.props<SettingsProps>('/settings/profile')
+    assert.equal(read.profile?.fullName, 'Owner')
+    const otherRead = await otherBrowser.props<SettingsProps>('/settings/profile')
+    assert.equal(otherRead.profile?.fullName, 'Other')
 
     const missingProof = await ownerBrowser.request('/settings/profile', {
       fullName: 'Changed',
@@ -172,12 +121,12 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'other@example.test',
       password: currentPassword,
     }).create()
-    const first = new BrowserSession()
-    const second = new BrowserSession()
-    const unrelated = new BrowserSession()
-    await first.login(owner)
-    await second.login(owner)
-    await unrelated.login(other)
+    const first = new InertiaSession()
+    const second = new InertiaSession()
+    const unrelated = new InertiaSession()
+    await first.login(owner.email, currentPassword)
+    await second.login(owner.email, currentPassword)
+    await unrelated.login(other.email, currentPassword)
     const requested = await first.request('/settings/email', {
       email: 'new@example.test',
       currentPassword,
@@ -199,12 +148,11 @@ test.group('profile and email settings HTTP journey', (group) => {
     )
     await db.assertHas('users', { id: other.id, email: 'other@example.test' })
     const path = new URL(confirmationUrl).pathname
-    const inspect = await unrelated.props(path)
-    assert.equal(inspect.status, 200)
-    assert.equal(inspect.props.props.valid, true)
-    assert.equal(inspect.props.props.user?.id, other.id)
-    const reinspect = await unrelated.props(path)
-    assert.equal(reinspect.props.props.valid, true)
+    const inspect = await unrelated.props<SettingsProps>(path)
+    assert.equal(inspect.valid, true)
+    assert.equal(inspect.user?.id, other.id)
+    const reinspect = await unrelated.props<SettingsProps>(path)
+    assert.equal(reinspect.valid, true)
     const completed = await unrelated.request(path, {})
     assert.equal(completed.status, 302)
     assert.include(completed.headers.get('location')!, '/login')
@@ -215,8 +163,8 @@ test.group('profile and email settings HTTP journey', (group) => {
       () => User.verifyCredentials('owner@example.test', currentPassword),
       authErrors.E_INVALID_CREDENTIALS
     )
-    const consumed = await unrelated.props(path)
-    assert.equal(consumed.props.props.valid, false)
+    const consumed = await unrelated.props<SettingsProps>(path)
+    assert.equal(consumed.valid, false)
     const replay = await unrelated.request(path, {})
     assert.equal(replay.status, 302)
     await db.assertHas('users', { id: owner.id, email: 'new@example.test' })
@@ -239,17 +187,17 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'other@example.test',
       password: currentPassword,
     }).create()
-    const browser = new BrowserSession()
-    await browser.login(owner)
+    const browser = new InertiaSession()
+    await browser.login(owner.email, currentPassword)
     const duplicate = await browser.request('/settings/email', {
       email: 'other@example.test',
       currentPassword,
     })
     assert.equal(duplicate.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: null })
-    const result = await browser.props('/settings/email')
-    assert.include(JSON.stringify(result.props), 'This address cannot be used.')
-    assert.notInclude(JSON.stringify(result.props), 'already registered')
+    const result = await browser.readPage('/settings/email')
+    assert.include(JSON.stringify(result), 'This address cannot be used.')
+    assert.notInclude(JSON.stringify(result), 'already registered')
   })
 
   test('an unconfirmed account must verify its current address before requesting a change', async ({
@@ -263,10 +211,10 @@ test.group('profile and email settings HTTP journey', (group) => {
       unverifiedEmail: 'owner@example.test',
       password: currentPassword,
     }).create()
-    const browser = new BrowserSession()
-    await browser.login(owner)
-    const page = await browser.props('/settings/email')
-    assert.equal(page.props.props.canRequestChange, false)
+    const browser = new InertiaSession()
+    await browser.login(owner.email, currentPassword)
+    const page = await browser.props<SettingsProps>('/settings/email')
+    assert.equal(page.canRequestChange, false)
     const response = await browser.request('/settings/email', {
       email: 'new@example.test',
       currentPassword,
@@ -290,8 +238,8 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'owner@example.test',
       password: currentPassword,
     }).create()
-    const browser = new BrowserSession()
-    await browser.login(owner)
+    const browser = new InertiaSession()
+    await browser.login(owner.email, currentPassword)
     const withoutProof = await browser.request('/settings/email', { email: 'new@example.test' })
     assert.equal(withoutProof.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: null })
@@ -303,8 +251,8 @@ test.group('profile and email settings HTTP journey', (group) => {
     const confirmationUrl = await linkSentTo('new@example.test')
     await db.assertHas('users', { id: owner.id, unverified_email: 'new@example.test' })
     const proofPath = new URL(confirmationUrl).pathname
-    const pendingProof = await browser.props(proofPath)
-    assert.equal(pendingProof.props.props.valid, true)
+    const pendingProof = await browser.props<SettingsProps>(proofPath)
+    assert.equal(pendingProof.valid, true)
     const noProof = await browser.request('/settings/email/cancel', { cancelCurrentPassword: '' })
     assert.equal(noProof.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: 'new@example.test' })
@@ -313,8 +261,8 @@ test.group('profile and email settings HTTP journey', (group) => {
     })
     assert.equal(canceled.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: null })
-    const canceledProof = await browser.props(proofPath)
-    assert.equal(canceledProof.props.props.valid, false)
+    const canceledProof = await browser.props<SettingsProps>(proofPath)
+    assert.equal(canceledProof.valid, false)
   })
 
   test('requesting the confirmed address does not silently cancel a pending change', async ({
@@ -327,8 +275,8 @@ test.group('profile and email settings HTTP journey', (group) => {
       email: 'owner@example.test',
       password: currentPassword,
     }).create()
-    const browser = new BrowserSession()
-    await browser.login(owner)
+    const browser = new InertiaSession()
+    await browser.login(owner.email, currentPassword)
     await browser.request('/settings/email', { email: 'new@example.test', currentPassword })
     const confirmationUrl = await linkSentTo('new@example.test')
     const unchanged = await browser.request('/settings/email', {
@@ -337,9 +285,9 @@ test.group('profile and email settings HTTP journey', (group) => {
     })
     assert.equal(unchanged.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: 'new@example.test' })
-    const settings = await browser.props('/settings/email')
-    assert.include(JSON.stringify(settings.props), 'Enter a different address.')
-    const pendingProof = await browser.props(new URL(confirmationUrl).pathname)
-    assert.equal(pendingProof.props.props.valid, true)
+    const settings = await browser.readPage('/settings/email')
+    assert.include(JSON.stringify(settings), 'Enter a different address.')
+    const pendingProof = await browser.props<SettingsProps>(new URL(confirmationUrl).pathname)
+    assert.equal(pendingProof.valid, true)
   })
 })
