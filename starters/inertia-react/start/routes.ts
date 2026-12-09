@@ -10,7 +10,6 @@
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
-import { allowMutation } from '@kevinjohn/adonisjs-masquerade/http'
 
 router.on('/').renderInertia('home', {}).as('home')
 
@@ -95,7 +94,7 @@ router
   )
   .use(['show', 'update'], [middleware.auth(), middleware.verifiedAccount(), middleware.scope()])
   // An operator masquerading with Can edit may rename a team the target can write.
-  .use('update', allowMutation())
+  .use('update', middleware.masquerade({ marker: 'allowMutation' }))
 
 // Invitations manage the signed-in account and use its raw membership.
 router
@@ -117,7 +116,8 @@ router
 
 router
   .group(() => {
-    router.get('admin/deleted-users', [controllers.DeletedUsers, 'index'])
-    router.post('admin/deleted-users/:id/restore', [controllers.UserRestorations, 'store'])
+    router.get('deleted-users', [controllers.DeletedUsers, 'index'])
+    router.post('deleted-users/:id/restore', [controllers.UserRestorations, 'store'])
   })
+  .prefix('admin')
   .use(middleware.auth())

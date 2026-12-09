@@ -20,8 +20,8 @@ export default class EmailVerificationsController {
   }
 
   async edit({ inertia, request, response }: HttpContext) {
-    sendTokenPageHeaders(response)
     const { params } = await request.validateUsing(emailVerificationLinkValidator)
+    sendTokenPageHeaders(response)
     const valid = await kit.emailVerification.inspect({ token: params.token })
     return inertia.render('auth/verify_email', { token: params.token, valid })
   }

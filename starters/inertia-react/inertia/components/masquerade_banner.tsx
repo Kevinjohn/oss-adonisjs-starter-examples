@@ -28,7 +28,7 @@ export default function MasqueradeBanner() {
           {new Date(masquerade.expiresAt).toLocaleString()}
         </time>
       </p>
-      <Form route="masquerade.stop">
+      <Form route="masquerade_form.stop">
         <input type="hidden" name="_masqueradeContext" value={masquerade.contextToken} />
         <button type="submit" className="btn btn--secondary btn--sm">
           Stop masquerade

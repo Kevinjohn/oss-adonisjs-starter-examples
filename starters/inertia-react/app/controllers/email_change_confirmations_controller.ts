@@ -11,8 +11,8 @@ import { emailChangeConfirmationValidator } from '#validators/email_change_confi
 /** The link sent to the new address. Opening it never changes this browser's signed-in identity. */
 export default class EmailChangeConfirmationsController {
   async edit({ inertia, request, response }: HttpContext) {
-    sendTokenPageHeaders(response)
     const { params } = await request.validateUsing(emailChangeConfirmationValidator)
+    sendTokenPageHeaders(response)
     const valid = await kit.emailPasswordManagement.inspectEmailChange({ token: params.token })
     return inertia.render('auth/confirm_email_change', { token: params.token, valid })
   }

@@ -6,8 +6,8 @@ import { restoreUserValidator } from '#validators/user_restoration'
 /** Restores one soft-deleted account. */
 export default class UserRestorationsController {
   async store({ bouncer, request, response, session }: HttpContext) {
-    await bouncer.authorize(manageDeletedUsers)
     const { params } = await request.validateUsing(restoreUserValidator)
+    await bouncer.authorize(manageDeletedUsers)
     const user = await User.onlyTrashed().where('id', params.id).firstOrFail()
     await user.restore()
     session.flash('success', `${user.email} is restored.`)

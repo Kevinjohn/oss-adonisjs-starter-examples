@@ -463,7 +463,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'masquerade.accounts': {
+  'masquerade_accounts.index': {
     methods: ["GET","HEAD"]
     pattern: '/masquerade/accounts'
     types: {
@@ -476,7 +476,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
     }
   }
-  'masquerade.status': {
+  'masquerade_form.status': {
     methods: ["GET","HEAD"]
     pattern: '/masquerade'
     types: {
@@ -489,7 +489,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['status']>>>
     }
   }
-  'masquerade.start': {
+  'masquerade_form.start': {
     methods: ["POST"]
     pattern: '/masquerade/start'
     types: {
@@ -502,7 +502,7 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['start']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'masquerade.stop': {
+  'masquerade_form.stop': {
     methods: ["POST"]
     pattern: '/masquerade/stop'
     types: {

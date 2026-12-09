@@ -67,10 +67,12 @@ export interface ApiDefinition {
   userRestorations: {
     store: typeof routes['user_restorations.store']
   }
-  masquerade: {
-    accounts: typeof routes['masquerade.accounts']
-    status: typeof routes['masquerade.status']
-    start: typeof routes['masquerade.start']
-    stop: typeof routes['masquerade.stop']
+  masqueradeAccounts: {
+    index: typeof routes['masquerade_accounts.index']
+  }
+  masqueradeForm: {
+    status: typeof routes['masquerade_form.status']
+    start: typeof routes['masquerade_form.start']
+    stop: typeof routes['masquerade_form.stop']
   }
 }

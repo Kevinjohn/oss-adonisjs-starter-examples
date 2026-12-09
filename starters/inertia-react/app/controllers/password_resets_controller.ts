@@ -32,8 +32,8 @@ export default class PasswordResetsController {
    * Checks the link without consuming it or changing the current browser session.
    */
   async edit({ inertia, request, response }: HttpContext) {
-    sendTokenPageHeaders(response)
     const { params } = await request.validateUsing(passwordResetLinkValidator)
+    sendTokenPageHeaders(response)
     const valid = await kit.passwordReset.inspect({ token: params.token })
     return inertia.render('auth/reset_password', { token: params.token, valid })
   }

@@ -7,6 +7,10 @@
   "engines": {
     "node": ">=24.0.0"
   },
+  "exports": {
+    "./data": "./.adonisjs/client/data.d.ts",
+    "./registry": "./.adonisjs/client/registry/index.ts"
+  },
   "scripts": {
     "start": "node bin/server.js",
     "build": "node ace build",

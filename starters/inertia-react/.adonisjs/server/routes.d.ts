@@ -39,10 +39,10 @@ export type ScannedRoutes = {
     'account_deletion.destroy': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
     'user_restorations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'masquerade.accounts': { paramsTuple?: []; params?: {} }
-    'masquerade.status': { paramsTuple?: []; params?: {} }
-    'masquerade.start': { paramsTuple?: []; params?: {} }
-    'masquerade.stop': { paramsTuple?: []; params?: {} }
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.status': { paramsTuple?: []; params?: {} }
+    'masquerade_form.start': { paramsTuple?: []; params?: {} }
+    'masquerade_form.stop': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'home': { paramsTuple?: []; params?: {} }
@@ -62,8 +62,8 @@ export type ScannedRoutes = {
     'teams.show': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.show': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
-    'masquerade.accounts': { paramsTuple?: []; params?: {} }
-    'masquerade.status': { paramsTuple?: []; params?: {} }
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.status': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'home': { paramsTuple?: []; params?: {} }
@@ -83,8 +83,8 @@ export type ScannedRoutes = {
     'teams.show': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.show': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
-    'masquerade.accounts': { paramsTuple?: []; params?: {} }
-    'masquerade.status': { paramsTuple?: []; params?: {} }
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.status': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -104,8 +104,8 @@ export type ScannedRoutes = {
     'team_invitations.store': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.destroy': { paramsTuple?: []; params?: {} }
     'user_restorations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'masquerade.start': { paramsTuple?: []; params?: {} }
-    'masquerade.stop': { paramsTuple?: []; params?: {} }
+    'masquerade_form.start': { paramsTuple?: []; params?: {} }
+    'masquerade_form.stop': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'teams.update': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }

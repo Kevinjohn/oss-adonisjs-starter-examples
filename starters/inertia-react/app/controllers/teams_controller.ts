@@ -32,8 +32,8 @@ export default class TeamsController {
 
   /** Creates the team and makes the signed-in account its owner, in one transaction. */
   async store({ auth, request, response }: HttpContext) {
-    const user = auth.getUserOrFail()
     const { name } = await request.validateUsing(teamValidator)
+    const user = auth.getUserOrFail()
     const team = await new TransactionManager(db).run(async (trx) => {
       const created = await Team.create({ name }, { client: trx })
       await accessControl.memberships.createFirstMember({
@@ -77,8 +77,8 @@ export default class TeamsController {
 
   /** Renaming needs `team:write`: editors and above. */
   async update({ bouncer, request, response, session }: HttpContext) {
-    await bouncer.authorize('team:write')
     const { name, params } = await request.validateUsing(updateTeamValidator)
+    await bouncer.authorize('team:write')
     const team = await Team.findOrFail(params.scopeId)
     team.name = name
     await team.save()

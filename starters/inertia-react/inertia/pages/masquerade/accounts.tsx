@@ -57,7 +57,7 @@ export default function MasqueradeAccounts({
                 The persisted masquerade mode has expired. Refresh status or stop it.
               </p>
               <p>
-                <Link route="masquerade.accounts">Refresh status</Link>
+                <Link route="masquerade_accounts.index">Refresh status</Link>
               </p>
             </>
           ) : (
@@ -72,7 +72,7 @@ export default function MasqueradeAccounts({
               </p>
             </>
           )}
-          <Form route="masquerade.stop">
+          <Form route="masquerade_form.stop">
             <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
             <button type="submit" className="btn btn--primary">
               Stop masquerade
@@ -89,7 +89,7 @@ export default function MasqueradeAccounts({
           <ul>
             {accounts.map((account) => (
               <li key={account.id}>
-                <Form route="masquerade.start">
+                <Form route="masquerade_form.start">
                   <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
                   <input type="hidden" name="targetId" value={account.id} />
                   <span>{account.email}</span>{' '}

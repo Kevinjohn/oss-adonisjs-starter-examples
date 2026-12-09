@@ -10,8 +10,8 @@ import { acceptInvitationValidator, invitationLinkValidator } from '#validators/
  */
 export default class InvitationsController {
   async edit({ inertia, request, response }: HttpContext) {
-    sendTokenPageHeaders(response)
     const { params } = await request.validateUsing(invitationLinkValidator)
+    sendTokenPageHeaders(response)
     const invitation = await kit.invitations.inspect({ token: params.token })
     return inertia.render('auth/accept_invitation', {
       token: params.token,
@@ -20,8 +20,8 @@ export default class InvitationsController {
   }
 
   async update({ response, request, logger, session }: HttpContext) {
-    sendTokenPageHeaders(response)
     const { fullName, password, params } = await request.validateUsing(acceptInvitationValidator)
+    sendTokenPageHeaders(response)
     try {
       await kit.invitations.accept({
         token: params.token,
