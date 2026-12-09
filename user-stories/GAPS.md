@@ -15,6 +15,13 @@ The earlier descriptions in [US-API-17](api/us-api-17-approve-admission.md), [US
 
 No other mismatch between a current capability and an explicit accepted product target was identified in the reviewed app routes, cookbook contracts, and repository ownership guidance.
 
+## Inertia React starter boundaries
+
+- The [starter README](../starters/inertia-react/README.md) defines a clean account and team app. Notes, secure notes, reading list, demo seeding and the API-specific journeys remain documented in their runnable examples. The starter has no entry for those actions, no demo fixtures, and no operator email default.
+- The starter's account configuration, controller routes and migrations are host-owned. Its setup preview verifies the inline guard provider and reports conflicts on those files. Applying guided setup to the starter is outside the [documented adoption path](../docs/cookbook/adopt-in-existing-app.md#guided-setup-or-application-owned-wiring). The existing-app guided story applies when the inspected app can adopt the generated wiring.
+- The operator chooser's 50-row list is the current starter behavior. The final start policy can refuse a candidate. The starter supplies no search or pagination contract.
+- A freshly generated app uses a private development mailbox. A production mailer, persistent database, host log redaction and audit retention are [deployment responsibilities](operations/us-ops-18-prepare-inertia-react-deployment.md). The fresh-scaffold smoke test exercises the starter's configured suites.
+
 ## Remaining unverified details
 
 - Command output text and exit codes other than those quoted in [US-OPS-09](operations/us-ops-09-run-package-commands.md) and [US-OPS-10](operations/us-ops-10-run-admission-commands.md) are not recorded; no command was run.

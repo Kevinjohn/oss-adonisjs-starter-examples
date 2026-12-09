@@ -4,7 +4,7 @@ As a team editor, I want to change a team name so that members see the updated n
 
 **Status:** Current; source-reviewed, not runtime-tested here.
 **Access:** Browser requires a verified raw sign-in and an effective member with `team:write`. The API combined example requires admitted membership and `team:write`; it uses `api_effective` with a current context header on unsafe requests. The API test harness can exercise a raw-`web` session branch, which is not a supported mixed-transport host configuration. During support mode, target permission and edit-mode mutation policy apply.
-**Entry:** Browser kits: `POST /teams/:scopeId`; API: `PATCH /api/v1/teams/:scopeId`.
+**Entry:** Browser examples: `POST /teams/:scopeId`. Inertia React starter: **Rename team** uses `teams.update` (`PUT` or `PATCH /teams/:scopeId`). API: `PATCH /api/v1/teams/:scopeId`.
 **Documentation:** [Masquerade and team scope guide](../../docs/cookbook/masquerade-with-access-control.md#keep-team-permissions-in-force).
 **Source:** [Hypermedia team routes](../../apps/hypermedia/start/routes.ts), [API team routes](../../apps/api/start/routes.ts).
 **Coverage:** [Team functional tests](../../apps/api/tests/functional/teams.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
@@ -20,6 +20,8 @@ As a team editor, I want to change a team name so that members see the updated n
 - The route resolves the member scope before the controller. The controller requires `team:write`, validates the name, loads the team, then saves it.
 - A successful browser rename flashes “Team renamed.” and redirects to the team page; API returns `id` and updated `name`.
 - Missing membership, unavailable `team:write`, invalid name, or denied support-mode mutation prevents the save. During support mode, the operator's permission alone is insufficient: the request must be marked mutable, the context enforcement configuration and edit policy apply, and the effective target must have permission.
+
+- In the starter, the form appears when `teams/show` receives `canWrite`. The update route validates the team ID and name before checking `team:write`. A saved rename flashes **Team renamed.** and returns to the team page with HTTP 303.
 
 ## User flow
 
@@ -41,11 +43,15 @@ flowchart TD
 flowchart TD
     A["Router middleware masqueradeContext"] --> B["Team route auth, eligibility, and scope middleware"]
     B --> C["Update route carries allowMutation marker"]
-    C --> D["TeamsController.update"]
+    C --> S{"Inertia React starter?"}
+    S -->|Yes| V["TeamsController.update validates scopeId and name"]
+    V --> W["Authorize team:write; find and save the team"]
+    W --> X["Flash Team renamed and return 303 to teams.show"]
+    S -->|Other apps| D["TeamsController.update"]
     D --> E["bouncer.authorize team:write"]
     E --> F["teamValidator"]
     F --> G["Team.findOrFail and team.save"]
     G --> H["Browser redirect / API response"]
 ```
 
-**Code references:** [Hypermedia team route and middleware](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/team.ts), [API team route and middleware](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Masquerade access-control guide](../../docs/cookbook/masquerade-with-access-control.md), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).
+**Code references:** [Hypermedia team route and middleware](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/team.ts), [API team route and middleware](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Masquerade access-control guide](../../docs/cookbook/masquerade-with-access-control.md), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts), [starter scoped update route](../../starters/inertia-react/start/routes/teams.ts), [starter rename form](../../starters/inertia-react/inertia/pages/teams/show.tsx), [starter controller](../../starters/inertia-react/app/controllers/teams_controller.ts), [starter rename validator](../../starters/inertia-react/app/validators/team.ts), [starter team tests](../../starters/inertia-react/tests/functional/teams.spec.ts), [starter Masquerade policy](../../starters/inertia-react/config/masquerade.ts), [starter context middleware](../../starters/inertia-react/start/kernel.ts).

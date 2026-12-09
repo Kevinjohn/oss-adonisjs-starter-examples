@@ -3,7 +3,7 @@
 As a configured support operator, I want to end the active mode so that subsequent business requests use my operator identity again.
 
 **Status:** Current; source-reviewed, not runtime-tested here.
-**Access:** Authenticated raw operator; an API access token needs the `masquerade` ability. Business target credentials are not used to stop the mode.
+**Access:** Authenticated raw operator; the starter additionally requires a confirmed address. An API access token needs the `masquerade` ability. Business target credentials are not used to stop the mode.
 **Entry:** Browser kits: `POST /masquerade/stop`; API: `POST /masquerade/stop` with the current `X-Masquerade-Context` from `GET /masquerade`.
 **Documentation:** [Masquerade API walkthrough](../../apps/api/README.md#api).
 **Source:** [Hypermedia stop form](../../apps/hypermedia/resources/views/pages/masquerade/accounts.edge), [Hypermedia controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [API route mount](../../apps/api/start/masquerade_routes.ts).
@@ -15,6 +15,7 @@ As a configured support operator, I want to end the active mode so that subseque
 | ------- | ---------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Context | Hidden `_masqueradeContext` form value / `X-Masquerade-Context` header | Current token; browser form also uses the host CSRF token. |
 
+- In the Inertia React starter, **Stop masquerade** in the banner or on the accounts page submits immediately. It has a separate rate-limit budget from start. The HTML flow goes back to the accounts page with a result and clears Inertia history on success.
 - Browser route runs on the raw operator session. API control route authenticates with the raw API guard and applies its stop limiter.
 - With a valid context and an idle or absent mode, the service returns idle without changing revision and records `control_noop` in the audit trail. API responds `200` with mode state; the browser adapter flashes completion and redirects. The audit outcome is not an additional response field.
 - For an active mode, the service ends it and rotates context. An expired mode is cleared with an expired audit outcome instead of a normal stopped outcome. Browser success redirects to `/masquerade/accounts`; API returns `200` mode state.
@@ -42,19 +43,27 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Browser raw web route and limiter"] --> B["MasqueradeFormController.stop parses form"]
+    A["Browser raw web route and limiter"] --> S{"Inertia React starter?"}
+    S -->|No| B["MasqueradeFormController.stop parses form"]
+    S -->|Yes| V["verifiedAccount and named stop throttle"]
+    V --> T["MasqueradeFormController.destroy negotiates the request"]
+    T -->|HTML| F1["stopMasqueradeValidator and MasqueradeFormService.transition"]
+    T -->|JSON| D
+    F1 --> E
     C["API raw api route and limiter"] --> D["Package stop handler parses input"]
     B --> E["service.stop authenticates actor, reads mode and requires expectedContext"]
     D --> E
-    E --> F{"Mode state?"}
+    E --> F{"Context accepted and mode state?"}
+    F -->|Refused| R["Return package error or flash refusal on the accounts page"]
     F -->|Idle or absent| G["Record control_noop; return unchanged idle mode"]
     F -->|Expired| H["Clear with expired audit outcome; return idle mode"]
     F -->|Active| I["Clear with stopped audit outcome; return rotated idle mode"]
     G --> J{"Calling adapter?"}
     H --> J
     I --> J
-    J -->|Browser| K["Flash completion and redirect"]
-    J -->|API| L["Return 200 mode view"]
+    J -->|Other browser form| K["Flash completion and redirect"]
+    J -->|Starter form| K1["Flash completion and history clear; redirect to accounts"]
+    J -->|JSON| L["Return 200 mode view"]
 ```
 
-**Code references:** [Hypermedia routes](../../apps/hypermedia/start/masquerade_routes.ts), [Hypermedia form](../../apps/hypermedia/resources/views/pages/masquerade/accounts.edge), [Hypermedia controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [Hypermedia limiter setup](../../apps/hypermedia/start/masquerade_limiter.ts), [API route factory setup](../../apps/api/start/masquerade_routes.ts), [API limiter setup](../../apps/api/start/masquerade_limiter.ts), [API tests](../../apps/api/tests/functional/masquerade.spec.ts), [Inertia React routes](../../apps/inertia-react/start/masquerade_routes.ts), [React controller](../../apps/inertia-react/app/controllers/masquerade_form_controller.ts), [Inertia Vue routes](../../apps/inertia-vue/start/masquerade_routes.ts), [Vue controller](../../apps/inertia-vue/app/controllers/masquerade_form_controller.ts).
+**Code references:** [Hypermedia routes](../../apps/hypermedia/start/masquerade_routes.ts), [Hypermedia form](../../apps/hypermedia/resources/views/pages/masquerade/accounts.edge), [Hypermedia controller](../../apps/hypermedia/app/controllers/masquerade_form_controller.ts), [Hypermedia limiter setup](../../apps/hypermedia/start/masquerade_limiter.ts), [API route factory setup](../../apps/api/start/masquerade_routes.ts), [API limiter setup](../../apps/api/start/masquerade_limiter.ts), [API tests](../../apps/api/tests/functional/masquerade.spec.ts), [Inertia React routes](../../apps/inertia-react/start/masquerade_routes.ts), [React controller](../../apps/inertia-react/app/controllers/masquerade_form_controller.ts), [Inertia Vue routes](../../apps/inertia-vue/start/masquerade_routes.ts), [Vue controller](../../apps/inertia-vue/app/controllers/masquerade_form_controller.ts), [starter routes and stop budget](../../starters/inertia-react/start/masquerade_routes.ts), [starter banner](../../starters/inertia-react/inertia/components/masquerade_banner.tsx), [starter form adapter](../../starters/inertia-react/app/controllers/masquerade_form_controller.ts), [starter transition service](../../starters/inertia-react/app/services/masquerade_form_service.ts).

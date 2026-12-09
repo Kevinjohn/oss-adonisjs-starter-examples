@@ -22,6 +22,8 @@ As the recipient of an email-change link, I want to confirm the requested addres
 - Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
 - The generated browser proof link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
+- In the Inertia React starter, inspection keeps the browser’s signed-in identity. After a successful completion, including a recognized follow-up failure after commit, the starter revokes the browser’s prior managed sign-in when present and returns to the **Sign in** page. This applies even when the proof belongs to a different account. See the [starter proof session flow](../REFERENCE.md#inertia-react-starter-proof-completion).
+
 ## User flow
 
 ```mermaid
@@ -53,11 +55,21 @@ flowchart TD
     B --> C{"Token inspection passes?"}
     C -->|No| D["Browser renders invalid state; API sendProofFailure returns E_ACCOUNT_KIT_INVALID_EMAIL_TOKEN"]
     C -->|Yes| V["Show proof form or return valid inspection result"]
-    Z -->|Allowed POST| E["POST handler calls completeEmailChange"]
+    Z -->|Allowed POST| S{"Starter browser?"}
+    S -->|Yes| P["EmailChangeConfirmationsController.update validates and captures ProofSession.current"]
+    P --> E["POST handler calls completeEmailChange"]
+    S -->|Other kits| E
     E --> F{"Completion outcome?"}
-    F -->|Invalid POST token| J["Hypermedia redirects to sign-in; Inertia `complete` catches E_ACCOUNT_KIT_INVALID_TOKEN, flashes and redirects to session.create; API sendProofFailure returns E_ACCOUNT_KIT_INVALID_EMAIL_TOKEN"]
-    F -->|Changed| G["Browser flashes success and redirects to sign-in; API returns email and verified"]
-    F -->|Committed follow-up error| H["Browser logs and reports change; API reports failure and returns changed true"]
+    F -->|Invalid POST token| Q2{"Starter browser?"}
+    Q2 -->|Other kits| J["Hypermedia redirects to sign-in; React and Vue examples flash and redirect to sign-in on an invalid token; API sendProofFailure returns E_ACCOUNT_KIT_INVALID_EMAIL_TOKEN"]
+    Q2 -->|Yes| ST["Catch invalid token and flash before redirecting to session.create"]
+    F -->|Changed| Q{"Calling transport?"}
+    F -->|Committed follow-up error| SF["Keep the committed change and log the follow-up failure"]
+    SF --> Q
+    Q -->|Starter browser| SR
+    Q -->|Browser examples| H["Redirect to sign-in"]
+    Q -->|API| I["API returns email and verified or reports changed true after a follow-up failure"]
+    SR["Revoke captured ProofSession, flash history clear and redirect to session.create"]
 ```
 
-**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/email_changes_controller.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/email_changes_controller.ts), [Email profile functional tests](../../apps/api/tests/functional/account_profile_email.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/email_changes_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/email_changes_controller.ts), [Hypermedia token page](../../apps/hypermedia/resources/views/pages/auth/confirm_email_change.edge), [React token page](../../apps/inertia-react/inertia/pages/auth/confirm_email_change.tsx), [Vue token page](../../apps/inertia-vue/inertia/pages/auth/confirm_email_change.vue).
+**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/email_changes_controller.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/email_changes_controller.ts), [Email profile functional tests](../../apps/api/tests/functional/account_profile_email.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/email_changes_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/email_changes_controller.ts), [Hypermedia token page](../../apps/hypermedia/resources/views/pages/auth/confirm_email_change.edge), [React token page](../../apps/inertia-react/inertia/pages/auth/confirm_email_change.tsx), [Vue token page](../../apps/inertia-vue/inertia/pages/auth/confirm_email_change.vue), [starter proof route](../../starters/inertia-react/start/routes/public.ts), [starter controller](../../starters/inertia-react/app/controllers/email_change_confirmations_controller.ts), [prior sign-in handling](../../starters/inertia-react/app/services/proof_session.ts), [starter proof recovery](../../starters/inertia-react/app/exceptions/handler.ts), [starter functional coverage](../../starters/inertia-react/tests/functional/settings_journey.spec.ts).
