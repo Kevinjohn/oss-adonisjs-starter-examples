@@ -19,6 +19,19 @@ deduplication, password confirmation and masquerade context headers — across f
 Every release tag (for example `v0.23.2`) pins a verified, tested combination of package versions
 across all four apps.
 
+## Start a new app
+
+Create an application from the [Inertia React starter](starters/inertia-react/README.md), a clean
+copy of the Inertia React stack without the example features and test hooks. Replace `vX.Y.Z` with
+a release tag:
+
+```sh
+pnpm create adonisjs@latest my-app -- -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
+```
+
+To add the packages to an application you already have, follow
+[Adopt the account packages in an existing app](docs/cookbook/adopt-in-existing-app.md).
+
 ## Run an app
 
 Each app has its own `package.json` and lockfile:
@@ -40,6 +53,9 @@ pnpm install --frozen-lockfile
 pnpm test:app --kit api
 # Add --install-browsers on a fresh machine for hypermedia, inertia-react or inertia-vue
 ```
+
+`pnpm test:starter` creates an app from the committed starter with `create-adonisjs`, then runs its
+migrations, package checks, type check, lint, build and tests in a temporary folder.
 
 ## Key integration details
 
@@ -80,6 +96,8 @@ sign-in. See the [soft-delete recipe](docs/cookbook/soft-delete-with-account-kit
 
 ## Where to go next
 
+- **Adopt in an existing app**: [docs/cookbook/adopt-in-existing-app.md](docs/cookbook/adopt-in-existing-app.md)
+  — guided setup or application-owned wiring, provider and middleware order, and verification.
 - **Cookbook**: [docs/cookbook/README.md](docs/cookbook/README.md) — step-by-step wiring extracted
   from these apps.
 - **User stories**: [user-stories/README.md](user-stories/README.md) — source-reviewed cross-package
