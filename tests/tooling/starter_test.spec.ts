@@ -12,6 +12,21 @@ const pillars = {
   authentication: 'session guard web',
   user: '#models/user / users / integer',
 }
+const knownUserDiagnostics = [
+  {
+    field: 'user.idType',
+    message:
+      'Model must expose one physical id primary column with the selected TypeScript id type',
+    severity: 'error',
+  },
+  {
+    field: 'user.model',
+    message:
+      'Resolve the imported Lucid BaseModel inheritance before using this model for generated migrations',
+    severity: 'error',
+  },
+]
+
 /** A fake runner whose setup preview prints `stdout`. */
 function runnerWithPreview(stdout: string) {
   const fake = fakeRunner()
@@ -32,7 +47,19 @@ const buildCommandLines = (calls: { command: string; args: string[] }[]) =>
 
 test.group('starter smoke test', () => {
   test('scaffolds with create-adonisjs, then checks and tests the new app', async ({ assert }) => {
-    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    const { runner, calls } = runnerWithPreview(
+      JSON.stringify({
+        pillars,
+        diagnostics: [
+          ...knownUserDiagnostics,
+          {
+            field: 'config/account_kit.ts',
+            message: 'Existing file differs. Resolve it manually; setup will not overwrite it',
+            severity: 'error',
+          },
+        ],
+      })
+    )
     const log: string[] = []
     await testStarter({
       root: '/repo',
@@ -60,7 +87,7 @@ test.group('starter smoke test', () => {
     assert.isFalse(existsSync(app), 'the scaffolded app is removed')
     assert.include(
       log,
-      'account-kit:setup reads session guard web and #models/user / users / integer'
+      'account-kit:setup checked session guard web for #models/user / users / integer'
     )
   })
 
@@ -86,8 +113,17 @@ test.group('starter smoke test', () => {
       JSON.stringify({
         pillars,
         diagnostics: [
+          ...knownUserDiagnostics,
           { field: 'user.model', message: 'Could not load user model', severity: 'error' },
         ],
+      }),
+      JSON.stringify({
+        pillars,
+        diagnostics: [{ field: 'user.idType', message: 'Expected a UUID', severity: 'error' }],
+      }),
+      JSON.stringify({
+        pillars,
+        diagnostics: [{ ...knownUserDiagnostics[0], field: 'user.table' }],
       }),
       'not json',
     ]) {
