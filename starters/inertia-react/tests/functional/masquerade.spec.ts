@@ -172,6 +172,25 @@ test.group('masquerade', (group) => {
     assert.equal(dashboard.user?.email, customer.email)
   })
 
+  test('an unconfirmed account with an operator address cannot list accounts', async ({
+    assert,
+  }) => {
+    await createAccounts()
+    // Someone signed up with an operator address before its owner did.
+    masqueradeOperatorEmails.add('claimed@example.test')
+    await UserFactory.merge({
+      email: 'claimed@example.test',
+      password,
+      unverifiedEmail: 'claimed@example.test',
+    }).create()
+    const session = new InertiaSession()
+    await session.login('claimed@example.test', password)
+
+    const refused = await session.request('/masquerade/accounts')
+    assert.equal(refused.headers.get('location'), '/dashboard')
+    assert.notInclude(await refused.text(), 'customer@example.test')
+  })
+
   test('an operator cannot act as another operator', async ({ assert }) => {
     const { operator, secondOperator } = await createAccounts()
     const session = new InertiaSession()
