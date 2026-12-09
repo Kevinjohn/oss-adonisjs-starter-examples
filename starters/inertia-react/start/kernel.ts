@@ -39,6 +39,7 @@ router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('#middleware/browser_write_origin_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#middleware/stale_browser_session_middleware'),
   () => import('@kevinjohn/adonisjs-masquerade/masquerade_context_middleware'),

@@ -9,7 +9,12 @@ export class InertiaSession {
   #version: string | undefined
 
   /** Sends an Inertia request and updates the browser's cookie jar from its response. */
-  async request(path: string, body?: Record<string, unknown>, method = body ? 'POST' : 'GET') {
+  async request(
+    path: string,
+    body?: Record<string, unknown>,
+    method = body ? 'POST' : 'GET',
+    headerOverrides: Record<string, string> = {}
+  ) {
     const headers = new Headers({
       'accept': 'text/html, application/xhtml+xml',
       'cookie': [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; '),
@@ -20,6 +25,7 @@ export class InertiaSession {
     if (!['GET', 'HEAD'].includes(method.toUpperCase())) {
       headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
     }
+    for (const [name, value] of Object.entries(headerOverrides)) headers.set(name, value)
     const response = await fetch(new URL(path, origin), {
       method,
       headers,

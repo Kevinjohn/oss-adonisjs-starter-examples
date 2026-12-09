@@ -50,7 +50,19 @@ test.group('reset proof HTTP journey', (group) => {
     assert.equal(secondInspection.valid, true)
     await db.assertHas('password_reset_tokens', { hash: proof.hash })
 
-    const done = await session.request(proof.path, { password, passwordConfirmation: password })
+    const form = { password, passwordConfirmation: password }
+    const foreign = await session.request(proof.path, form, 'POST', {
+      'origin': 'null',
+      'sec-fetch-site': 'same-site',
+    })
+    assert.equal(foreign.status, 403)
+    await db.assertHas('password_reset_tokens', { hash: proof.hash })
+
+    // A no-referrer proof form can serialize its origin as null on a same-origin POST.
+    const done = await session.request(proof.path, form, 'POST', {
+      'origin': 'null',
+      'sec-fetch-site': 'same-origin',
+    })
     assert.equal(done.status, 302)
     assert.include(done.headers.get('location')!, '/login')
     await db.assertMissing('password_reset_tokens', { hash: proof.hash })

@@ -13,7 +13,8 @@ confirmation already wired together:
   registered and ready for the operations you choose to confirm.
 - [Lucid Soft Delete](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete) keeps deleted
   accounts restorable, and [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard)
-  checks the public origin used in account links.
+  validates the public origin used in account links and checks browser write requests alongside
+  Shield's CSRF protection.
 
 ## Create an app
 
