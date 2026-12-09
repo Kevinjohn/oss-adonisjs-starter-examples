@@ -13,8 +13,11 @@ const origin = process.env.APP_URL!
 
 type ProofPageProps = { valid: boolean; user?: { id: number } }
 
+/** Whether a made reset proof has already expired. */
+type ResetProofOptions = { expired?: boolean }
+
 test.group('reset proof HTTP journey', (group) => {
-  async function makeResetProof(user: User, expired = false) {
+  async function makeResetProof(user: User, { expired = false }: ResetProofOptions = {}) {
     const token = randomBytes(40).toString('base64url')
     const hash = createHash('sha256').update(token).digest('hex')
     const now = new Date()
@@ -136,7 +139,7 @@ test.group('reset proof HTTP journey', (group) => {
       email: 'expired@example.test',
       password: 'OldPass123!',
     }).create()
-    const expired = await makeResetProof(owner, true)
+    const expired = await makeResetProof(owner, { expired: true })
     const session = new InertiaSession()
     const malformed = await session.readProps<ProofPageProps>('/reset-password/not-a-proof')
     assert.equal(malformed.valid, false)

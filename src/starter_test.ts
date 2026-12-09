@@ -38,6 +38,12 @@ export interface StarterTestOptions {
   log: (line: string) => void
 }
 
+/** Where one smoke-test command runs; each field defaults to the scaffolded app's. */
+interface StarterCommandOptions {
+  cwd?: string
+  env?: NodeJS.ProcessEnv
+}
+
 function resolveCreateAdonisjs(root: string): string {
   const main = createRequire(join(root, 'package.json')).resolve('create-adonisjs')
   return join(dirname(main), 'bin', 'run.js')
@@ -92,9 +98,9 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   // The new app runs on its own .env defaults, as it will for its users.
   delete env.HOST
   delete env.LIMITER_STORE
-  const run = (command: string, args: string[], cwd = app, commandEnv = env) => {
+  const run = (command: string, args: string[], where: StarterCommandOptions = {}) => {
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd, env: commandEnv })
+    return options.runner.run(command, args, { cwd: where.cwd ?? app, env: where.env ?? env })
   }
   let server: { url: string; close(): void } | undefined
   const cleanUp = () => {
@@ -128,7 +134,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       await run(
         'git',
         ['archive', '--format=tar.gz', '--prefix=inertia-react/', '-o', archive, `HEAD:${STARTER}`],
-        options.root
+        { cwd: options.root }
       )
       server = await serveFile(archive, 'inertia-react.tar.gz')
       source = server.url
@@ -138,8 +144,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     await run(
       process.execPath,
       [createAdonisjs, app, `--kit=${source}`, '--pkg=pnpm', '--verbose'],
-      work,
-      createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH })
+      { cwd: work, env: createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH }) }
     )
 
     // create-adonisjs removes the README; the app's own instructions must survive it.
