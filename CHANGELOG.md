@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.23.2
+
+- Adopt Account Kit 0.17.3, Access Control 0.10.3 and Masquerade 0.13.3 in all four apps, Account
+  Admission 0.10.3 in the API, and Confirm Action with Password 0.12.2 in Hypermedia, React and Vue.
+- Hypermedia, React and Vue mount Account Kit's
+  `@kevinjohn/adonisjs-account-kit/middleware/stale_browser_session` router middleware in the same
+  position, after `initialize_auth_middleware` and before Masquerade context. Their local
+  `app/middleware/stale_browser_session_middleware.ts` copies are removed.
+- The four apps use these package versions:
+  - Account Kit 0.17.3, Access Control 0.10.3, Lucid Checked Columns 0.7.1, Lucid Soft Delete 0.9.0,
+    Masquerade 0.13.3, Origin Guard 0.8.0 and Request Deduplication 0.10.0 in all four apps.
+  - The API uses Account Admission 0.10.3 and SQLite Backup 0.11.0.
+  - Hypermedia, React and Vue use Confirm Action with Password 0.12.2.
+- See the [v0.23.2 release notes](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/releases/tag/v0.23.2)
+  for links to each tagged app and the cookbook recipes.
+
+This release adds no app migrations.
+
 ## v0.23.1
 
 - Align the root `@poppinss/ts-exec` tool floor and tracked-file formatter check. The four apps
