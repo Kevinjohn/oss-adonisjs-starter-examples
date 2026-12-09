@@ -169,7 +169,7 @@ test.group('Signup recovery', () => {
   })
 
   for (const Failure of [E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT]) {
-    test(`${Failure.name} preserves truthful signup feedback when sign in also fails`, async ({
+    test(`signup feedback stays truthful after ${Failure.name} when sign in also fails`, async ({
       assert,
       cleanup,
     }) => {

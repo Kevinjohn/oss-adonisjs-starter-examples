@@ -3,9 +3,8 @@ import database from '@adonisjs/lucid/services/db'
 import accessControl from '#config/access_control'
 import { UserFactory } from '#database/factories/user_factory'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
-import { setupAccountDatabase } from '../helpers/account_database.js'
-import { InertiaSession } from '../helpers/inertia_session.js'
+import { setupAccountDatabase } from '#tests/helpers/account_database'
+import { InertiaSession } from '#tests/helpers/inertia_session'
 import { cookie, createTeam, dashboard, revision } from '#tests/helpers/soft_delete'
 
 // Lucid Soft Delete's example spec, on Account Kit's test database.
@@ -48,7 +47,7 @@ test.group('soft delete', (group) => {
     await session.props('/account/delete')
     const deleted = await session.request('/account/delete', {})
     assert.equal(deleted.headers.get('location'), '/login')
-    assert.isNull(await User.find(member.id))
+    await db.assertMissing('users', { id: member.id, deleted_at: null })
     const signedOut = await session.request('/dashboard')
     assert.equal(signedOut.headers.get('location'), '/login')
     await assert.rejects(() => new InertiaSession().login(member.email, password))
@@ -62,7 +61,7 @@ test.group('soft delete', (group) => {
     )
     const restored = await admin.request(`/admin/deleted-users/${member.id}/restore`, {})
     assert.equal(restored.headers.get('location'), '/admin/deleted-users')
-    assert.isNotNull(await User.find(member.id))
+    await db.assertHas('users', { id: member.id, deleted_at: null })
     for (const previous of [firstCookie!, secondCookie!]) {
       const stale = await dashboard(previous)
       assert.equal(stale.headers.get('location'), '/login')
@@ -89,7 +88,7 @@ test.group('soft delete', (group) => {
     assert.equal(refused.status, 409)
     const { errors } = (await refused.json()) as { errors: [{ code: string }] }
     assert.equal(errors[0].code, 'E_ACCESS_CONTROL_LAST_OWNER')
-    assert.isNotNull(await User.find(owner.id))
+    await db.assertHas('users', { id: owner.id, deleted_at: null })
     await db.assertHas('users', { id: owner.id, credentials_changed_at: before })
     await db.assertHas('account_sessions', { user_id: owner.id }, 1)
     const membership = await accessControl.memberships.find(teamId, owner.id)
@@ -124,7 +123,7 @@ test.group('soft delete', (group) => {
       await database.rawQuery('DROP TRIGGER reject_soft_delete')
     }
 
-    assert.isNotNull(await User.find(member.id))
+    await db.assertHas('users', { id: member.id, deleted_at: null })
     await db.assertHas('users', { id: member.id, credentials_changed_at: before })
     await db.assertHas('account_sessions', { user_id: member.id }, 1)
     const membership = await accessControl.memberships.find(teamId, member.id)
@@ -136,7 +135,7 @@ test.group('soft delete', (group) => {
     assert.equal(retried.headers.get('location'), '/login')
   })
 
-  test('a non-administrator and a guest cannot list or restore', async ({ assert }) => {
+  test('a non-administrator and a guest cannot list or restore', async ({ assert, db }) => {
     await UserFactory.merge({ email: 'admin@example.test', password }).create()
     const deleted = await UserFactory.merge({ email: 'deleted@example.test', password }).create()
     await deleted.delete()
@@ -151,7 +150,7 @@ test.group('soft delete', (group) => {
     const memberDashboard = await member.request('/dashboard')
     const after = (await memberDashboard.json()) as { flash: { error?: string } }
     assert.equal(after.flash.error, 'Only a soft delete administrator can manage deleted accounts')
-    assert.isNull(await User.find(deleted.id))
+    await db.assertMissing('users', { id: deleted.id, deleted_at: null })
 
     const guest = new InertiaSession()
     await guest.props('/login')
@@ -159,6 +158,6 @@ test.group('soft delete', (group) => {
     assert.equal(guestList.headers.get('location'), '/login')
     const guestRestore = await guest.request(`/admin/deleted-users/${deleted.id}/restore`, {})
     assert.equal(guestRestore.headers.get('location'), '/login')
-    assert.isNull(await User.find(deleted.id))
+    await db.assertMissing('users', { id: deleted.id, deleted_at: null })
   })
 })

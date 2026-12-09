@@ -4,7 +4,7 @@ import { errors as authErrors } from '@adonisjs/auth'
 import database from '@adonisjs/lucid/services/db'
 import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
-import { setupAccountDatabase } from '../helpers/account_database.js'
+import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const password = 'ReplacementPass123!'
 const replayPassword = 'SecondReplacement123!'

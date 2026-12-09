@@ -2,8 +2,8 @@ import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#config/operators'
-import { setupAccountDatabase } from '../helpers/account_database.js'
-import { InertiaSession } from '../helpers/inertia_session.js'
+import { setupAccountDatabase } from '#tests/helpers/account_database'
+import { InertiaSession } from '#tests/helpers/inertia_session'
 
 const password = 'CombinedPass123!'
 

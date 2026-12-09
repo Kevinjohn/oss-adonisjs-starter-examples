@@ -4,8 +4,8 @@ import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
-import { setupAccountDatabase } from '../helpers/account_database.js'
-import { clearMailbox, linkSentTo } from '../helpers/mailbox.js'
+import { setupAccountDatabase } from '#tests/helpers/account_database'
+import { clearMailbox, linkSentTo } from '#tests/helpers/mailbox'
 
 const origin = process.env.APP_URL!
 const currentPassword = 'OldPass123!'

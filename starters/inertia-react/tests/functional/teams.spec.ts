@@ -2,7 +2,6 @@ import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import accessControl from '#config/access_control'
 import { UserFactory } from '#database/factories/user_factory'
-import Team from '#models/team'
 import User from '#models/user'
 import { clearMailbox, linkSentTo, messagesTo } from '#tests/helpers/mailbox'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -14,10 +13,6 @@ type TeamProps = { role: string; canWrite: boolean; canInvite: boolean }
 
 test.group('teams', (group) => {
   /** The stored team name. */
-  async function teamName(teamId: number) {
-    const team = await Team.findOrFail(teamId)
-    return team.name
-  }
 
   /** The owner creates a team through the page and lands on it. */
   async function createTeam(owner: InertiaSession, name: string) {
@@ -48,7 +43,7 @@ test.group('teams', (group) => {
     }
   })
 
-  test('a viewer reads the team but cannot rename it; an editor can', async ({ assert }) => {
+  test('a viewer reads the team but cannot rename it; an editor can', async ({ assert, db }) => {
     await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const owner = new InertiaSession()
     await owner.login('owner@example.test', password)
@@ -68,12 +63,12 @@ test.group('teams', (group) => {
     const after = await viewer.request(`/teams/${teamId}`)
     const page = (await after.json()) as { flash: { error?: string } }
     assert.equal(page.flash.error, 'Access denied')
-    assert.equal(await teamName(teamId), 'Rockets')
+    await db.assertHas('teams', { id: teamId, name: 'Rockets' })
 
     await editor.props(`/teams/${teamId}`)
     const renamed = await editor.request(`/teams/${teamId}`, { name: 'Comets' }, 'PUT')
     assert.equal(renamed.headers.get('location'), `/teams/${teamId}`)
-    assert.equal(await teamName(teamId), 'Comets')
+    await db.assertHas('teams', { id: teamId, name: 'Comets' })
 
     const viewerUser = await User.findByOrFail('email', 'viewer@example.test')
     const memberships = await accessControl.memberships.listForUser(viewerUser.id)
@@ -98,7 +93,7 @@ test.group('teams', (group) => {
     assert.equal(body.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
   })
 
-  test('an account with an unconfirmed address cannot create a team', async ({ assert }) => {
+  test('an account with an unconfirmed address cannot create a team', async ({ assert, db }) => {
     await UserFactory.merge({
       email: 'pending@example.test',
       password,
@@ -109,7 +104,7 @@ test.group('teams', (group) => {
     await pending.props('/dashboard')
     const refused = await pending.request('/teams', { name: 'Spam' })
     assert.equal(refused.headers.get('location'), '/dashboard')
-    assert.lengthOf(await Team.all(), 0)
+    await db.assertCount('teams', 0)
   })
 
   test('an editor cannot invite', async ({ assert }) => {
