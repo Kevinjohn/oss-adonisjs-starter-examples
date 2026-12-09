@@ -2,7 +2,8 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as shieldErrors } from '@adonisjs/shield'
-import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
+import { parseProofRequest } from '#services/token_page_headers'
+import { ProofRecoveryService } from '#services/proof_recovery_service'
 import { errors } from '@kevinjohn/adonisjs-account-kit'
 
 /** Maps Account Kit errors to safe flash messages without exposing private causes. */
@@ -55,7 +56,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     if (!ctx.session) return super.renderValidationErrorAsHTML(error, ctx)
 
     ctx.session.flashValidationErrors(error, false)
-    const destination = await resolveProofRecoveryPath(ctx.request)
+    const proofRecovery = await ctx.containerResolver.make(ProofRecoveryService)
+    const destination = await proofRecovery.path(ctx.request)
     if (destination) {
       if (destination === parseProofRequest(ctx.request)?.fallback)
         ctx.session.flash('error', 'This link is invalid or has expired.')
@@ -72,7 +74,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   async handle(error: unknown, ctx: HttpContext) {
     if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN && parseProofRequest(ctx.request)) {
       ctx.session.flash('error', 'The form expired. Please try again.')
-      return ctx.response.redirect((await resolveProofRecoveryPath(ctx.request))!, false)
+      const proofRecovery = await ctx.containerResolver.make(ProofRecoveryService)
+      return ctx.response.redirect((await proofRecovery.path(ctx.request))!, false)
     }
     // Shield re-flashes every field except snake_case password names, which would store this
     // app's camelCase password fields in the session.

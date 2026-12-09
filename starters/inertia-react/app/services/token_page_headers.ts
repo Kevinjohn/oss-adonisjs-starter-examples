@@ -1,5 +1,4 @@
 import type { HttpContext } from '@adonisjs/core/http'
-import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 
 /** Protect application-owned bearer-proof responses, including redirects and errors. */
 export function sendTokenPageHeaders(response: HttpContext['response']) {
@@ -31,21 +30,4 @@ export function parseProofRequest(request: HttpContext['request']) {
     token: shaped ? token : null,
     path: shaped ? `/${family}/${encodeURIComponent(token)}` : null,
   }
-}
-
-/** Only an existing proof may retain its bearer URL during correctable form recovery. */
-export async function resolveProofRecoveryPath(request: HttpContext['request']) {
-  const proof = parseProofRequest(request)
-  if (!proof) return null
-  if (!proof.token || !proof.path) return proof.fallback
-  const input = { token: proof.token }
-  const valid =
-    proof.family === 'reset-password'
-      ? await kit.passwordReset.inspect(input)
-      : proof.family === 'verify-email'
-        ? await kit.emailVerification.inspect(input)
-        : proof.family === 'invitation'
-          ? Boolean(await kit.invitations.inspect(input))
-          : await kit.emailPasswordManagement.inspectEmailChange(input)
-  return valid ? proof.path : proof.fallback
 }
