@@ -23,10 +23,22 @@
    production, and the starter's README tells adopters to replace it with an email transport
    before deploying.
 
-3. **SEC-1 and RTE-3 — Keep Masquerade's scaffolded routes and limiters as generated.** In
-   [`starters/inertia-react`](starters/inertia-react), `start/masquerade_routes.ts` and
-   `start/masquerade_limiter.ts` keep the shape `node ace configure @kevinjohn/adonisjs-masquerade`
-   writes: the named `masquerade_start` and `masquerade_stop` throttles live beside the routes, and
-   the form routes are named `masquerade.status`, `masquerade.start` and `masquerade.stop`.
-   Keeping the generated files lets an adopter compare them with a fresh configure run and take
-   later stub changes.
+3. **SEC-1 — Keep Masquerade's scaffolded limiters as generated.** In
+   [`starters/inertia-react`](starters/inertia-react), `start/masquerade_limiter.ts` keeps the
+   shape `node ace configure @kevinjohn/adonisjs-masquerade` writes: the named `masquerade_start`
+   and `masquerade_stop` throttles live in their own file beside the Masquerade routes, not in
+   `start/limiter.ts`. Keeping the generated file lets an adopter compare it with a fresh
+   configure run and take later stub changes.
+
+4. **VAL-4 and VAL-5 — Keep Masquerade's form controller in its generated shape.** In
+   [`starters/inertia-react`](starters/inertia-react), `app/controllers/masquerade_form_controller.ts`
+   extends Masquerade's `MasqueradeController` the way `node ace configure
+   @kevinjohn/adonisjs-masquerade` writes it. `start` and `stop` first read the `accept` header to
+   hand a JSON request to the package's own action, which validates it; only an HTML form reaches
+   the starter's validator. Validating the form first would reject the package's JSON requests.
+
+5. **AUT-2 — Account Kit checks sign-in credentials.** In
+   [`starters/inertia-react`](starters/inertia-react), `SessionController.store` signs in through
+   `kit.authentication.login`, so Account Kit applies its sign-in throttles and registers the
+   managed session. The `User` model composes `withAuthFinder`; calling `User.verifyCredentials`
+   in the controller would bypass Account Kit's sign-in.
