@@ -42,6 +42,7 @@ router.use([
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/share_masquerade_status_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('#middleware/browser_write_origin_middleware'),
   () => import('#middleware/initialize_bouncer_middleware'),
 ])
 

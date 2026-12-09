@@ -63,7 +63,7 @@ test.group('notes in the browser', (group) => {
         } catch (error) {
           responseReceived.reject(error)
         } finally {
-          await route.abort()
+          await route.abort('aborted')
         }
       },
       { times: 1 }

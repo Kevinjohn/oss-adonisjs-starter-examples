@@ -10,6 +10,8 @@
   "scripts": {
     "test:app": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_app.ts",
     "test:starter": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_starter.ts",
+    "test:e2e:all": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_e2e.ts",
+    "test:rc": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_e2e.ts --rc",
     "test": "node --import=@poppinss/ts-exec --enable-source-maps bin/test.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",

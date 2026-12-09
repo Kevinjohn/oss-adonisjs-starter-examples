@@ -6,6 +6,8 @@ import { SandboxError } from './errors.ts'
 export interface CommandOptions {
   cwd: string
   env: NodeJS.ProcessEnv
+  /** Receives combined output while retaining the runner's normal logging behavior. */
+  onOutput?: (chunk: string) => void
 }
 
 /** The exit status and standard output of a finished command. */
@@ -115,15 +117,25 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
         })
       )
     },
-    run(command, args, { cwd, env }) {
+    run(command, args, { cwd, env, onOutput }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
+        const pipe = onOutput !== undefined || !options.stream
         const child = track(
-          spawn(command, args, { cwd, env, stdio: options.stream ? 'inherit' : 'pipe' })
+          spawn(command, args, {
+            cwd,
+            env,
+            stdio: pipe ? ['inherit', 'pipe', 'pipe'] : 'inherit',
+          })
         )
         const output: Buffer[] = []
-        child.stdout?.on('data', (chunk: Buffer) => output.push(chunk))
-        child.stderr?.on('data', (chunk: Buffer) => output.push(chunk))
+        const collect = (destination: NodeJS.WriteStream) => (chunk: Buffer) => {
+          if (!options.stream) output.push(chunk)
+          if (options.stream) destination.write(chunk)
+          onOutput?.(chunk.toString('utf8'))
+        }
+        child.stdout?.on('data', collect(process.stdout))
+        child.stderr?.on('data', collect(process.stderr))
         child.on('error', reject)
         child.on('close', (code) => {
           if (code === 0) return resolve()

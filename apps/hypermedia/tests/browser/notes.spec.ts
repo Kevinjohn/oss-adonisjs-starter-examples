@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { createBrowserContext } from '#tests/helpers/browser_context'
 import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
@@ -15,7 +16,7 @@ test.group('notes in the browser', (group) => {
 
   test('notes cannot be submitted with JavaScript disabled', async ({ browser, assert }) => {
     const user = await User.create({ email: 'notes@example.test', password })
-    const context = await browser.newContext({
+    const context = await createBrowserContext(browser, {
       baseURL: process.env.APP_URL!,
       javaScriptEnabled: false,
     })
@@ -113,7 +114,7 @@ test.group('notes in the browser', (group) => {
         } catch (error) {
           responseReceived.reject(error)
         } finally {
-          await route.abort()
+          await route.abort('aborted')
         }
       },
       { times: 1 }

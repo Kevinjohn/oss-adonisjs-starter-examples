@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { appendFileSync } from 'node:fs'
 import { test } from '@japa/runner'
+import { createBrowserContext } from '#tests/helpers/browser_context'
 import type { Assert } from '@japa/assert'
 import { Session } from '@adonisjs/session'
 import logger from '@adonisjs/core/services/logger'
@@ -605,7 +606,10 @@ test.group('standalone native proof response boundary', (group) => {
         emailVerifiedAt: DateTime.now(),
         unverifiedEmail: null,
       })
-      const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+      const context = await createBrowserContext(browser, {
+        baseURL: origin,
+        javaScriptEnabled: false,
+      })
       try {
         const page = await context.visit('/login')
         await page.getByLabel('Email').fill(other.email)
@@ -721,7 +725,10 @@ test.group('standalone native proof response boundary', (group) => {
       assert,
     }) => {
       const proof = await proofFor(recoveryFamily)
-      const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+      const context = await createBrowserContext(browser, {
+        baseURL: origin,
+        javaScriptEnabled: false,
+      })
       try {
         const page = await context.visit(proof.path)
         await db

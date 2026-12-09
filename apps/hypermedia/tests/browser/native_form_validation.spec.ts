@@ -1,6 +1,7 @@
 /* eslint-disable @unicorn/no-await-expression-member -- Browser actions are asserted beside their results. */
 import limiter from '@adonisjs/limiter/services/main'
 import { test } from '@japa/runner'
+import { createBrowserContext } from '#tests/helpers/browser_context'
 import { Session } from '@adonisjs/session'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
@@ -19,7 +20,7 @@ test.group('native form validation', (group) => {
     browser,
     assert,
   }) => {
-    const context = await browser.newContext({
+    const context = await createBrowserContext(browser, {
       baseURL: process.env.APP_URL,
       javaScriptEnabled: false,
     })
@@ -101,7 +102,7 @@ test.group('native form validation', (group) => {
   test('signup stores omitted and blank names as null', async ({ browser, assert }) => {
     for (const [index, name] of [undefined, '   '].entries()) {
       const email = `optional-name-edge-${index}@example.test`
-      const context = await browser.newContext({
+      const context = await createBrowserContext(browser, {
         baseURL: process.env.APP_URL,
         javaScriptEnabled: false,
       })
@@ -138,7 +139,10 @@ test.group('native form validation and theme controls', (group) => {
       browser,
       assert,
     }) => {
-      const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+      const context = await createBrowserContext(browser, {
+        baseURL: origin,
+        javaScriptEnabled: false,
+      })
       try {
         const page = await context.visit(`/${route}`)
         await page.getByLabel('Password', { exact: true }).fill('SignupPass123!')
@@ -202,7 +206,7 @@ test.group('native form validation and theme controls', (group) => {
         browser,
         assert,
       }) => {
-        const context = await browser.newContext({ baseURL: origin, javaScriptEnabled })
+        const context = await createBrowserContext(browser, { baseURL: origin, javaScriptEnabled })
         try {
           await context.addCookies([{ name: 'app_theme', value: theme, url: origin }])
           const page = await context.visit('/login')
