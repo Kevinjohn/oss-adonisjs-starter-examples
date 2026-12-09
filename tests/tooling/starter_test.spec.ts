@@ -1,10 +1,11 @@
 import { test } from '@japa/runner'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { STARTER, testStarter } from '../../src/starter_test.ts'
 import { exactly } from '../helpers/exact_message.ts'
 import { fakeRunner } from '../helpers/fake_runner.ts'
-import { writeFiles } from '../helpers/app_fixture.ts'
+import { temporaryDirectory, writeFiles } from '../helpers/app_fixture.ts'
 
 const source = 'github:owner/repo/starters/inertia-react#v1.0.0'
 const pillars = {
@@ -82,6 +83,12 @@ test.group('starter smoke test', () => {
           },
         ],
       }),
+      JSON.stringify({
+        pillars,
+        diagnostics: [
+          { field: 'user.model', message: 'Could not load user model', severity: 'error' },
+        ],
+      }),
       'not json',
     ]) {
       const { runner, calls } = runnerWithPreview(stdout)
@@ -113,6 +120,23 @@ test.group('starter smoke test', () => {
     assert.notInclude(buildCommandLines(calls), 'node ace migration:run')
   })
 
+  test('fails when migration output differs from the committed schema', async ({
+    assert,
+    cleanup,
+  }) => {
+    const root = temporaryDirectory()
+    cleanup(() => rmSync(root, { recursive: true, force: true }))
+    writeFiles(root, { [join(STARTER, 'database/schema.ts')]: 'export class CommittedSchema {}\n' })
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    await assert.rejects(
+      () => testStarter({ root, source, runner, createAdonisjs: 'x', log: () => {} }),
+      exactly(
+        `${STARTER}/database/schema.ts is out of date. Run node ace migration:run in ${STARTER} and commit database/schema.ts.`
+      )
+    )
+    assert.notInclude(buildCommandLines(calls), 'node ace account-kit:doctor')
+  })
+
   test('refuses an uncommitted starter when no source is given', async ({ assert }) => {
     const { runner, calls } = fakeRunner({
       [`git status --porcelain --untracked-files=all -- ${STARTER}`]: {
@@ -130,13 +154,58 @@ test.group('starter smoke test', () => {
     assert.equal(calls[0].cwd, '/repo')
   })
 
-  test('runs the new app on its own .env host and limiter store', async ({ assert }) => {
+  test('runs every command with the new app .env host and limiter store', async ({ assert }) => {
     const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     await testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} })
-    for (const call of calls.slice(1)) {
+    for (const call of calls) {
       assert.notProperty(call.env, 'HOST')
       assert.notProperty(call.env, 'LIMITER_STORE')
     }
+  })
+
+  test('uses the committed local archive by default and closes its loopback server', async ({
+    assert,
+  }) => {
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    const run = runner.run
+    let servedUrl = ''
+    let served = false
+    runner.run = async (command, args, options) => {
+      if (args.includes('--pkg=pnpm')) {
+        servedUrl = args.find((arg) => arg.startsWith('--kit='))!.slice('--kit='.length)
+        const response = await fetch(servedUrl, { method: 'HEAD' })
+        served = response.status === 200
+      }
+      await run(command, args, options)
+      if (args[1] === 'migration:run') {
+        writeFiles(options.cwd, {
+          'database/schema.ts': readFileSync(join(root, STARTER, 'database/schema.ts'), 'utf8'),
+        })
+      }
+    }
+
+    await testStarter({ root, runner, createAdonisjs: 'x', log: () => {} })
+    assert.equal(calls[0].command, 'git')
+    assert.deepEqual(calls[0].args, [
+      'status',
+      '--porcelain',
+      '--untracked-files=all',
+      '--',
+      STARTER,
+    ])
+    assert.equal(calls[0].cwd, root)
+    assert.equal(calls[1].command, 'git')
+    assert.deepEqual(calls[1].args.slice(0, 4), [
+      'archive',
+      '--format=tar.gz',
+      '--prefix=inertia-react/',
+      '-o',
+    ])
+    assert.match(servedUrl, /^http:\/\/127\.0\.0\.1:\d+\/inertia-react\.tar\.gz$/)
+    assert.isTrue(served, 'create-adonisjs can reach the archive while scaffolding')
+    assert.include(calls[2].args, `--kit=${servedUrl}`)
+    await assert.rejects(() => fetch(servedUrl, { method: 'HEAD' }))
   })
 
   test('passes the download token to create-adonisjs only', async ({ assert, cleanup }) => {

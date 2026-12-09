@@ -144,7 +144,13 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     await run(
       process.execPath,
       [createAdonisjs, app, `--kit=${source}`, '--pkg=pnpm', '--verbose'],
-      { cwd: work, env: createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH }) }
+      {
+        cwd: work,
+        env: {
+          ...env,
+          ...(process.env.GIGET_AUTH ? { GIGET_AUTH: process.env.GIGET_AUTH } : {}),
+        },
+      }
     )
 
     // create-adonisjs removes the README; the app's own instructions must survive it.
@@ -166,6 +172,17 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     }
 
     await run('node', ['ace', 'migration:run'])
+    const committedSchema = join(options.root, STARTER, 'database/schema.ts')
+    const scaffoldSchema = join(app, 'database/schema.ts')
+    if (
+      existsSync(committedSchema) &&
+      (!existsSync(scaffoldSchema) ||
+        readFileSync(scaffoldSchema, 'utf8') !== readFileSync(committedSchema, 'utf8'))
+    ) {
+      throw new SandboxError(
+        `${STARTER}/database/schema.ts is out of date. Run node ace migration:run in ${STARTER} and commit database/schema.ts.`
+      )
+    }
     await run('node', ['ace', 'account-kit:doctor'])
     await run('node', ['ace', 'access-control:doctor'])
     await run('pnpm', ['verify:routes'])
@@ -189,7 +206,13 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       pillars?.authentication !== 'session guard web' ||
       pillars?.user !== '#models/user / users / integer' ||
       !Array.isArray(diagnostics) ||
-      diagnostics.some((entry) => entry?.field === 'authentication.guard')
+      diagnostics.some(
+        (entry) =>
+          entry?.field === 'authentication.guard' ||
+          (entry?.severity === 'error' &&
+            typeof entry?.field === 'string' &&
+            entry.field.startsWith('user'))
+      )
     ) {
       throw new SandboxError(
         `account-kit:setup did not read the starter's session guard and user model:\n${preview.stdout}`

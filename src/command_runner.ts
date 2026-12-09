@@ -1,5 +1,4 @@
 import { type ChildProcess, spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SandboxError } from './errors.ts'
 
@@ -67,6 +66,20 @@ export function createCommandEnvironment(
   return env
 }
 
+/** Resolves when a child exits, even if an inherited output pipe remains open. */
+function waitForChildExit(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve()
+  return new Promise((resolve) => {
+    const finish = () => {
+      child.off('exit', finish)
+      child.off('error', finish)
+      resolve()
+    }
+    child.once('exit', finish)
+    child.once('error', finish)
+  })
+}
+
 /**
  * The real runner. With `stream`, output goes to this process's output as it arrives; otherwise it
  * is collected and shown only when the command fails.
@@ -76,17 +89,27 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
   const track = <Child extends ChildProcess>(child: Child) => {
     running.add(child)
     child.once('close', () => running.delete(child))
+    child.once('error', () => running.delete(child))
     return child
   }
   return {
     async stopRunning() {
       await Promise.all(
         [...running].map(async (child) => {
-          const closed = once(child, 'close').then(() => true)
-          child.kill('SIGTERM')
-          if (await Promise.race([closed, delay(5000, false)])) return
-          child.kill('SIGKILL')
-          await closed
+          const exited = waitForChildExit(child)
+          if (child.exitCode === null && child.signalCode === null) {
+            // Keep direct-child signaling so streamed commands retain their existing TTY behavior.
+            child.kill('SIGTERM')
+            if (
+              !(await Promise.race([exited.then(() => true), delay(5000, false, { ref: false })]))
+            ) {
+              child.kill('SIGKILL')
+              await Promise.race([exited, delay(1000, undefined, { ref: false })])
+            }
+          }
+          // A descendant can inherit the pipes and keep `close` pending after the direct child exits.
+          child.stdout?.destroy()
+          child.stderr?.destroy()
         })
       )
     },

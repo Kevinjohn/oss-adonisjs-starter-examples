@@ -1,8 +1,15 @@
 import { test } from '@japa/runner'
 import { setTimeout as delay } from 'node:timers/promises'
-import { rmSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { processRunner } from '../../src/command_runner.ts'
 import { temporaryDirectory } from '../helpers/app_fixture.ts'
+
+async function waitFor(predicate: () => boolean, message: string): Promise<void> {
+  const deadline = Date.now() + 5000
+  while (!predicate() && Date.now() < deadline) await delay(10, undefined, { ref: false })
+  if (!predicate()) throw new Error(message)
+}
 
 test.group('process runner', () => {
   test('reports exit without waiting for a worker that inherited the output pipes', async ({
@@ -81,5 +88,64 @@ test.group('process runner', () => {
     } finally {
       rmSync(cwd, { recursive: true, force: true })
     }
+  })
+
+  test('settles cleanup when a descendant keeps captured output pipes open', async ({
+    assert,
+    cleanup,
+  }) => {
+    const cwd = temporaryDirectory()
+    const readyFile = join(cwd, 'worker.ready')
+    const releaseFile = join(cwd, 'release')
+    const finishedFile = join(cwd, 'worker.finished')
+    const awaitRelease = `
+      const fs = require('node:fs')
+      const check = setInterval(() => {
+        if (fs.existsSync(${JSON.stringify(releaseFile)})) finish()
+      }, 10)
+      const timeout = setTimeout(finish, 8000)
+      function finish() {
+        clearInterval(check)
+        clearTimeout(timeout)
+        onRelease()
+      }
+    `
+    const workerScript = [
+      awaitRelease,
+      `function onRelease() { fs.writeFileSync(${JSON.stringify(finishedFile)}, '') }`,
+      `fs.writeFileSync(${JSON.stringify(readyFile)}, '')`,
+    ].join('\n')
+    const parentScript = [
+      awaitRelease,
+      'function onRelease() { process.exit(0) }',
+      "const { spawn } = require('node:child_process')",
+      `spawn(process.execPath, ['-e', ${JSON.stringify(workerScript)}], { stdio: 'inherit' })`,
+    ].join('\n')
+    const runner = processRunner({ stream: false })
+    const command = runner
+      .run(process.execPath, ['-e', parentScript], { cwd, env: process.env })
+      .then(
+        () => undefined,
+        (error: unknown) => error
+      )
+    cleanup(async () => {
+      writeFileSync(releaseFile, '')
+      await command
+      try {
+        if (existsSync(readyFile)) {
+          await waitFor(() => existsSync(finishedFile), 'Worker did not release its pipes')
+        }
+      } finally {
+        rmSync(cwd, { recursive: true, force: true })
+      }
+    })
+    await waitFor(() => existsSync(readyFile), 'Worker did not acquire the pipes')
+    const stopped = await Promise.race([
+      runner.stopRunning().then(() => true),
+      delay(1500, false, { ref: false }),
+    ])
+    assert.isTrue(stopped, 'the direct child should close while the worker is still running')
+    assert.instanceOf(await command, Error)
+    assert.isFalse(existsSync(finishedFile))
   })
 })
