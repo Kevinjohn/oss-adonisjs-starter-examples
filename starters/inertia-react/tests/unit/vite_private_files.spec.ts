@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from '@japa/runner'
@@ -32,7 +32,7 @@ test('vite denies tmp/ and keeps its default exclusions', async ({ assert }) => 
 test('vite denies tmp files under roots with glob characters and symlink aliases', async ({
   assert,
 }) => {
-  const directory = mkdtempSync(join(tmpdir(), 'vite-private-'))
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'vite-private-')))
   try {
     const realRoot = join(directory, 'Projects (2026) [private]', 'app')
     const alias = join(directory, 'alias')
