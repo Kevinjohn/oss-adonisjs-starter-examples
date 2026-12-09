@@ -5,6 +5,7 @@ const bodyLimit = 8 * 1024
 const commonKeys = ['_masqueradeContext', '_csrf']
 
 const validControlForm = vine.createRule<readonly string[]>((value, keys, field) => {
+  // Sound because controlForm declares this metadata, and every caller passes the request.
   const request = field.meta.request as HttpContext['request']
   // The object schema checks the body type before invoking this rule.
   const body = value as Record<string, unknown>

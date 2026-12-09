@@ -36,6 +36,8 @@ export default class EmailVerificationsController {
     try {
       await kit.emailVerification.complete({ token: params.token, password })
     } catch (error) {
+      // The address is verified once this commits, so a delivery or observer failure afterwards
+      // is logged and the flow continues; anything else rethrows.
       if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
         throw error
       logger.error(

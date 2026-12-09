@@ -43,6 +43,8 @@ export default class EmailChangesController {
         newEmail: email,
       })
     } catch (error) {
+      // A taken address and a follow-up failure after the request committed become a flash on
+      // the form; anything else rethrows for the exception handler.
       if (error instanceof errors.E_ACCOUNT_KIT_EMAIL_ALREADY_REGISTERED) {
         session.flash('error', 'This address cannot be used. Try another address.')
         return response.redirect().back()

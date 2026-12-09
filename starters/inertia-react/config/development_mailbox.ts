@@ -56,6 +56,7 @@ async function preparePrivateMailbox(path: string): Promise<void> {
         }
       )
     } catch (error) {
+      // Any PowerShell failure stops the write: the mailbox must never be readable by others.
       throw new RuntimeException('The development mailbox must have a private Windows ACL', {
         cause: error,
       })

@@ -52,6 +52,7 @@ const errorMessages: Record<string, string> = {
 
 /** English copy for the form controller's flash message. */
 function buildFormOutcome(flash: unknown) {
+  // Sound because only MasqueradeFormController flashes this key, always a MasqueradeFormFlash.
   const message = flash as MasqueradeFormFlash | undefined
   if (!message) return undefined
   if (message.type === 'success')

@@ -12,7 +12,11 @@ export async function clearMailbox() {
 
 /** The messages the development mailbox holds for `email`, newest first. */
 export async function messagesTo(email: string) {
-  const names = await readdir(mailbox()).catch(() => [] as string[])
+  const names = await readdir(mailbox()).catch((error: NodeJS.ErrnoException) => {
+    // A mailbox never written to holds no messages; any other failure is a broken setup.
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
   const messages = await Promise.all(
     names.map(async (name) => {
       const path = join(mailbox(), name)

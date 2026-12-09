@@ -51,6 +51,8 @@ export default class NewAccountController {
         auth.use('web').forRequest()
       )
     } catch (error) {
+      // The account is already committed, so a failed first sign-in is logged and the user is sent
+      // to sign in by hand rather than shown a failure.
       logger.error(
         { event: 'signup_sign_in_failed', code: (error as { code?: unknown }).code },
         'Account created but initial sign in failed'

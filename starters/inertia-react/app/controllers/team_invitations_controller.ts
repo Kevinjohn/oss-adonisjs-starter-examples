@@ -12,6 +12,8 @@ export default class TeamInvitationsController {
     try {
       await kit.invitations.send({ actorId: actor.id, email, role, scope: String(params.scopeId) })
     } catch (error) {
+      // The invitation is saved once this commits, so a delivery or observer failure afterwards
+      // becomes an error flash on the team page; anything else rethrows.
       if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
         throw error
       logger.error({ event: 'team_invitation_delivery_failed' }, 'Invitation could not be sent')

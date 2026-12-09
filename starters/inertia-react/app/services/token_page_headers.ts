@@ -25,6 +25,7 @@ export function parseProofRequest(request: HttpContext['request']) {
   try {
     token = decodeURIComponent(match[2])
   } catch {
+    // Malformed percent-encoding cannot be a token, so the route is treated as an invalid proof.
     return { family, fallback, token: null, path: null }
   }
   const shaped =

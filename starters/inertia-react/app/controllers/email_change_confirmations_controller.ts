@@ -22,6 +22,8 @@ export default class EmailChangeConfirmationsController {
     try {
       await kit.emailPasswordManagement.completeEmailChange({ token: params.token })
     } catch (error) {
+      // A spent or expired link goes back to sign-in with a flash; a delivery or observer failure
+      // after the change committed is logged and the flow continues; anything else rethrows.
       if (error instanceof errors.E_ACCOUNT_KIT_INVALID_TOKEN) {
         session.flash('error', 'This link is invalid, already used, or expired.')
         return response.redirect().withQs(false).toRoute('session.create')

@@ -29,7 +29,8 @@ export class MasqueradeFormService {
       if (runtime.selectGuard(this.#context).kind !== 'raw')
         throw new errors.E_MASQUERADE_UNAVAILABLE()
 
-      // The marker has no control fields, so the package records the denied outcome.
+      // The marker has no control fields, so the package records the denied outcome. The casts
+      // below are sound because the package validates every input at runtime before acting.
       if (action === 'start') {
         const input = body ? startInput(request, body) : invalidInput
         await runtime.service.start(this.#context, input as StartInput)
@@ -40,6 +41,7 @@ export class MasqueradeFormService {
 
       return { type: 'success', action: action === 'start' ? 'started' : 'stopped' }
     } catch (error) {
+      // A refused request becomes the form's error outcome; anything else rethrows.
       if (!isMasqueradeRequestError(error)) throw error
       return { type: 'error', code: error.code }
     }
@@ -47,6 +49,7 @@ export class MasqueradeFormService {
 }
 
 function startInput(request: HttpContext['request'], body: FormBody): StartInput {
+  // The casts pass the raw field values through; the package validates and audits them itself.
   return {
     targetId: body.targetId as StartInput['targetId'],
     reason: body.reason as StartInput['reason'],
@@ -73,6 +76,7 @@ function isBlank(value: unknown): boolean {
   return value === undefined || value === null
 }
 
+// A value that is not a safe integer string is passed through cast, for the package to refuse.
 function coerceFormDuration(value: unknown): StartInput['durationSeconds'] {
   if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value))
     return value as StartInput['durationSeconds']

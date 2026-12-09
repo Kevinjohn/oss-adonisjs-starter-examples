@@ -177,7 +177,9 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     let diagnostics: unknown
     try {
       ;({ pillars, diagnostics } = JSON.parse(preview.stdout))
-    } catch {}
+    } catch {
+      // Output that is not JSON leaves both unset, so the check below throws with the full output.
+    }
     if (
       pillars?.authentication !== 'session guard web' ||
       pillars?.user !== '#models/user / users / integer' ||

@@ -11,6 +11,7 @@ export default class VerifiedAccountMiddleware {
       // The operator owns the session. Masquerade checks the target's account separately.
       await kit.authentication.requireActive(await ctx.auth.use('web').current())
     } catch (error) {
+      // An unconfirmed email is sent to the dashboard with a flash; any other refusal rethrows.
       if (!(error instanceof errors.E_ACCOUNT_KIT_UNVERIFIED_EMAIL)) throw error
       ctx.session.flash('error', 'Confirm your email address before opening this page.')
       return ctx.response.redirect().toRoute('dashboard')

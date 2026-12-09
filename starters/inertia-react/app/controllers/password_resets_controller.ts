@@ -44,6 +44,8 @@ export default class PasswordResetsController {
     try {
       await kit.passwordReset.reset({ token: params.token, password })
     } catch (error) {
+      // The new password stands once this commits, so a delivery or observer failure afterwards
+      // is logged and the flow continues; anything else rethrows.
       if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
         throw error
       logger.error({ event: 'password_reset_follow_up_failed' }, 'password reset follow-up failed')

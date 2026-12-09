@@ -29,6 +29,8 @@ export default class InvitationsController {
         registrationData: { fullName },
       })
     } catch (error) {
+      // The account exists once acceptance commits, so a delivery or observer failure afterwards
+      // is logged and the flow continues; anything else rethrows.
       if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
         throw error
       logger.error(
