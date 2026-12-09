@@ -10,6 +10,37 @@ it from the starter:
 pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
 ```
 
+## Install the packages
+
+Install the release archives the starter pins, then run each package's configure command. Each
+package's README explains its options and what the command writes.
+
+```sh
+node ace add @adonisjs/limiter
+pnpm add \
+  https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.17.3/kevinjohn-adonisjs-account-kit-0.17.3.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.3/kevinjohn-adonisjs-access-control-0.10.3.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.3/kevinjohn-adonisjs-masquerade-0.13.3.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.12.2/kevinjohn-adonisjs-confirm-action-with-password-0.12.2.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.0/kevinjohn-adonisjs-lucid-soft-delete-0.9.0.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.0/kevinjohn-adonisjs-origin-guard-0.8.0.tgz
+node ace configure @kevinjohn/adonisjs-account-kit
+node ace configure @kevinjohn/adonisjs-access-control --scope-table=teams
+node ace configure @kevinjohn/adonisjs-masquerade --namespace=my_app --guard=web
+node ace configure @kevinjohn/adonisjs-confirm-action-with-password
+node ace configure @kevinjohn/adonisjs-lucid-soft-delete
+node ace configure @kevinjohn/adonisjs-origin-guard
+```
+
+Package READMEs:
+[Account Kit](https://github.com/Kevinjohn/oss-adonisjs-account-kit),
+[Access Control](https://github.com/Kevinjohn/oss-adonisjs-access-control),
+[Masquerade](https://github.com/Kevinjohn/oss-adonisjs-masquerade),
+[Confirm Action with Password](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password),
+[Lucid Soft Delete](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete) and
+[Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard). The rest of this guide
+then wires them together the way the starter does.
+
 ## Guided setup or application-owned wiring
 
 Account Kit offers two ways in:
@@ -26,13 +57,14 @@ The two do not mix on one file: setup reports an existing, application-owned
 `config/account_kit.ts` as a conflict and does not overwrite it. Choose one per application.
 
 Since Account Kit 0.17.3, setup reads more `config/auth.ts` shapes: an `accountKitSessionGuard`,
-a guard bound to a top-level `const`, and a provider imported or declared at the top level, such
-as the user provider Masquerade shares. Its preview reports the guard and user model it found:
+a guard bound to a top-level `const`, and a user provider declared at the top level, such as the
+one Masquerade shares. It reads the provider's model only from an inline
+`model: () => import('#models/user')`.
 
-```json
-"authentication": "session guard web",
-"user": "#models/user / users / integer"
-```
+The preview's `pillars` repeat your choices, so they look the same whether or not setup read your
+guard. Its `diagnostics` say what it found: no `authentication.guard` entry means it read the
+guard and its user model from `config/auth.ts`. A provider imported from another file gets an
+`authentication.guard` action asking you to check its model yourself.
 
 ## Browser sessions and API bearer tokens
 
@@ -90,7 +122,7 @@ const apiGuard = tokensGuard({ provider: accessTokenUserProvider })
 clears a browser's session when Account Kit no longer accepts its credential, for example after a
 password reset on another device. It is opt-in: Account Kit does not register it. Add it to the
 browser router stack only; it reads the session guard named in Account Kit's `authentication`
-config and refuses to start if that guard is not an `accountKitSessionGuard`.
+config and throws on each request if that guard is not an `accountKitSessionGuard`.
 
 **Session store.** Account Kit's signed-in device management needs a server-side store it can
 revoke. Hypermedia accepts only `SESSION_DRIVER=database`; the Inertia apps also accept `memory`
