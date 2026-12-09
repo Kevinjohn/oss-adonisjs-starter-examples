@@ -21,7 +21,7 @@ Pick a release tag of
 [Starter Examples](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/releases) and run:
 
 ```sh
-pnpm create adonisjs@latest my-app -- -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
+pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
 cd my-app
 pnpm dev
 ```

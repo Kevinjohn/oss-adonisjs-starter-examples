@@ -7,7 +7,7 @@ the file named above each one for the surrounding code. To start a new applicati
 it from the starter:
 
 ```sh
-pnpm create adonisjs@latest my-app -- -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
+pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
 ```
 
 ## Guided setup or application-owned wiring

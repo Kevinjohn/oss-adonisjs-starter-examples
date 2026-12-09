@@ -26,7 +26,7 @@ copy of the Inertia React stack without the example features and test hooks. Rep
 a release tag:
 
 ```sh
-pnpm create adonisjs@latest my-app -- -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
+pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
 ```
 
 To add the packages to an application you already have, follow

@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { STARTER, testStarter } from '../../src/starter_test.ts'
 import { exactly } from '../helpers/exact_message.ts'
@@ -160,5 +160,23 @@ test.group('starter smoke test', () => {
   test('ships tmp/.gitkeep so a fresh clone can open its SQLite database', async ({ assert }) => {
     const root = fileURLToPath(new URL('../../', import.meta.url))
     assert.isTrue(existsSync(`${root}${STARTER}/tmp/.gitkeep`))
+  })
+
+  test('documents a pnpm create command that reaches create-adonisjs flags', async ({ assert }) => {
+    // pnpm passes a `--` separator through, so create-adonisjs would ignore the kit flag after it.
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    const documents = [
+      'README.md',
+      'CHANGELOG.md',
+      `${STARTER}/README.md`,
+      'docs/cookbook/adopt-in-existing-app.md',
+    ]
+    for (const document of documents) {
+      const commands = readFileSync(`${root}${document}`, 'utf8')
+        .split('\n')
+        .filter((line) => line.includes('pnpm create adonisjs'))
+      assert.isNotEmpty(commands, document)
+      for (const command of commands) assert.notMatch(command, / -- /, document)
+    }
   })
 })

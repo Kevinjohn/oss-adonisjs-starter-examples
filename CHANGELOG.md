@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Add `starters/inertia-react`, a template for
-  `pnpm create adonisjs@latest my-app -- -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<tag>`.
+  `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<tag>`.
   It keeps the Inertia React account stack (Account Kit, Access Control, Masquerade, Confirm Action
   with Password, Lucid Soft Delete and Origin Guard) without the example notes, reading list and
   secure note, the demo seeder, the operator email default or the notification test hooks. Its
