@@ -1,19 +1,27 @@
 # Changelog
 
-## Unreleased
+## v0.24.0
 
-- Add `starters/inertia-react`, a template for
-  `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<tag>`.
-  It keeps the Inertia React account stack (Account Kit, Access Control, Masquerade, Confirm Action
-  with Password, Lucid Soft Delete and Origin Guard) without the example notes, reading list and
-  secure note, the demo seeder, the operator email default or the notification test hooks. Its
-  config files import no application code: `config/masquerade.ts` imports the shared user provider
-  from `#config/auth`.
+- Add the [Inertia React starter](starters/inertia-react/README.md) for new applications (#112).
+  The starter wires account and team management, session authentication and masquerade, and
+  includes SQLite migrations for a fresh database. It omits the example notes, reading list and secure
+  note, the demo seeder, the operator email default and the notification test hooks.
+
+  ```sh
+  pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.24.0
+  ```
+
 - Add `pnpm test:starter` and the `starter` workflow. They create an app from the starter with
-  `create-adonisjs`, then run its migrations, `account-kit:doctor`, `access-control:doctor`,
-  `masquerade:routes --verify`, a guided-setup inspection, type check, lint, build and tests.
+  `create-adonisjs`, then verify generated code and schema, migrations, `account-kit:doctor`,
+  `access-control:doctor`, `pnpm verify:routes`, a guided-setup preview, type checking, lint, build
+  and tests.
 - Add the [adoption guide](docs/cookbook/adopt-in-existing-app.md) for adding the account packages
   to an existing app.
+- The new starter uses Account Kit 0.17.3, Access Control 0.10.3, Confirm Action with Password
+  0.12.2, Lucid Soft Delete 0.9.0, Masquerade 0.13.3 and Origin Guard 0.8.0.
+- The four example apps retain their v0.23.2 package versions and migrations. See the
+  [v0.24.0 release notes](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/releases/tag/v0.24.0)
+  for the full package list and tagged examples.
 
 ## v0.23.2
 
