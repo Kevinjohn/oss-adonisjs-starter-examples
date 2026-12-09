@@ -4,8 +4,8 @@ import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import { LucidControlStore } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 import type User from '#models/user'
-import { userModel, userProvider } from './auth.js'
-import { isMasqueradeOperator } from './operators.js'
+import { userModel, userProvider } from '#config/auth'
+import { isMasqueradeOperator } from '#config/operators'
 
 /**
  * Account Kit's view of the `web` session guard. Masquerade's Account Kit adapter uses it to

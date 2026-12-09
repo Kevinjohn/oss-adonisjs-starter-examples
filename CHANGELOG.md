@@ -8,7 +8,7 @@
   with Password, Lucid Soft Delete and Origin Guard) without the example notes, reading list and
   secure note, the demo seeder, the operator email default or the notification test hooks. Its
   config files import no application code: `config/masquerade.ts` imports the shared user provider
-  from `./auth.js`.
+  from `#config/auth`.
 - Add `pnpm test:starter` and the `starter` workflow. They create an app from the starter with
   `create-adonisjs`, then run its migrations, `account-kit:doctor`, `access-control:doctor`,
   `masquerade:routes --verify`, a guided-setup inspection, type check, lint, build and tests.

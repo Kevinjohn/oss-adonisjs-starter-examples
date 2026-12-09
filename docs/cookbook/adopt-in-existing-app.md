@@ -102,7 +102,7 @@ application code:
 
 <!-- source: starters/inertia-react/config/masquerade.ts -->
 ```ts
-import { userModel, userProvider } from './auth.js'
+import { userModel, userProvider } from '#config/auth'
 ```
 
 <!-- prettier-ignore-end -->

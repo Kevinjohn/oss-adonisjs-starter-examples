@@ -1,8 +1,8 @@
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
-import { publicOrigin } from './public_origin.js'
-import { createDevelopmentNotifications } from './development_mailbox.js'
-import { userModel } from './auth.js'
+import { publicOrigin } from '#config/public_origin'
+import { createDevelopmentNotifications } from '#config/development_mailbox'
+import { userModel } from '#config/auth'
 import { createActionUrls, createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
 
