@@ -4,7 +4,7 @@ import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
 import { LucidControlStore } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 import type User from '#models/user'
-import { importUserModel, userProvider } from '#config/auth'
+import { userModel, userProvider } from '#config/auth'
 import { isMasqueradeOperator } from '#config/operators'
 
 /**
@@ -18,7 +18,7 @@ export const managedGuard = createManagedGuard({
 })
 
 async function loadUser() {
-  const { default: User } = await importUserModel()
+  const { default: User } = await userModel()
   return User
 }
 
