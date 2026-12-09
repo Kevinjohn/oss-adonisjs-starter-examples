@@ -73,7 +73,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     return setupAccountDatabase()
   })
 
-  test('disabled account capability stays a server failure', async ({ assert }) => {
+  test('disabled account capability stays a server failure', async ({ assert, cleanup }) => {
     const owner = await UserFactory.merge({
       fullName: 'Owner',
       email: 'owner@example.test',
@@ -90,18 +90,17 @@ test.group('profile and email settings HTTP journey', (group) => {
         },
       },
     })
-
-    try {
-      const response = await browser.request('/settings/email', {
-        email: 'new@example.test',
-        currentPassword,
-      })
-      assert.equal(response.status, 500)
-      assert.isNull(response.headers.get('location'))
-    } finally {
+    cleanup(() => {
       if (original) Object.defineProperty(kit, 'emailPasswordManagement', original)
       else Reflect.deleteProperty(kit, 'emailPasswordManagement')
-    }
+    })
+
+    const response = await browser.request('/settings/email', {
+      email: 'new@example.test',
+      currentPassword,
+    })
+    assert.equal(response.status, 500)
+    assert.isNull(response.headers.get('location'))
   })
 
   test('settings bind reads and profile writes to the signed-in owner', async ({ assert }) => {
