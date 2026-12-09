@@ -1,4 +1,3 @@
-import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/cors'
 
 /**
@@ -14,11 +13,10 @@ const corsConfig = defineConfig({
   enabled: true,
 
   /**
-   * In development, allow every origin to simplify local front/backend setup.
-   * In production, keep an explicit allowlist (empty by default, so no
-   * cross-origin browser access is allowed until configured).
+   * The pages and their API share one origin, so no cross-origin browser access is allowed.
+   * List the real origins here if another site must call this app with its cookies.
    */
-  origin: app.inDev ? true : [],
+  origin: [],
 
   /**
    * HTTP methods accepted for cross-origin requests.
