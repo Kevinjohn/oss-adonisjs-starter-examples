@@ -36,7 +36,7 @@ Configure every reverse proxy, CDN, hosting access logger and telemetry exporter
 
 ### Released integration verification
 
-All four apps pin Account Kit v0.17.0 and the released companion archives. The Account Kit tag resolves to `bb9864169f417e6fb35066b3293470741024aa37`, and its downloaded archive SHA-256 is `c36c9806b2e68af184cfd24d30c3844c7f840de30f476444b5aed41d8353e656`. Browser proof tests exercise real landing routes, log capture, replay, CSRF recovery and privacy headers. Captured delivered action URLs are also checked for path placement. The app acceptance runner verifies installation from each frozen lockfile, generated types, build and the complete configured suites. Exact executed counts and doctor outcomes are recorded in the pull request.
+All four apps pin Account Kit v0.17.3 and the released companion archives. The Account Kit tag resolves to `1057020503e4035a7d70e6318c05027206b6a120`, and its downloaded archive SHA-256 is `9632f37530137c0024e38f1437eb52630038aa39c38d8b54c296116b19111d15`. Browser proof tests exercise real landing routes, log capture, replay, CSRF recovery and privacy headers. Captured delivered action URLs are also checked for path placement. The app acceptance runner verifies installation from each frozen lockfile, generated types, build and the complete configured suites. Exact executed counts and doctor outcomes are recorded in the pull request.
 
 ## Availability and evidence
 
