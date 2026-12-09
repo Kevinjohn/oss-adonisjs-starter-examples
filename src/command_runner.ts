@@ -1,12 +1,20 @@
-import { spawn } from 'node:child_process'
+import { type ChildProcess, spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SandboxError } from './errors.ts'
 
+/** Sets the working directory and environment for a command. */
 export interface CommandOptions {
   cwd: string
   env: NodeJS.ProcessEnv
 }
 
+/** The exit status and standard output of a finished command. */
+export interface CommandOutput {
+  status: number | null
+  stdout: string
+}
+
+/** Exposes the exit result and stop operation for a background command. */
 export interface BackgroundProcess {
   /** Resolves with the startup failure or the reason the command exited. */
   exited: Promise<Error>
@@ -19,8 +27,12 @@ export interface BackgroundProcess {
 export interface CommandRunner {
   /** Runs to completion; rejects with the command and its full output when it fails. */
   run(command: string, args: string[], options: CommandOptions): Promise<void>
+  /** Runs to completion and returns its exit status and standard output, whatever the status. */
+  read(command: string, args: string[], options: CommandOptions): Promise<CommandOutput>
   /** Starts a long-running command, such as Vite, in its own process group. */
   start(command: string, args: string[], options: CommandOptions): BackgroundProcess
+  /** Stops the commands `run` and `read` are still waiting on, for an interrupted caller. */
+  stopRunning(): Promise<void>
 }
 
 /**
@@ -56,16 +68,59 @@ export function createCommandEnvironment(
   return env
 }
 
+/** Resolves when a child exits, even if an inherited output pipe remains open. */
+function waitForChildExit(child: ChildProcess): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve()
+  return new Promise((resolve) => {
+    const finish = () => {
+      child.off('exit', finish)
+      child.off('error', finish)
+      resolve()
+    }
+    child.once('exit', finish)
+    child.once('error', finish)
+  })
+}
+
 /**
  * The real runner. With `stream`, output goes to this process's output as it arrives; otherwise it
  * is collected and shown only when the command fails.
  */
 export function processRunner(options: { stream: boolean }): CommandRunner {
+  const running = new Set<ChildProcess>()
+  const track = <Child extends ChildProcess>(child: Child) => {
+    running.add(child)
+    child.once('close', () => running.delete(child))
+    child.once('error', () => running.delete(child))
+    return child
+  }
   return {
+    async stopRunning() {
+      await Promise.all(
+        [...running].map(async (child) => {
+          const exited = waitForChildExit(child)
+          if (child.exitCode === null && child.signalCode === null) {
+            // Keep direct-child signaling so streamed commands retain their existing TTY behavior.
+            child.kill('SIGTERM')
+            if (
+              !(await Promise.race([exited.then(() => true), delay(5000, false, { ref: false })]))
+            ) {
+              child.kill('SIGKILL')
+              await Promise.race([exited, delay(1000, undefined, { ref: false })])
+            }
+          }
+          // A descendant can inherit the pipes and keep `close` pending after the direct child exits.
+          child.stdout?.destroy()
+          child.stderr?.destroy()
+        })
+      )
+    },
     run(command, args, { cwd, env }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { cwd, env, stdio: options.stream ? 'inherit' : 'pipe' })
+        const child = track(
+          spawn(command, args, { cwd, env, stdio: options.stream ? 'inherit' : 'pipe' })
+        )
         const output: Buffer[] = []
         child.stdout?.on('data', (chunk: Buffer) => output.push(chunk))
         child.stderr?.on('data', (chunk: Buffer) => output.push(chunk))
@@ -78,6 +133,20 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
             )
           )
         })
+      })
+    },
+    read(command, args, { cwd, env }) {
+      return new Promise((resolve, reject) => {
+        const child = track(spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }))
+        const stdout: Buffer[] = []
+        child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
+        child.stderr.on('data', (chunk: Buffer) => {
+          if (options.stream) process.stderr.write(chunk)
+        })
+        child.on('error', reject)
+        child.on('close', (status) =>
+          resolve({ status, stdout: Buffer.concat(stdout).toString('utf8') })
+        )
       })
     },
     start(command, args, { cwd, env }) {
@@ -122,7 +191,8 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
         try {
           process.kill(-child.pid, signal)
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+          // An exited process group needs no signal. Other system errors must reach the caller.
+          if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
         }
       }
       return {

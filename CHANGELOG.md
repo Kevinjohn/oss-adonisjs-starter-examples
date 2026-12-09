@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Add `starters/inertia-react`, a template for
+  `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<tag>`.
+  It keeps the Inertia React account stack (Account Kit, Access Control, Masquerade, Confirm Action
+  with Password, Lucid Soft Delete and Origin Guard) without the example notes, reading list and
+  secure note, the demo seeder, the operator email default or the notification test hooks. Its
+  config files import no application code: `config/masquerade.ts` imports the shared user provider
+  from `#config/auth`.
+- Add `pnpm test:starter` and the `starter` workflow. They create an app from the starter with
+  `create-adonisjs`, then run its migrations, `account-kit:doctor`, `access-control:doctor`,
+  `masquerade:routes --verify`, a guided-setup inspection, type check, lint, build and tests.
+- Add the [adoption guide](docs/cookbook/adopt-in-existing-app.md) for adding the account packages
+  to an existing app.
+
 ## v0.23.2
 
 - Adopt Account Kit 0.17.3, Access Control 0.10.3 and Masquerade 0.13.3 in all four apps, Account

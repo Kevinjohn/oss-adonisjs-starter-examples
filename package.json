@@ -9,6 +9,7 @@
   },
   "scripts": {
     "test:app": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_app.ts",
+    "test:starter": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_starter.ts",
     "test": "node --import=@poppinss/ts-exec --enable-source-maps bin/test.ts",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
@@ -25,6 +26,7 @@
     "@japa/runner": "^5.3.0",
     "@poppinss/ts-exec": "^1.5.2",
     "@types/node": "^24.0.0",
+    "create-adonisjs": "^3.4.1",
     "eslint": "^10.16.0",
     "prettier": "^3.8.1",
     "typescript": "^5.9.3"

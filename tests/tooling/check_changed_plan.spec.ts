@@ -19,6 +19,7 @@ test.group('check:changed plan', () => {
     for (const kit of ['api', 'hypermedia', 'inertia-react', 'inertia-vue'])
       assert.deepEqual(steps[`app-${kit}`], appCommand(kit))
     assert.isFalse('assemble-check' in steps)
+    assert.deepEqual(steps.starter, ['pnpm', 'test:starter'])
   })
 
   test('an app change runs that app only', ({ assert }) => {
@@ -26,6 +27,17 @@ test.group('check:changed plan', () => {
     assert.deepEqual(steps['app-api'], appCommand('api'))
     for (const kit of ['hypermedia', 'inertia-react', 'inertia-vue'])
       assert.isFalse(`app-${kit}` in steps)
+  })
+
+  test('a starter change runs the starter smoke test and no app', ({ assert }) => {
+    const steps = summary(planChecks(changed('starters/inertia-react/config/auth.ts')))
+    assert.deepEqual(steps.starter, ['pnpm', 'test:starter'])
+    assert.isFalse('app-inertia-react' in steps)
+    assert.isFalse('starter' in summary(planChecks(changed('apps/api/start/routes.ts'))))
+    assert.equal(
+      summary(planChecks(changed('starters/inertia-react/package.json'), { static: true })).starter,
+      'skip: --static leaves it out'
+    )
   })
 
   test('a changed spec runs on its own without an app job', ({ assert }) => {

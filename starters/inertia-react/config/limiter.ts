@@ -1,0 +1,22 @@
+import env from '#start/env'
+import { defineConfig, stores } from '@adonisjs/limiter'
+
+const limiterConfig = defineConfig({
+  default: env.get('LIMITER_STORE'),
+  stores: {
+    /** Stores rate limits in the configured database, including SQLite. */
+    database: stores.database({
+      tableName: 'rate_limits',
+    }),
+
+    /** Keeps rate limits in the current process. */
+    memory: stores.memory({}),
+  },
+})
+
+/** Configures the rate limiter storage used by the app. */
+export default limiterConfig
+
+declare module '@adonisjs/limiter/types' {
+  export interface LimitersList extends InferLimiters<typeof limiterConfig> {}
+}

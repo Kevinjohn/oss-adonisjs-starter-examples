@@ -44,8 +44,10 @@ export function sourceProblems(markdown: string, readSource: (path: string) => s
 const readFromRoot = (path: string) => {
   try {
     return readFileSync(join(root, path), 'utf8')
-  } catch {
-    return null
+  } catch (error) {
+    // Missing files produce a source-marker finding. Other read errors should describe the failure.
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
+    throw error
   }
 }
 
@@ -75,4 +77,17 @@ test.group('sourced documentation snippets', () => {
       'line 1: no code fence after the source marker',
     ])
   })
+})
+
+test('the adoption guide installs the package releases the starter pins', ({ assert }) => {
+  // The committed manifest declares the dependency URL strings being compared.
+  const manifest = JSON.parse(readFromRoot('starters/inertia-react/package.json')!) as {
+    dependencies: Record<string, string>
+  }
+  const pinned = Object.entries(manifest.dependencies)
+    .filter(([name]) => name.startsWith('@kevinjohn/'))
+    .map(([, url]) => url)
+  const guide = readFromRoot('docs/cookbook/adopt-in-existing-app.md')!
+  const installed = guide.match(/https:\/\/github\.com\/\S+\/releases\/download\/\S+\.tgz/g) ?? []
+  assert.sameMembers(installed, pinned)
 })
