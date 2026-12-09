@@ -44,29 +44,33 @@ as the user provider Masquerade shares. Its preview reports the guard and user m
 | Session store                    | Server-side store Account Kit can revoke (`database`) | Only for the secondary `web` guard                        |
 | Proof response headers           | Registered first in `server.use`                      | Registered first in `server.use`                          |
 
-The browser guard shares one user provider with Masquerade. Declare it once in `config/auth.ts`:
+The browser guard shares one user provider with Masquerade. Declare it once in `config/auth.ts`,
+beside the lazy user model loader the other config files reuse:
 
 <!-- prettier-ignore-start -->
 
 <!-- source: starters/inertia-react/config/auth.ts -->
 ```ts
-export const userProvider = sessionUserProvider({
-  model: () => import('#models/user'),
-})
+export const userModel = () => import('#models/user')
+```
+
+<!-- source: starters/inertia-react/config/auth.ts -->
+```ts
+export const userProvider = sessionUserProvider({ model: userModel })
 
 const webGuard = accountKitSessionGuard({ provider: userProvider })
 ```
 
 <!-- prettier-ignore-end -->
 
-and import that same instance in `config/masquerade.ts`, so neither config file imports
+and import that same instance in `config/masquerade.ts`, so no other config file imports
 application code:
 
 <!-- prettier-ignore-start -->
 
 <!-- source: starters/inertia-react/config/masquerade.ts -->
 ```ts
-import { userProvider } from './auth.js'
+import { userModel, userProvider } from './auth.js'
 ```
 
 <!-- prettier-ignore-end -->
