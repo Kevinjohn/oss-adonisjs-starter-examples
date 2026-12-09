@@ -3,7 +3,7 @@ import app from '@adonisjs/core/services/app'
 import emitter from '@adonisjs/core/services/emitter'
 import { SessionCollection } from '@adonisjs/session'
 import database from '@adonisjs/lucid/services/db'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
 
@@ -29,7 +29,7 @@ test.group('browser session', (group) => {
     db,
   }) => {
     const password = 'BrowserPass123!'
-    const user = await User.create({ email: 'reader@example.test', password })
+    const user = await UserFactory.merge({ email: 'reader@example.test', password }).create()
     const browser = new InertiaSession()
     await browser.login(user.email, password)
     const { response: dashboard, sessionId: staleId } = await requestWithSession(() =>

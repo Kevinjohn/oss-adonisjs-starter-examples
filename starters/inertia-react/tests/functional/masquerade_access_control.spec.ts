@@ -3,8 +3,10 @@ import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
+import { TeamFactory } from '#database/factories/team_factory'
+import { UserFactory } from '#database/factories/user_factory'
 import Team from '#models/team'
-import User from '#models/user'
+import type User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
@@ -18,12 +20,12 @@ test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
   async function createTeam() {
     masqueradeOperatorEmails.add('operator@example.test')
-    const operator = await User.create({ email: 'operator@example.test', password })
-    const owner = await User.create({ email: 'owner@example.test', password })
-    const viewer = await User.create({ email: 'viewer@example.test', password })
-    const editor = await User.create({ email: 'editor@example.test', password })
+    const operator = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const owner = await UserFactory.merge({ email: 'owner@example.test', password }).create()
+    const viewer = await UserFactory.merge({ email: 'viewer@example.test', password }).create()
+    const editor = await UserFactory.merge({ email: 'editor@example.test', password }).create()
     const team = await new TransactionManager(db).run(async (trx) => {
-      const created = await Team.create({ name: 'Rockets' }, { client: trx })
+      const created = await TeamFactory.client(trx).merge({ name: 'Rockets' }).create()
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
         userId: owner.id,

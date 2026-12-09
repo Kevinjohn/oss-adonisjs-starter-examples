@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
+import { UserFactory } from '#database/factories/user_factory'
 import Team from '#models/team'
 import User from '#models/user'
 import { clearMailbox, linkSentTo, messagesTo } from '#tests/helpers/mailbox'
@@ -15,8 +16,8 @@ type AccountsProps = { mode: { contextToken: string } }
 test.group('Masquerade blocks actor-owned Inertia routes', (group) => {
   async function createActingSession(access: 'view' | 'edit') {
     masqueradeOperatorEmails.add('operator@example.test')
-    const actor = await User.create({ email: 'operator@example.test', password })
-    const target = await User.create({ email: 'target@example.test', password })
+    const actor = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     const session = new InertiaSession()
     await session.login(actor.email, password)
     await startMasquerade(session, target, access)
@@ -103,8 +104,8 @@ test.group('Masquerade blocks actor-owned Inertia routes', (group) => {
 
   test('blocks invitation inspection in view mode', async () => {
     masqueradeOperatorEmails.add('operator@example.test')
-    const actor = await User.create({ email: 'operator@example.test', password })
-    const target = await User.create({ email: 'target@example.test', password })
+    const actor = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     const session = new InertiaSession()
     await session.login(actor.email, password)
     const { path } = await createInvitation(session)
@@ -117,8 +118,8 @@ test.group('Masquerade blocks actor-owned Inertia routes', (group) => {
 
   test('blocks invitation acceptance in view mode', async () => {
     masqueradeOperatorEmails.add('operator@example.test')
-    const actor = await User.create({ email: 'operator@example.test', password })
-    const target = await User.create({ email: 'target@example.test', password })
+    const actor = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     const session = new InertiaSession()
     await session.login(actor.email, password)
     const { path } = await createInvitation(session)
@@ -132,8 +133,8 @@ test.group('Masquerade blocks actor-owned Inertia routes', (group) => {
 
   test('blocks team invitation in edit mode', async () => {
     masqueradeOperatorEmails.add('operator@example.test')
-    const actor = await User.create({ email: 'operator@example.test', password })
-    const target = await User.create({ email: 'target@example.test', password })
+    const actor = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     const session = new InertiaSession()
     await session.login(actor.email, password)
     await session.props('/teams')

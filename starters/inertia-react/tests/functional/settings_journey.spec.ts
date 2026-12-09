@@ -105,18 +105,18 @@ test.group('profile and email settings HTTP journey', (group) => {
   })
 
   test('settings bind reads and profile writes to the signed-in owner', async ({ assert }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 1001,
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
-    const other = await User.create({
+    }).create()
+    const other = await UserFactory.merge({
       id: 1002,
       fullName: 'Other',
       email: 'other@example.test',
       password: currentPassword,
-    })
+    }).create()
     const ownerBrowser = new BrowserSession()
     const otherBrowser = new BrowserSession()
     const ownerLogin = await ownerBrowser.login(owner)
@@ -165,18 +165,18 @@ test.group('profile and email settings HTTP journey', (group) => {
   test('email request stays pending, confirmation consumes once, and old sessions end', async ({
     assert,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 2001,
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
-    const other = await User.create({
+    }).create()
+    const other = await UserFactory.merge({
       id: 2002,
       fullName: 'Other',
       email: 'other@example.test',
       password: currentPassword,
-    })
+    }).create()
     const first = new BrowserSession()
     const second = new BrowserSession()
     const unrelated = new BrowserSession()
@@ -233,18 +233,18 @@ test.group('profile and email settings HTTP journey', (group) => {
   })
 
   test('duplicate target is refused with generic copy', async ({ assert }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 3001,
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
-    await User.create({
+    }).create()
+    await UserFactory.merge({
       id: 3002,
       fullName: 'Other',
       email: 'other@example.test',
       password: currentPassword,
-    })
+    }).create()
     const browser = new BrowserSession()
     await browser.login(owner)
     const duplicate = await browser.request('/settings/email', {
@@ -263,13 +263,13 @@ test.group('profile and email settings HTTP journey', (group) => {
     assert,
     db,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 3501,
       fullName: 'Owner',
       email: 'owner@example.test',
       unverifiedEmail: 'owner@example.test',
       password: currentPassword,
-    })
+    }).create()
     const browser = new BrowserSession()
     await browser.login(owner)
     const page = await browser.props('/settings/email')
@@ -288,12 +288,12 @@ test.group('profile and email settings HTTP journey', (group) => {
   test('owner can cancel pending address with fresh proof and invalidate its link', async ({
     assert,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 4001,
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
+    }).create()
     const browser = new BrowserSession()
     await browser.login(owner)
     const withoutProof = await browser.request('/settings/email', { email: 'new@example.test' })
@@ -328,12 +328,12 @@ test.group('profile and email settings HTTP journey', (group) => {
   test('requesting the confirmed address does not silently cancel a pending change', async ({
     assert,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       id: 4501,
       fullName: 'Owner',
       email: 'owner@example.test',
       password: currentPassword,
-    })
+    }).create()
     const browser = new BrowserSession()
     await browser.login(owner)
     await browser.request('/settings/email', { email: 'new@example.test', currentPassword })

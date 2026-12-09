@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import limiter from '@adonisjs/limiter/services/main'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
@@ -24,14 +25,17 @@ test.group('masquerade', (group) => {
     masqueradeOperatorEmails.add('operator@example.test')
     masqueradeOperatorEmails.add('second-operator@example.test')
     return {
-      operator: await User.create({ email: 'operator@example.test', password }),
+      operator: await UserFactory.merge({ email: 'operator@example.test', password }).create(),
       // A changed password gives the customer a credential revision the operator's session lacks.
-      customer: await User.create({
+      customer: await UserFactory.merge({
         email: 'customer@example.test',
         password,
         credentialsChangedAt: DateTime.now().minus({ days: 1 }),
-      }),
-      secondOperator: await User.create({ email: 'second-operator@example.test', password }),
+      }).create(),
+      secondOperator: await UserFactory.merge({
+        email: 'second-operator@example.test',
+        password,
+      }).create(),
     }
   }
 

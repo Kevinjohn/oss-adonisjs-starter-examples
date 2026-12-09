@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import accessControl from '#config/access_control'
+import { UserFactory } from '#database/factories/user_factory'
 import Team from '#models/team'
 import User from '#models/user'
 import { clearMailbox, linkSentTo, messagesTo } from '#tests/helpers/mailbox'
@@ -48,7 +49,7 @@ test.group('teams', (group) => {
   })
 
   test('a viewer reads the team but cannot rename it; an editor can', async ({ assert }) => {
-    await User.create({ email: 'owner@example.test', password })
+    await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const owner = new InertiaSession()
     await owner.login('owner@example.test', password)
     const teamId = await createTeam(owner, 'Rockets')
@@ -82,8 +83,8 @@ test.group('teams', (group) => {
   })
 
   test('an account outside the team is refused', async ({ assert }) => {
-    await User.create({ email: 'owner@example.test', password })
-    await User.create({ email: 'outsider@example.test', password })
+    await UserFactory.merge({ email: 'owner@example.test', password }).create()
+    await UserFactory.merge({ email: 'outsider@example.test', password }).create()
     const owner = new InertiaSession()
     await owner.login('owner@example.test', password)
     const teamId = await createTeam(owner, 'Rockets')
@@ -97,11 +98,11 @@ test.group('teams', (group) => {
   })
 
   test('an account with an unconfirmed address cannot create a team', async ({ assert }) => {
-    await User.create({
+    await UserFactory.merge({
       email: 'pending@example.test',
       password,
       unverifiedEmail: 'pending@example.test',
-    })
+    }).create()
     const pending = new InertiaSession()
     await pending.login('pending@example.test', password)
     await pending.props('/dashboard')
@@ -111,7 +112,7 @@ test.group('teams', (group) => {
   })
 
   test('an editor cannot invite', async ({ assert }) => {
-    await User.create({ email: 'owner@example.test', password })
+    await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const owner = new InertiaSession()
     await owner.login('owner@example.test', password)
     const teamId = await createTeam(owner, 'Rockets')

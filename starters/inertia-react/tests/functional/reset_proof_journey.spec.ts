@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
 import { errors as authErrors } from '@adonisjs/auth'
 import database from '@adonisjs/lucid/services/db'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 
@@ -75,11 +76,11 @@ test.group('reset proof HTTP journey', (group) => {
     assert,
     db,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       fullName: 'Proof Owner',
       email: 'owner@example.test',
       password: 'OldPass123!',
-    })
+    }).create()
     const proof = await proofFor(owner)
     const session = new HttpSession()
     const firstInspection = await page(session, proof.path)
@@ -101,16 +102,16 @@ test.group('reset proof HTTP journey', (group) => {
       assert,
       db,
     }) => {
-      const owner = await User.create({
+      const owner = await UserFactory.merge({
         fullName: 'Proof Owner',
         email: `owner-${sameAccount}@example.test`,
         password: 'OldPass123!',
-      })
-      const other = await User.create({
+      }).create()
+      const other = await UserFactory.merge({
         fullName: 'Other User',
         email: `other-${sameAccount}@example.test`,
         password: 'OldPass123!',
-      })
+      }).create()
       const signedIn = sameAccount ? owner : other
       const proof = await proofFor(owner)
       const session = new HttpSession()
@@ -173,11 +174,11 @@ test.group('reset proof HTTP journey', (group) => {
     assert,
     db,
   }) => {
-    const owner = await User.create({
+    const owner = await UserFactory.merge({
       fullName: 'Proof Owner',
       email: 'expired@example.test',
       password: 'OldPass123!',
-    })
+    }).create()
     const expired = await proofFor(owner, true)
     const session = new HttpSession()
     const malformed = await page(session, '/reset-password/not-a-proof')
@@ -188,11 +189,11 @@ test.group('reset proof HTTP journey', (group) => {
   })
 
   test('signup and login remain guest-only for an authenticated browser', async ({ assert }) => {
-    const user = await User.create({
+    const user = await UserFactory.merge({
       fullName: 'Signed In',
       email: 'signed-in@example.test',
       password: 'OldPass123!',
-    })
+    }).create()
     const session = new HttpSession()
     const signInResponse = await session.login(user)
     assert.equal(signInResponse.status, 302)
