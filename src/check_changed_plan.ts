@@ -14,6 +14,7 @@ const suiteInput =
   /^(?:src\/.+|bin\/.+|tests\/helpers\/.+|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/
 const appRunner = /^(?:bin\/.+|src\/.+)$/
 const appFile = /^apps\/([^/]+)\//
+const starterFile = /^starters\//
 const allKits = ['api', 'hypermedia', 'inertia-react', 'inertia-vue']
 
 const minute = 60_000
@@ -130,6 +131,15 @@ export function planChecks(
         timeoutMs: 30 * minute,
       })
     }
+  }
+  const starter =
+    hasChangedPathMatching(starterFile) ||
+    hasChangedPathMatching(appRunner) ||
+    hasChangedPathMatching(dependencies)
+  if (starter && options.static) {
+    steps.push({ id: 'starter', skip: '--static leaves it out' })
+  } else if (starter) {
+    steps.push({ id: 'starter', command: ['pnpm', 'test:starter'], timeoutMs: 30 * minute })
   }
   return steps
 }

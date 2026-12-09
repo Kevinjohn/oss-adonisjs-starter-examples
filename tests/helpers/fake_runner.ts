@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { CommandRunner } from '../../src/command_runner.ts'
+import type { CommandOutput, CommandRunner } from '../../src/command_runner.ts'
 
 export interface FakeCall {
   command: string
@@ -17,7 +17,7 @@ function write(path: string, content: string): void {
 /**
  * A command runner that records calls and imitates the files app setup commands write.
  */
-export function fakeRunner() {
+export function fakeRunner(outputs: Record<string, CommandOutput> = {}) {
   const calls: FakeCall[] = []
   const started: string[] = []
   const stopped: string[] = []
@@ -36,6 +36,10 @@ export function fakeRunner() {
         write(join(cwd, 'tmp/db.sqlite3'), 'sqlite')
         write(join(cwd, 'database/schema.ts'), 'export class RegeneratedSchema {}\n')
       }
+    },
+    async read(command, args, options) {
+      calls.push({ command, args, cwd: options.cwd, env: options.env })
+      return outputs[[command, ...args].join(' ')] ?? { status: 0, stdout: '' }
     },
     start(command, args) {
       started.push([command, ...args].join(' '))

@@ -1,0 +1,133 @@
+import { once } from 'node:events'
+import { createReadStream, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { createRequire } from 'node:module'
+import type { AddressInfo } from 'node:net'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { type CommandRunner, createCommandEnvironment } from './command_runner.ts'
+import { SandboxError } from './errors.ts'
+
+/** The one maintained starter template, relative to the repository root. */
+export const STARTER = 'starters/inertia-react'
+
+const SETUP_CHOICES = new URL('./starter_setup_choices.json', import.meta.url)
+
+export interface StarterTestOptions {
+  root: string
+  /**
+   * The `create-adonisjs --kit` source, such as
+   * `github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<ref>`. When omitted,
+   * the committed starter in `root` is served to `create-adonisjs` over local HTTP.
+   */
+  source?: string
+  runner: CommandRunner
+  /** Path of the `create-adonisjs` command-line script. */
+  createAdonisjs?: string
+  log: (line: string) => void
+}
+
+function resolveCreateAdonisjs(root: string): string {
+  const main = createRequire(join(root, 'package.json')).resolve('create-adonisjs')
+  return join(dirname(main), 'bin', 'run.js')
+}
+
+/** Serve one file at a fixed path on a loopback port until `close` is called. */
+async function serveFile(path: string, name: string) {
+  const server = createServer((request, response) => {
+    if (request.url !== `/${name}`) {
+      response.writeHead(404).end()
+      return
+    }
+    response.writeHead(200, { 'content-type': 'application/gzip' })
+    if (request.method === 'HEAD') response.end()
+    else createReadStream(path).pipe(response)
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/${name}`,
+    close() {
+      server.close()
+      server.closeAllConnections()
+    },
+  }
+}
+
+/**
+ * Scaffolds the starter with `create-adonisjs` into a temporary folder, as a user would, then
+ * runs its migrations, package checks, type check, lint, build and tests there.
+ */
+export async function testStarter(options: StarterTestOptions): Promise<void> {
+  const work = mkdtempSync(join(tmpdir(), 'starter-test-'))
+  const app = join(work, 'my-app')
+  // GIGET_AUTH lets create-adonisjs download from GitHub with a token, as CI does.
+  const env = createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH })
+  const run = (command: string, args: string[], cwd = app) => {
+    options.log(`$ ${[command, ...args].join(' ')}`)
+    return options.runner.run(command, args, { cwd, env })
+  }
+  let server: { url: string; close(): void } | undefined
+  try {
+    let source = options.source
+    if (!source) {
+      const status = await options.runner.read(
+        'git',
+        ['status', '--porcelain', '--untracked-files=all', '--', STARTER],
+        { cwd: options.root, env }
+      )
+      if (status.status !== 0) throw new SandboxError(`git status failed in ${options.root}`)
+      if (status.stdout.trim()) {
+        throw new SandboxError(
+          `${STARTER} has uncommitted changes. The smoke test scaffolds the committed starter, so commit them first.`
+        )
+      }
+      const archive = join(work, 'inertia-react.tar.gz')
+      await run(
+        'git',
+        ['archive', '--format=tar.gz', '--prefix=inertia-react/', '-o', archive, `HEAD:${STARTER}`],
+        options.root
+      )
+      server = await serveFile(archive, 'inertia-react.tar.gz')
+      source = server.url
+    }
+
+    const createAdonisjs = options.createAdonisjs ?? resolveCreateAdonisjs(options.root)
+    await run(
+      process.execPath,
+      [createAdonisjs, app, `--kit=${source}`, '--pkg=pnpm', '--verbose'],
+      work
+    )
+
+    await run('node', ['ace', 'migration:run'])
+    await run('node', ['ace', 'account-kit:doctor'])
+    await run('node', ['ace', 'access-control:doctor'])
+    await run('pnpm', ['verify:routes'])
+
+    // The starter owns its Account Kit integration, so guided setup would report its config and
+    // migrations as conflicts. Its preview must still read the starter's guard and user model.
+    const choices = join(work, 'account_kit_setup_choices.json')
+    writeFileSync(choices, readFileSync(SETUP_CHOICES))
+    const setupArgs = ['ace', 'account-kit:setup', `--input=${choices}`]
+    options.log(`$ node ${setupArgs.join(' ')}`)
+    const preview = await options.runner.read('node', setupArgs, { cwd: app, env })
+    let pillars: Record<string, string> | undefined
+    try {
+      pillars = JSON.parse(preview.stdout).pillars
+    } catch {}
+    if (
+      pillars?.authentication !== 'session guard web' ||
+      pillars?.user !== '#models/user / users / integer'
+    ) {
+      throw new SandboxError(
+        `account-kit:setup did not read the starter's session guard and user model:\n${preview.stdout}`
+      )
+    }
+    options.log(`account-kit:setup reads ${pillars.authentication} and ${pillars.user}`)
+
+    for (const script of ['typecheck', 'lint', 'build', 'test']) await run('pnpm', [script])
+  } finally {
+    server?.close()
+    rmSync(work, { recursive: true, force: true })
+  }
+}

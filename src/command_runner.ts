@@ -7,6 +7,11 @@ export interface CommandOptions {
   env: NodeJS.ProcessEnv
 }
 
+export interface CommandOutput {
+  status: number | null
+  stdout: string
+}
+
 export interface BackgroundProcess {
   /** Resolves with the startup failure or the reason the command exited. */
   exited: Promise<Error>
@@ -19,6 +24,8 @@ export interface BackgroundProcess {
 export interface CommandRunner {
   /** Runs to completion; rejects with the command and its full output when it fails. */
   run(command: string, args: string[], options: CommandOptions): Promise<void>
+  /** Runs to completion and returns its exit status and standard output, whatever the status. */
+  read(command: string, args: string[], options: CommandOptions): Promise<CommandOutput>
   /** Starts a long-running command, such as Vite, in its own process group. */
   start(command: string, args: string[], options: CommandOptions): BackgroundProcess
 }
@@ -78,6 +85,20 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
             )
           )
         })
+      })
+    },
+    read(command, args, { cwd, env }) {
+      return new Promise((resolve, reject) => {
+        const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
+        const stdout: Buffer[] = []
+        child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
+        child.stderr.on('data', (chunk: Buffer) => {
+          if (options.stream) process.stderr.write(chunk)
+        })
+        child.on('error', reject)
+        child.on('close', (status) =>
+          resolve({ status, stdout: Buffer.concat(stdout).toString('utf8') })
+        )
       })
     },
     start(command, args, { cwd, env }) {
