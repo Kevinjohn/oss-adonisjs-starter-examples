@@ -10,7 +10,7 @@ export async function clearMailbox() {
   await rm(mailbox(), { recursive: true, force: true })
 }
 
-/** The messages the development mailbox holds for `email`, newest first. */
+/** Lists the messages the test mailbox holds for `email`, newest first. */
 export async function listMessagesTo(email: string) {
   const names = await readdir(mailbox()).catch((error: NodeJS.ErrnoException) => {
     // A mailbox never written to holds no messages; any other failure is a broken setup.
@@ -30,7 +30,7 @@ export async function listMessagesTo(email: string) {
     .map(({ text }) => text)
 }
 
-/** The link in the newest message the development mailbox holds for `email`. */
+/** Returns the link in the newest message the test mailbox holds for `email`. */
 export async function requireLinkSentTo(email: string) {
   const [newest] = await listMessagesTo(email)
   const link = newest?.match(/https?:\/\/\S+/)?.[0]
