@@ -4,7 +4,7 @@ import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/h
 import { errors as shieldErrors } from '@adonisjs/shield'
 import { parseProofRequest } from '#services/token_page_headers'
 import { ProofRecoveryService } from '#services/proof_recovery_service'
-import { errors } from '@kevinjohn/adonisjs-account-kit'
+import { errors, isCommittedFailure } from '@kevinjohn/adonisjs-account-kit'
 
 /** Maps Account Kit errors to safe flash messages without exposing private causes. */
 function formatAccountErrorMessage(error: InstanceType<typeof errors.E_ACCOUNT_KIT>) {
@@ -106,6 +106,18 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * @note You should not attempt to send a response from this method.
    */
   async report(error: unknown, ctx: HttpContext) {
+    // Log the event, not the error: a delivery cause can carry the transport's message and proof
+    // URL, and the outcome can carry private account data.
+    if (isCommittedFailure(error)) {
+      ctx.logger.error(
+        {
+          event: 'account_follow_up_failed',
+          failure: error instanceof errors.E_ACCOUNT_KIT_DELIVERY ? 'delivery' : 'post_commit',
+        },
+        'An account change was saved but a follow-up failed'
+      )
+      return
+    }
     return super.report(error, ctx)
   }
 }
