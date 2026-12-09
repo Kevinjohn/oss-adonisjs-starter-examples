@@ -161,13 +161,17 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     const setupArgs = ['ace', 'account-kit:setup', `--input=${choices}`]
     options.log(`$ node ${setupArgs.join(' ')}`)
     const preview = await options.runner.read('node', setupArgs, { cwd: app, env })
+    // The pillars echo the choices file; only the diagnostics show what setup read from config.
     let pillars: Record<string, string> | undefined
+    let diagnostics: unknown
     try {
-      pillars = JSON.parse(preview.stdout).pillars
+      ;({ pillars, diagnostics } = JSON.parse(preview.stdout))
     } catch {}
     if (
       pillars?.authentication !== 'session guard web' ||
-      pillars?.user !== '#models/user / users / integer'
+      pillars?.user !== '#models/user / users / integer' ||
+      !Array.isArray(diagnostics) ||
+      diagnostics.some((entry) => entry?.field === 'authentication.guard')
     ) {
       throw new SandboxError(
         `account-kit:setup did not read the starter's session guard and user model:\n${preview.stdout}`

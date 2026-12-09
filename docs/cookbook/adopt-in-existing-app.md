@@ -56,7 +56,7 @@ export const userModel = () => import('#models/user')
 
 <!-- source: starters/inertia-react/config/auth.ts -->
 ```ts
-export const userProvider = sessionUserProvider({ model: userModel })
+export const userProvider = sessionUserProvider({ model: () => import('#models/user') })
 
 const webGuard = accountKitSessionGuard({ provider: userProvider })
 ```

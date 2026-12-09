@@ -12,9 +12,10 @@ export const userModel = () => import('#models/user')
 
 /**
  * The one user provider instance shared by the raw `web` guard and Masquerade's Account Kit
- * authority in `config/masquerade.ts`. Masquerade requires the same object in both places.
+ * authority in `config/masquerade.ts`. Masquerade requires the same object in both places. The
+ * model stays an inline import so `account-kit:setup` can read it from this file.
  */
-export const userProvider = sessionUserProvider({ model: userModel })
+export const userProvider = sessionUserProvider({ model: () => import('#models/user') })
 
 const webGuard = accountKitSessionGuard({ provider: userProvider })
 const authConfig = defineConfig({

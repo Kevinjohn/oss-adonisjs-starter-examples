@@ -31,7 +31,7 @@ const lines = (calls: { command: string; args: string[] }[]) =>
 
 test.group('starter smoke test', () => {
   test('scaffolds with create-adonisjs, then checks and tests the new app', async ({ assert }) => {
-    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars }))
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     const log: string[] = []
     await testStarter({
       root: '/repo',
@@ -64,8 +64,23 @@ test.group('starter smoke test', () => {
 
   test('fails when guided setup cannot read the guard or the user model', async ({ assert }) => {
     for (const stdout of [
-      JSON.stringify({ pillars: { ...pillars, authentication: 'no session guard' } }),
-      JSON.stringify({ pillars: { ...pillars, user: 'unknown' } }),
+      JSON.stringify({
+        pillars: { ...pillars, authentication: 'no session guard' },
+        diagnostics: [],
+      }),
+      JSON.stringify({ pillars: { ...pillars, user: 'unknown' }, diagnostics: [] }),
+      JSON.stringify({ pillars }),
+      JSON.stringify({
+        pillars,
+        diagnostics: [
+          {
+            field: 'authentication.guard',
+            message:
+              'Selected guard must load the selected user model through its conventional user provider',
+            severity: 'error',
+          },
+        ],
+      }),
       'not json',
     ]) {
       const { runner, calls } = runnerWithPreview(stdout)
@@ -80,7 +95,7 @@ test.group('starter smoke test', () => {
   })
 
   test('fails when the committed generated files are out of date', async ({ assert }) => {
-    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars }))
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     const run = runner.run
     runner.run = async (command, args, options) => {
       await run(command, args, options)
@@ -121,7 +136,7 @@ test.group('starter smoke test', () => {
       if (previous === undefined) delete process.env.GIGET_AUTH
       else process.env.GIGET_AUTH = previous
     })
-    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars }))
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     await testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} })
     assert.equal(calls[0].env.GIGET_AUTH, 'download-token')
     assert.isTrue(calls.slice(1).every((call) => call.env.GIGET_AUTH === undefined))
@@ -133,7 +148,7 @@ test.group('starter smoke test', () => {
       process.exit = exit
     })
     const before = new Set(process.listeners('SIGTERM'))
-    const { runner } = runnerWithPreview(JSON.stringify({ pillars }))
+    const { runner } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     const run = runner.run
     let app = ''
     let exitCode: number | undefined
