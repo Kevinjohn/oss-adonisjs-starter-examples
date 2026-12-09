@@ -3,7 +3,7 @@ import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import { UserFactory } from '#database/factories/user_factory'
 import type User from '#models/user'
-import { clearMailbox, linkSentTo, messagesTo } from '#tests/helpers/mailbox'
+import { clearMailbox, requireLinkSentTo, listMessagesTo } from '#tests/helpers/mailbox'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
@@ -24,7 +24,7 @@ test.group('Masquerade account blocker on actor-owned Inertia routes', (group) =
   }
 
   async function startMasquerade(session: InertiaSession, target: User, access: 'view' | 'edit') {
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     const started = await session.request('/masquerade/start', {
       _masqueradeContext: page.mode.contextToken,
       targetId: String(target.id),
@@ -34,15 +34,15 @@ test.group('Masquerade account blocker on actor-owned Inertia routes', (group) =
   }
 
   async function createInvitation(session: InertiaSession) {
-    await session.props('/teams')
+    await session.readProps('/teams')
     const created = await session.request('/teams', { name: 'Rockets' })
     const teamId = Number(created.headers.get('location')!.split('/').at(-1))
-    await session.props(`/teams/${teamId}`)
+    await session.readProps(`/teams/${teamId}`)
     await session.request(`/teams/${teamId}/invitations`, {
       email: 'new-member@example.test',
       role: 'viewer',
     })
-    return { teamId, path: new URL(await linkSentTo('new-member@example.test')).pathname }
+    return { teamId, path: new URL(await requireLinkSentTo('new-member@example.test')).pathname }
   }
 
   async function assertBlocked(response: Response) {
@@ -135,7 +135,7 @@ test.group('Masquerade account blocker on actor-owned Inertia routes', (group) =
     const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     const session = new InertiaSession()
     await session.login(actor.email, password)
-    await session.props('/teams')
+    await session.readProps('/teams')
     const created = await session.request('/teams', { name: 'Rockets' })
     const teamId = Number(created.headers.get('location')!.split('/').at(-1))
     await startMasquerade(session, target, 'edit')
@@ -146,7 +146,7 @@ test.group('Masquerade account blocker on actor-owned Inertia routes', (group) =
         role: 'viewer',
       })
     )
-    assert.deepEqual(await messagesTo('friend@example.test'), [])
+    assert.deepEqual(await listMessagesTo('friend@example.test'), [])
     await db.assertHas('users', { id: actor.id, deleted_at: null })
     await db.assertHas('users', { id: target.id, deleted_at: null })
   })

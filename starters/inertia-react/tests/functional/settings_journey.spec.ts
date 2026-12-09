@@ -6,7 +6,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
-import { clearMailbox, linkSentTo } from '#tests/helpers/mailbox'
+import { clearMailbox, requireLinkSentTo } from '#tests/helpers/mailbox'
 
 const currentPassword = 'OldPass123!'
 
@@ -72,9 +72,9 @@ test.group('profile and email settings HTTP journey', (group) => {
     assert.equal(ownerLogin.status, 302)
     const otherLogin = await otherBrowser.login(other.email, currentPassword)
     assert.equal(otherLogin.status, 302)
-    const read = await ownerBrowser.props<SettingsProps>('/settings/profile')
+    const read = await ownerBrowser.readProps<SettingsProps>('/settings/profile')
     assert.equal(read.profile?.fullName, 'Owner')
-    const otherRead = await otherBrowser.props<SettingsProps>('/settings/profile')
+    const otherRead = await otherBrowser.readProps<SettingsProps>('/settings/profile')
     assert.equal(otherRead.profile?.fullName, 'Other')
 
     const missingProof = await ownerBrowser.request('/settings/profile', {
@@ -133,7 +133,7 @@ test.group('profile and email settings HTTP journey', (group) => {
       userId: String(other.id),
     })
     assert.equal(requested.status, 302)
-    const confirmationUrl = await linkSentTo('new@example.test')
+    const confirmationUrl = await requireLinkSentTo('new@example.test')
     assert.isTrue(Boolean(confirmationUrl))
     await db.assertHas('users', {
       id: owner.id,
@@ -148,10 +148,10 @@ test.group('profile and email settings HTTP journey', (group) => {
     )
     await db.assertHas('users', { id: other.id, email: 'other@example.test' })
     const path = new URL(confirmationUrl).pathname
-    const inspect = await unrelated.props<SettingsProps>(path)
+    const inspect = await unrelated.readProps<SettingsProps>(path)
     assert.equal(inspect.valid, true)
     assert.equal(inspect.user?.id, other.id)
-    const reinspect = await unrelated.props<SettingsProps>(path)
+    const reinspect = await unrelated.readProps<SettingsProps>(path)
     assert.equal(reinspect.valid, true)
     const completed = await unrelated.request(path, {})
     assert.equal(completed.status, 302)
@@ -163,7 +163,7 @@ test.group('profile and email settings HTTP journey', (group) => {
       () => User.verifyCredentials('owner@example.test', currentPassword),
       authErrors.E_INVALID_CREDENTIALS
     )
-    const consumed = await unrelated.props<SettingsProps>(path)
+    const consumed = await unrelated.readProps<SettingsProps>(path)
     assert.equal(consumed.valid, false)
     const replay = await unrelated.request(path, {})
     assert.equal(replay.status, 302)
@@ -213,7 +213,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     }).create()
     const browser = new InertiaSession()
     await browser.login(owner.email, currentPassword)
-    const page = await browser.props<SettingsProps>('/settings/email')
+    const page = await browser.readProps<SettingsProps>('/settings/email')
     assert.equal(page.canRequestChange, false)
     const response = await browser.request('/settings/email', {
       email: 'new@example.test',
@@ -248,10 +248,10 @@ test.group('profile and email settings HTTP journey', (group) => {
       currentPassword,
     })
     assert.equal(requested.status, 302)
-    const confirmationUrl = await linkSentTo('new@example.test')
+    const confirmationUrl = await requireLinkSentTo('new@example.test')
     await db.assertHas('users', { id: owner.id, unverified_email: 'new@example.test' })
     const proofPath = new URL(confirmationUrl).pathname
-    const pendingProof = await browser.props<SettingsProps>(proofPath)
+    const pendingProof = await browser.readProps<SettingsProps>(proofPath)
     assert.equal(pendingProof.valid, true)
     const noProof = await browser.request('/settings/email/cancel', { cancelCurrentPassword: '' })
     assert.equal(noProof.status, 302)
@@ -261,7 +261,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     })
     assert.equal(canceled.status, 302)
     await db.assertHas('users', { id: owner.id, unverified_email: null })
-    const canceledProof = await browser.props<SettingsProps>(proofPath)
+    const canceledProof = await browser.readProps<SettingsProps>(proofPath)
     assert.equal(canceledProof.valid, false)
   })
 
@@ -278,7 +278,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     const browser = new InertiaSession()
     await browser.login(owner.email, currentPassword)
     await browser.request('/settings/email', { email: 'new@example.test', currentPassword })
-    const confirmationUrl = await linkSentTo('new@example.test')
+    const confirmationUrl = await requireLinkSentTo('new@example.test')
     const unchanged = await browser.request('/settings/email', {
       email: 'owner@example.test',
       currentPassword,
@@ -287,7 +287,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     await db.assertHas('users', { id: owner.id, unverified_email: 'new@example.test' })
     const settings = await browser.readPage('/settings/email')
     assert.include(JSON.stringify(settings), 'Enter a different address.')
-    const pendingProof = await browser.props<SettingsProps>(new URL(confirmationUrl).pathname)
+    const pendingProof = await browser.readProps<SettingsProps>(new URL(confirmationUrl).pathname)
     assert.equal(pendingProof.valid, true)
   })
 })

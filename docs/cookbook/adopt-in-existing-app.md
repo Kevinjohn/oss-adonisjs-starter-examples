@@ -83,7 +83,7 @@ beside the lazy user model loader the other config files reuse:
 
 <!-- source: starters/inertia-react/config/auth.ts -->
 ```ts
-export const userModel = () => import('#models/user')
+export const importUserModel = () => import('#models/user')
 ```
 
 <!-- source: starters/inertia-react/config/auth.ts -->
@@ -102,7 +102,7 @@ application code:
 
 <!-- source: starters/inertia-react/config/masquerade.ts -->
 ```ts
-import { userModel, userProvider } from '#config/auth'
+import { importUserModel, userProvider } from '#config/auth'
 ```
 
 <!-- prettier-ignore-end -->

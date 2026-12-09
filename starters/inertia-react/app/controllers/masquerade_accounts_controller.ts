@@ -44,7 +44,7 @@ export default class MasqueradeAccountsController {
   }
 }
 
-const errorMessages: Record<string, string> = {
+const messagesByCode: Record<string, string> = {
   E_MASQUERADE_NOT_ALLOWED: 'You cannot act as that account.',
   E_MASQUERADE_ALREADY_ACTIVE: 'Stop the current masquerade first.',
   E_MASQUERADE_CONTEXT_CHANGED: 'This page was out of date. Try again.',
@@ -62,6 +62,6 @@ function buildFormOutcome(flash: unknown) {
     }
   return {
     type: 'error' as const,
-    message: errorMessages[message.code] ?? 'Masquerade is not available right now. Try again.',
+    message: messagesByCode[message.code] ?? 'Masquerade is not available right now. Try again.',
   }
 }

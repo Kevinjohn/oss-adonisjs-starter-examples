@@ -30,7 +30,7 @@ test.group('account kit and masquerade with soft delete', (group) => {
 
     const session = new InertiaSession()
     await session.login(operator.email, password)
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     assert.notInclude(
       page.accounts.map((account) => account.email),
       'member@example.test'
@@ -41,7 +41,7 @@ test.group('account kit and masquerade with soft delete', (group) => {
       access: 'view',
     })
     assert.notEqual(started.headers.get('location'), '/dashboard')
-    const dashboard = await session.props<{ user?: { email: string } }>('/dashboard')
+    const dashboard = await session.readProps<{ user?: { email: string } }>('/dashboard')
     assert.equal(dashboard.user?.email, 'operator@example.test')
   })
 })

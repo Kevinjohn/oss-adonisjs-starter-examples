@@ -11,7 +11,7 @@ export async function clearMailbox() {
 }
 
 /** The messages the development mailbox holds for `email`, newest first. */
-export async function messagesTo(email: string) {
+export async function listMessagesTo(email: string) {
   const names = await readdir(mailbox()).catch((error: NodeJS.ErrnoException) => {
     // A mailbox never written to holds no messages; any other failure is a broken setup.
     if (error.code === 'ENOENT') return []
@@ -31,8 +31,8 @@ export async function messagesTo(email: string) {
 }
 
 /** The link in the newest message the development mailbox holds for `email`. */
-export async function linkSentTo(email: string) {
-  const [newest] = await messagesTo(email)
+export async function requireLinkSentTo(email: string) {
+  const [newest] = await listMessagesTo(email)
   const link = newest?.match(/https?:\/\/\S+/)?.[0]
   if (!link) throw new Error(`No link was sent to ${email}`)
   return link

@@ -21,12 +21,14 @@ export default class TeamsController {
       'id',
       memberships.map((membership) => membership.scopeId)
     )
-    const roles = new Map(memberships.map((membership) => [membership.scopeId, membership.role]))
+    const rolesByScopeId = new Map(
+      memberships.map((membership) => [membership.scopeId, membership.role])
+    )
     return inertia.render('teams/index', {
       teams: teams.map((team) => ({
         id: team.id,
         name: team.name,
-        role: roles.get(team.id) ?? '',
+        role: rolesByScopeId.get(team.id) ?? '',
       })),
     })
   }
@@ -63,13 +65,13 @@ export default class TeamsController {
       'id',
       page.items.map((item) => item.userId)
     )
-    const emails = new Map(users.map((member) => [member.id, member.email]))
+    const emailsByUserId = new Map(users.map((member) => [member.id, member.email]))
     const { view: masquerade } = await runtime.admit(ctx)
     return inertia.render('teams/show', {
       team: { id: team.id, name: team.name },
       role: membership?.role ?? '',
       members: page.items.map((item) => ({
-        email: emails.get(Number(item.userId)) ?? '',
+        email: emailsByUserId.get(Number(item.userId)) ?? '',
         role: item.role,
       })),
       // Offer only what this request's masquerade mode lets through: renaming needs edit access,

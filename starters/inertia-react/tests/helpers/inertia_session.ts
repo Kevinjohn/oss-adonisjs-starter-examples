@@ -51,15 +51,15 @@ export class InertiaSession {
     return page
   }
 
-  /** The props of an Inertia page. */
-  async props<Props>(path: string) {
+  /** Reads the props of an Inertia page. */
+  async readProps<Props>(path: string) {
     const page = await this.readPage<Props>(path)
     return page.props
   }
 
   /** Signs in and returns the sign-in response, or throws unless it redirects to the dashboard. */
   async login(email: string, password: string) {
-    await this.props('/login')
+    await this.readProps('/login')
     const response = await this.request('/login', { email, password })
     // A refused login also answers 302, back to the form; only the dashboard means signed in.
     if (!response.headers.get('location')?.endsWith('/dashboard'))

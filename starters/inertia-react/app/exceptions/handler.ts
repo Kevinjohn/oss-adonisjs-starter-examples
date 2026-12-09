@@ -57,7 +57,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
 
     ctx.session.flashValidationErrors(error, false)
     const proofRecovery = await ctx.containerResolver.make(ProofRecoveryService)
-    const destination = await proofRecovery.path(ctx.request)
+    const destination = await proofRecovery.resolveRecoveryPath(ctx.request)
     if (destination) {
       if (destination === parseProofRequest(ctx.request)?.fallback)
         ctx.session.flash('error', 'This link is invalid or has expired.')
@@ -75,7 +75,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN && parseProofRequest(ctx.request)) {
       ctx.session.flash('error', 'The form expired. Please try again.')
       const proofRecovery = await ctx.containerResolver.make(ProofRecoveryService)
-      return ctx.response.redirect((await proofRecovery.path(ctx.request))!, false)
+      return ctx.response.redirect((await proofRecovery.resolveRecoveryPath(ctx.request))!, false)
     }
     // Shield re-flashes every field except snake_case password names, which would store this
     // app's camelCase password fields in the session.

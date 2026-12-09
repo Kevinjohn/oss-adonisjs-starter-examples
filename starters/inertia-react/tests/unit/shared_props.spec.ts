@@ -3,7 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import InertiaMiddleware from '#middleware/inertia_middleware'
 
 test.group('Shared Inertia props', () => {
-  function sharedFor(user: {
+  function buildSharedProps(user: {
     email: string
     unverifiedEmail: string | null
     emailVerifiedAt: unknown
@@ -20,11 +20,11 @@ test.group('Shared Inertia props', () => {
   test('emailVerified follows the package rule, not emailVerifiedAt', ({ assert }) => {
     // An existing user from before the migration: both columns are null, and the account is active.
     assert.isTrue(
-      sharedFor({ email: 'old@example.test', unverifiedEmail: null, emailVerifiedAt: null })
+      buildSharedProps({ email: 'old@example.test', unverifiedEmail: null, emailVerifiedAt: null })
         .emailVerified
     )
     assert.isFalse(
-      sharedFor({
+      buildSharedProps({
         email: 'new@example.test',
         unverifiedEmail: 'new@example.test',
         emailVerifiedAt: null,

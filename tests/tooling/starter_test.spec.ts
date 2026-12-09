@@ -21,7 +21,7 @@ function runnerWithPreview(stdout: string) {
   return fake
 }
 
-const lines = (calls: { command: string; args: string[] }[]) =>
+const buildCommandLines = (calls: { command: string; args: string[] }[]) =>
   calls.map(({ command, args }) =>
     [command === process.execPath ? 'node' : command, ...args]
       .join(' ')
@@ -40,7 +40,7 @@ test.group('starter smoke test', () => {
       createAdonisjs: '/bin/create-adonisjs.js',
       log: (line) => log.push(line),
     })
-    assert.deepEqual(lines(calls), [
+    assert.deepEqual(buildCommandLines(calls), [
       `node <create-adonisjs> <app> --kit=${source} --pkg=pnpm --verbose`,
       'ls docs/getting-started.md',
       'node ace codegen',
@@ -91,7 +91,7 @@ test.group('starter smoke test', () => {
           `account-kit:setup did not read the starter's session guard and user model:\n${stdout}`
         )
       )
-      assert.notInclude(lines(calls), 'pnpm test')
+      assert.notInclude(buildCommandLines(calls), 'pnpm test')
     }
   })
 
@@ -110,7 +110,7 @@ test.group('starter smoke test', () => {
         `${STARTER}/.adonisjs is out of date (server/controllers.ts). Run node ace codegen in ${STARTER} and commit the result.`
       )
     )
-    assert.notInclude(lines(calls), 'node ace migration:run')
+    assert.notInclude(buildCommandLines(calls), 'node ace migration:run')
   })
 
   test('refuses an uncommitted starter when no source is given', async ({ assert }) => {

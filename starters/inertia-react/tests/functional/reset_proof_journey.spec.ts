@@ -14,7 +14,7 @@ const origin = process.env.APP_URL!
 type ProofPageProps = { valid: boolean; user?: { id: number } }
 
 test.group('reset proof HTTP journey', (group) => {
-  async function proofFor(user: User, expired = false) {
+  async function makeResetProof(user: User, expired = false) {
     const token = randomBytes(40).toString('base64url')
     const hash = createHash('sha256').update(token).digest('hex')
     const now = new Date()
@@ -39,11 +39,11 @@ test.group('reset proof HTTP journey', (group) => {
       email: 'owner@example.test',
       password: 'OldPass123!',
     }).create()
-    const proof = await proofFor(owner)
+    const proof = await makeResetProof(owner)
     const session = new InertiaSession()
-    const firstInspection = await session.props<ProofPageProps>(proof.path)
+    const firstInspection = await session.readProps<ProofPageProps>(proof.path)
     assert.equal(firstInspection.valid, true)
-    const secondInspection = await session.props<ProofPageProps>(proof.path)
+    const secondInspection = await session.readProps<ProofPageProps>(proof.path)
     assert.equal(secondInspection.valid, true)
     await db.assertHas('password_reset_tokens', { hash: proof.hash })
 
@@ -51,7 +51,7 @@ test.group('reset proof HTTP journey', (group) => {
     assert.equal(done.status, 302)
     assert.include(done.headers.get('location')!, '/login')
     await db.assertMissing('password_reset_tokens', { hash: proof.hash })
-    const consumed = await session.props<ProofPageProps>(proof.path)
+    const consumed = await session.readProps<ProofPageProps>(proof.path)
     assert.equal(consumed.valid, false)
   })
 
@@ -71,11 +71,11 @@ test.group('reset proof HTTP journey', (group) => {
         password: 'OldPass123!',
       }).create()
       const signedIn = sameAccount ? owner : other
-      const proof = await proofFor(owner)
+      const proof = await makeResetProof(owner)
       const session = new InertiaSession()
       const signInResponse = await session.login(signedIn.email, 'OldPass123!')
       assert.equal(signInResponse.status, 302)
-      const inspect = await session.props<ProofPageProps>(proof.path)
+      const inspect = await session.readProps<ProofPageProps>(proof.path)
       assert.equal(inspect.valid, true)
       assert.equal(inspect.user?.id, signedIn.id)
       await db.assertHas('password_reset_tokens', { hash: proof.hash })
@@ -84,7 +84,7 @@ test.group('reset proof HTTP journey', (group) => {
       assert.equal(done.status, 302)
       assert.include(done.headers.get('location')!, '/login')
       await db.assertMissing('password_reset_tokens', { hash: proof.hash })
-      const consumed = await session.props<ProofPageProps>(proof.path)
+      const consumed = await session.readProps<ProofPageProps>(proof.path)
       assert.equal(consumed.valid, false)
       const dashboard = await session.request('/dashboard')
       assert.include(dashboard.headers.get('location')!, '/login')
@@ -136,11 +136,11 @@ test.group('reset proof HTTP journey', (group) => {
       email: 'expired@example.test',
       password: 'OldPass123!',
     }).create()
-    const expired = await proofFor(owner, true)
+    const expired = await makeResetProof(owner, true)
     const session = new InertiaSession()
-    const malformed = await session.props<ProofPageProps>('/reset-password/not-a-proof')
+    const malformed = await session.readProps<ProofPageProps>('/reset-password/not-a-proof')
     assert.equal(malformed.valid, false)
-    const expiredPage = await session.props<ProofPageProps>(expired.path)
+    const expiredPage = await session.readProps<ProofPageProps>(expired.path)
     assert.equal(expiredPage.valid, false)
     await db.assertHas('password_reset_tokens', { hash: expired.hash })
   })

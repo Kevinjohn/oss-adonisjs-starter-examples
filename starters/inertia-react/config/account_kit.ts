@@ -2,21 +2,21 @@ import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
 import { createDevelopmentNotifications } from '#config/development_mailbox'
-import { userModel } from '#config/auth'
+import { importUserModel } from '#config/auth'
 import { createActionUrls, createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
 
 const environment = app.inProduction ? 'production' : app.inTest ? 'test' : 'development'
 
 const loadUser = async () => {
-  const { default: User } = await userModel()
+  const { default: User } = await importUserModel()
   return User
 }
 
 /**
  * The optional starter full name is trimmed and stored on the new user when supplied.
  */
-const fullNameFrom = (data: unknown) => {
+const parseFullName = (data: unknown) => {
   const fullName = (data as { fullName?: unknown } | null)?.fullName
   if (typeof fullName !== 'string' || fullName.trim() === '') return null
   return fullName.trim()
@@ -34,7 +34,7 @@ export const prepareAccountDeletion = teamCallbacks.onAccountDeletingTransaction
 
 const users = createLucidAdapter(loadUser, {
   mapRegistrationData(data, user) {
-    user.fullName = fullNameFrom(data)
+    user.fullName = parseFullName(data)
   },
 })
 
@@ -61,7 +61,7 @@ export default defineConfig({
   ],
   registration: {
     availability: 'open',
-    mapFields: (data) => ({ fullName: fullNameFrom(data) }),
+    mapFields: (data) => ({ fullName: parseFullName(data) }),
   },
   authentication: {
     strategy: 'session',

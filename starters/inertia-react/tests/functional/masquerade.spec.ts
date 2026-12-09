@@ -41,7 +41,7 @@ test.group('masquerade', (group) => {
 
   /** Opens the operator page and submits its start form for one account. */
   async function start(session: InertiaSession, target: User) {
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     return session.request('/masquerade/start', {
       _masqueradeContext: page.mode.contextToken,
       targetId: String(target.id),
@@ -110,7 +110,7 @@ test.group('masquerade', (group) => {
     await db.assertHas('users', { id: customer.id, password: customerPasswordHash })
     await db.assertHas('users', { id: operator.id, password: operatorPasswordHash })
 
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     const stopped = await session.request('/masquerade/stop', {
       _masqueradeContext: page.mode.contextToken,
     })
@@ -158,17 +158,17 @@ test.group('masquerade', (group) => {
     const session = new InertiaSession()
     await session.login(customer.email, password)
 
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     assert.isFalse(page.canMasquerade)
     const refused = await session.request('/masquerade/start', {
       _masqueradeContext: page.mode.contextToken,
       targetId: String(operator.id),
     })
     assert.equal(refused.headers.get('location'), '/masquerade/accounts')
-    const after = await session.props<AccountsProps>('/masquerade/accounts')
+    const after = await session.readProps<AccountsProps>('/masquerade/accounts')
     assert.deepEqual(after.outcome, { type: 'error', message: 'You cannot act as that account.' })
     await db.assertMissing('masquerade_modes', { state: 'active' })
-    const dashboard = await session.props<AppProps>('/dashboard')
+    const dashboard = await session.readProps<AppProps>('/dashboard')
     assert.equal(dashboard.user?.email, customer.email)
   })
 
@@ -196,15 +196,15 @@ test.group('masquerade', (group) => {
     const session = new InertiaSession()
     await session.login(operator.email, password)
 
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     assert.notInclude(
       page.accounts.map((account) => account.email),
       secondOperator.email
     )
     await start(session, secondOperator)
-    const after = await session.props<AccountsProps>('/masquerade/accounts')
+    const after = await session.readProps<AccountsProps>('/masquerade/accounts')
     assert.deepEqual(after.outcome, { type: 'error', message: 'You cannot act as that account.' })
-    const dashboard = await session.props<AppProps>('/dashboard')
+    const dashboard = await session.readProps<AppProps>('/dashboard')
     assert.equal(dashboard.user?.email, operator.email)
   })
 })

@@ -5,8 +5,8 @@ import { UserFactory } from '#database/factories/user_factory'
 import limiter from '@adonisjs/limiter/services/main'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
-import { revision } from '#tests/helpers/credentials_revision'
-import { cookie, dashboard } from '#tests/helpers/session_cookie'
+import { readCredentialsRevision } from '#tests/helpers/credentials_revision'
+import { fetchDashboard, getSessionCookie } from '#tests/helpers/session_cookie'
 import { createTeam } from '#tests/helpers/teams'
 
 // Lucid Soft Delete's example spec, on Account Kit's test database.
@@ -34,19 +34,19 @@ test.group('soft delete', (group) => {
     const second = new InertiaSession()
     await session.login(member.email, password)
     await second.login(member.email, password)
-    const firstCookie = cookie(await session.request('/dashboard'))
-    const secondCookie = cookie(await second.request('/dashboard'))
+    const firstCookie = getSessionCookie(await session.request('/dashboard'))
+    const secondCookie = getSessionCookie(await second.request('/dashboard'))
     assert.isString(firstCookie)
     assert.isString(secondCookie)
     assert.notEqual(firstCookie, secondCookie)
     for (const previous of [firstCookie!, secondCookie!]) {
-      const current = await dashboard(previous)
+      const current = await fetchDashboard(previous)
       assert.equal(current.status, 200)
     }
     await db.assertHas('account_sessions', { user_id: member.id }, 2)
-    const before = await revision(member)
+    const before = await readCredentialsRevision(member)
 
-    await session.props('/account/delete')
+    await session.readProps('/account/delete')
     const deleted = await session.request('/account/delete', {})
     assert.equal(deleted.headers.get('location'), '/login')
     await db.assertMissing('users', { id: member.id, deleted_at: null })
@@ -56,7 +56,7 @@ test.group('soft delete', (group) => {
 
     const admin = new InertiaSession()
     await admin.login('admin@example.test', password)
-    const listed = await admin.props<{ users: { email: string }[] }>('/admin/deleted-users')
+    const listed = await admin.readProps<{ users: { email: string }[] }>('/admin/deleted-users')
     assert.deepEqual(
       listed.users.map((user) => user.email),
       ['member@example.test']
@@ -65,7 +65,7 @@ test.group('soft delete', (group) => {
     assert.equal(restored.headers.get('location'), '/admin/deleted-users')
     await db.assertHas('users', { id: member.id, deleted_at: null })
     for (const previous of [firstCookie!, secondCookie!]) {
-      const stale = await dashboard(previous)
+      const stale = await fetchDashboard(previous)
       assert.equal(stale.headers.get('location'), '/login')
     }
     await db.assertMissing('users', { id: member.id, credentials_changed_at: before })
@@ -84,8 +84,8 @@ test.group('soft delete', (group) => {
     const teamId = await createTeam(owner, member)
     const session = new InertiaSession()
     await session.login(owner.email, password)
-    await session.props('/account/delete')
-    const before = await revision(owner)
+    await session.readProps('/account/delete')
+    const before = await readCredentialsRevision(owner)
     const refused = await session.request('/account/delete', {})
     assert.equal(refused.status, 409)
     const { errors } = (await refused.json()) as { errors: [{ code: string }] }
@@ -108,8 +108,8 @@ test.group('soft delete', (group) => {
     const teamId = await createTeam(owner, member)
     const session = new InertiaSession()
     await session.login(member.email, password)
-    await session.props('/account/delete')
-    const before = await revision(member)
+    await session.readProps('/account/delete')
+    const before = await readCredentialsRevision(member)
     await database.rawQuery(`
       CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
       WHEN EXISTS (
@@ -132,7 +132,7 @@ test.group('soft delete', (group) => {
     assert.equal(membership?.role, 'viewer')
     const current = await session.request('/dashboard')
     assert.equal(current.status, 200)
-    await session.props('/account/delete')
+    await session.readProps('/account/delete')
     const retried = await session.request('/account/delete', {})
     assert.equal(retried.headers.get('location'), '/login')
   })
@@ -155,7 +155,7 @@ test.group('soft delete', (group) => {
     await db.assertMissing('users', { id: deleted.id, deleted_at: null })
 
     const guest = new InertiaSession()
-    await guest.props('/login')
+    await guest.readProps('/login')
     const guestList = await guest.request('/admin/deleted-users')
     assert.equal(guestList.headers.get('location'), '/login')
     const guestRestore = await guest.request(`/admin/deleted-users/${deleted.id}/restore`, {})

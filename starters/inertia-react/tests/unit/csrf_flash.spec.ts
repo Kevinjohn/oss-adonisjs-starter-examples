@@ -5,7 +5,7 @@ import HttpExceptionHandler from '#exceptions/handler'
 
 test.group('CSRF failure flash', () => {
   /** A form post with camelCase secrets in the body, sent by Inertia or as a plain form. */
-  function formContext(inertia: boolean) {
+  function makeFormContext(inertia: boolean) {
     const flashed: unknown[] = []
     const ctx = {
       request: {
@@ -34,7 +34,7 @@ test.group('CSRF failure flash', () => {
     test(`${inertia ? 'an Inertia' : 'a plain'} form post keeps only non-secret fields`, async ({
       assert,
     }) => {
-      const { ctx, flashed } = formContext(inertia)
+      const { ctx, flashed } = makeFormContext(inertia)
       await new HttpExceptionHandler().handle(new shieldErrors.E_BAD_CSRF_TOKEN(), ctx)
       assert.notInclude(
         flashed.map((entry) => (entry as unknown[])[0]),

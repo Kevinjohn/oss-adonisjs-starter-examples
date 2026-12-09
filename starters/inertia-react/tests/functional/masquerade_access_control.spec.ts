@@ -44,7 +44,7 @@ test.group('masquerade with access control', (group) => {
 
   /** Starts an editable masquerade as `target` and returns the effective account's email. */
   async function actAs(session: InertiaSession, target: User, access = 'edit') {
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     const started = await session.request('/masquerade/start', {
       _masqueradeContext: page.mode.contextToken,
       targetId: String(target.id),
@@ -52,13 +52,13 @@ test.group('masquerade with access control', (group) => {
     })
     if (started.headers.get('location') !== '/dashboard')
       throw new Error('Masquerade did not start')
-    const dashboard = await session.props<AppProps>('/dashboard')
+    const dashboard = await session.readProps<AppProps>('/dashboard')
     return dashboard.user?.email
   }
 
   /** Ends the masquerade from the operator page. */
   async function stop(session: InertiaSession) {
-    const page = await session.props<AccountsProps>('/masquerade/accounts')
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
     await session.request('/masquerade/stop', { _masqueradeContext: page.mode.contextToken })
   }
 
@@ -77,7 +77,7 @@ test.group('masquerade with access control', (group) => {
     await session.login(operator.email, password)
 
     assert.equal(await actAs(session, viewer), 'viewer@example.test')
-    await session.props(`/teams/${team.id}`)
+    await session.readProps(`/teams/${team.id}`)
     // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash;
     // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
     const refused = await session.request(`/teams/${team.id}`, { name: 'Viewer was here' }, 'PUT')
@@ -89,12 +89,12 @@ test.group('masquerade with access control', (group) => {
     await stop(session)
 
     assert.equal(await actAs(session, editor), 'editor@example.test')
-    await session.props(`/teams/${team.id}`)
+    await session.readProps(`/teams/${team.id}`)
     const renamed = await session.request(`/teams/${team.id}`, { name: 'Comets' }, 'PUT')
     assert.equal(renamed.headers.get('location'), `/teams/${team.id}`)
     await db.assertHas('teams', { id: team.id, name: 'Comets' })
 
-    const editorPage = await session.props<TeamProps>(`/teams/${team.id}`)
+    const editorPage = await session.readProps<TeamProps>(`/teams/${team.id}`)
     assert.deepEqual(
       { canWrite: editorPage.canWrite, canInvite: editorPage.canInvite },
       { canWrite: true, canInvite: false }
@@ -102,14 +102,14 @@ test.group('masquerade with access control', (group) => {
     await stop(session)
 
     assert.equal(await actAs(session, owner, 'view'), 'owner@example.test')
-    const viewOnly = await session.props<TeamProps>(`/teams/${team.id}`)
+    const viewOnly = await session.readProps<TeamProps>(`/teams/${team.id}`)
     assert.deepEqual(
       { canWrite: viewOnly.canWrite, canInvite: viewOnly.canInvite },
       { canWrite: false, canInvite: false }
     )
     await stop(session)
 
-    const restored = await session.props<AppProps>('/dashboard')
+    const restored = await session.readProps<AppProps>('/dashboard')
     assert.equal(restored.user?.email, 'operator@example.test')
     const outside = await session.request(`/teams/${team.id}`)
     assert.equal(outside.status, 403)
