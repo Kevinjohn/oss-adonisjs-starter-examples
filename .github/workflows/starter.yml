@@ -1,0 +1,38 @@
+name: starter
+
+on:
+  pull_request:
+    paths: &paths
+      - 'starters/**'
+      - 'src/**'
+      - 'bin/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/starter.yml'
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  create-app:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Download the starter from GitHub at this commit, as `pnpm create adonisjs` does for a tag.
+      - run: pnpm test:starter --source "github:${GITHUB_REPOSITORY}/starters/inertia-react#${SOURCE_SHA}"
+        env:
+          GIGET_AUTH: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
