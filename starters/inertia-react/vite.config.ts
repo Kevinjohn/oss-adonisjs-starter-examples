@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import react from '@vitejs/plugin-react'
 import adonisjs from '@adonisjs/vite/client'
 
@@ -29,8 +29,9 @@ export default defineConfig({
         '.npmrc',
         '.yarnrc.yml',
         '**/.git/**',
-        // tmp/ holds the SQLite database and the development mailbox.
-        '**/tmp/**',
+        // This app's tmp/ holds the SQLite database and the development mailbox. Anchored to the
+        // app, so a project stored under some other tmp folder stays servable.
+        `${normalizePath(import.meta.dirname)}/tmp/**`,
       ],
     },
     watch: {

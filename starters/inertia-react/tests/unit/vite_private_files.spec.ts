@@ -21,6 +21,7 @@ test('vite denies tmp/ and keeps its default exclusions', async ({ assert }) => 
     assert.isTrue(isFileServingAllowed(defaults, path), file)
     assert.isFalse(isFileServingAllowed(configured, path), file)
   }
-  const neighbor = normalizePath(join(root, 'tmp-notes/synthetic.txt'))
-  assert.isTrue(isFileServingAllowed(configured, neighbor))
+  for (const file of ['tmp-notes/synthetic.txt', 'inertia/tmp/synthetic.ts']) {
+    assert.isTrue(isFileServingAllowed(configured, normalizePath(join(root, file))), file)
+  }
 })
