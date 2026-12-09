@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import limiter from '@adonisjs/limiter/services/main'
 import { UserFactory } from '#database/factories/user_factory'
-import User from '#models/user'
+import type User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
@@ -60,6 +60,7 @@ test.group('masquerade', (group) => {
 
   test('an operator acts as a customer, cannot change their password, then stops', async ({
     assert,
+    db,
   }) => {
     const { operator, customer } = await createAccounts()
     const operatorPasswordHash = operator.password
@@ -106,10 +107,8 @@ test.group('masquerade', (group) => {
         },
       ],
     })
-    const stored = await User.findOrFail(customer.id)
-    const storedOperator = await User.findOrFail(operator.id)
-    assert.equal(stored.password, customerPasswordHash)
-    assert.equal(storedOperator.password, operatorPasswordHash)
+    await db.assertHas('users', { id: customer.id, password: customerPasswordHash })
+    await db.assertHas('users', { id: operator.id, password: operatorPasswordHash })
 
     const page = await session.props<AccountsProps>('/masquerade/accounts')
     const stopped = await session.request('/masquerade/stop', {
@@ -128,7 +127,7 @@ test.group('masquerade', (group) => {
     assert.isFalse(restored.masquerade?.isMasquerading)
   })
 
-  test('an account can change its password while idle', async ({ assert }) => {
+  test('an account can change its password while idle', async ({ assert, db }) => {
     const { operator } = await createAccounts()
     const session = new InertiaSession()
     await session.login(operator.email, password)
@@ -139,8 +138,7 @@ test.group('masquerade', (group) => {
       passwordConfirmation: 'ChangedPass123!',
     })
     assert.equal(changed.headers.get('location'), '/settings/password')
-    const stored = await User.findOrFail(operator.id)
-    assert.notEqual(stored.password, operator.password)
+    await db.assertMissing('users', { id: operator.id, password: operator.password })
   })
 
   test('an operator can log out while masquerading', async ({ assert }) => {
