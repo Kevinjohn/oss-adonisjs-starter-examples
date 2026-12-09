@@ -42,6 +42,7 @@ test.group('starter smoke test', () => {
     })
     assert.deepEqual(lines(calls), [
       `node <create-adonisjs> <app> --kit=${source} --pkg=pnpm --verbose`,
+      'ls docs/getting-started.md',
       'node ace codegen',
       'node ace migration:run',
       'node ace account-kit:doctor',

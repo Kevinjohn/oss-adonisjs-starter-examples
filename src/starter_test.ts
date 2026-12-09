@@ -134,6 +134,9 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH })
     )
 
+    // create-adonisjs removes the README; the app's own instructions must survive it.
+    await run('ls', ['docs/getting-started.md'])
+
     // The template ships its generated `.adonisjs` files, as AdonisJS starter kits do, because
     // routes import them before any command can generate them.
     const generated = join(app, '.adonisjs')
