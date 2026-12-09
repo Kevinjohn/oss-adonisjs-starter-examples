@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { type ChildProcess, spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SandboxError } from './errors.ts'
 
@@ -28,6 +29,8 @@ export interface CommandRunner {
   read(command: string, args: string[], options: CommandOptions): Promise<CommandOutput>
   /** Starts a long-running command, such as Vite, in its own process group. */
   start(command: string, args: string[], options: CommandOptions): BackgroundProcess
+  /** Stops the commands `run` and `read` are still waiting on, for an interrupted caller. */
+  stopRunning(): Promise<void>
 }
 
 /**
@@ -68,11 +71,30 @@ export function createCommandEnvironment(
  * is collected and shown only when the command fails.
  */
 export function processRunner(options: { stream: boolean }): CommandRunner {
+  const running = new Set<ChildProcess>()
+  const track = <Child extends ChildProcess>(child: Child) => {
+    running.add(child)
+    child.once('close', () => running.delete(child))
+    return child
+  }
   return {
+    async stopRunning() {
+      await Promise.all(
+        [...running].map(async (child) => {
+          const closed = once(child, 'close').then(() => true)
+          child.kill('SIGTERM')
+          if (await Promise.race([closed, delay(5000, false)])) return
+          child.kill('SIGKILL')
+          await closed
+        })
+      )
+    },
     run(command, args, { cwd, env }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { cwd, env, stdio: options.stream ? 'inherit' : 'pipe' })
+        const child = track(
+          spawn(command, args, { cwd, env, stdio: options.stream ? 'inherit' : 'pipe' })
+        )
         const output: Buffer[] = []
         child.stdout?.on('data', (chunk: Buffer) => output.push(chunk))
         child.stderr?.on('data', (chunk: Buffer) => output.push(chunk))
@@ -89,7 +111,7 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
     },
     read(command, args, { cwd, env }) {
       return new Promise((resolve, reject) => {
-        const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
+        const child = track(spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }))
         const stdout: Buffer[] = []
         child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
         child.stderr.on('data', (chunk: Buffer) => {

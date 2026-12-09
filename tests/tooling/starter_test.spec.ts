@@ -130,6 +130,15 @@ test.group('starter smoke test', () => {
     assert.equal(calls[0].cwd, '/repo')
   })
 
+  test('runs the new app on its own .env host and limiter store', async ({ assert }) => {
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    await testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} })
+    for (const call of calls.slice(1)) {
+      assert.notProperty(call.env, 'HOST')
+      assert.notProperty(call.env, 'LIMITER_STORE')
+    }
+  })
+
   test('passes the download token to create-adonisjs only', async ({ assert, cleanup }) => {
     const previous = process.env.GIGET_AUTH
     process.env.GIGET_AUTH = 'download-token'
@@ -149,9 +158,14 @@ test.group('starter smoke test', () => {
       process.exit = exit
     })
     const before = new Set(process.listeners('SIGTERM'))
-    const { runner } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    const { runner, stopped } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     const run = runner.run
     let app = ''
+    let appWhenStopped = false
+    runner.stopRunning = async () => {
+      appWhenStopped = existsSync(app)
+      stopped.push('running commands')
+    }
     let exitCode: number | undefined
     runner.run = async (command, args, options) => {
       await run(command, args, options)
@@ -162,13 +176,15 @@ test.group('starter smoke test', () => {
         exitCode = code
         throw new Error('exited')
       }) as typeof process.exit
-      onSignal?.('SIGTERM')
+      await onSignal?.('SIGTERM')
     }
     await assert.rejects(
       () => testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} }),
       'exited'
     )
     assert.equal(exitCode, 143)
+    assert.deepEqual(stopped, ['running commands'])
+    assert.isTrue(appWhenStopped, 'the command in progress stops before its folder is removed')
     assert.isFalse(existsSync(app))
     assert.deepEqual(new Set(process.listeners('SIGTERM')), before)
   })
@@ -199,7 +215,7 @@ test.group('starter smoke test', () => {
   test('the starter builds better-sqlite3 under old and new pnpm build settings', ({ assert }) => {
     const root = fileURLToPath(new URL('../../', import.meta.url))
     const workspace = readFileSync(`${root}${STARTER}/pnpm-workspace.yaml`, 'utf8')
-    assert.match(workspace, /^allowBuilds:\n(?:  .*\n)*  better-sqlite3: true$/m)
-    assert.match(workspace, /^onlyBuiltDependencies:\n(?:  .*\n)*  - better-sqlite3$/m)
+    assert.match(workspace, /^allowBuilds:\n(?: {2}.*\n)* {2}better-sqlite3: true$/m)
+    assert.match(workspace, /^onlyBuiltDependencies:\n(?: {2}.*\n)* {2}- better-sqlite3$/m)
   })
 })

@@ -86,6 +86,9 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   // GIGET_AUTH lets create-adonisjs download from GitHub with a token, as CI does. Only that
   // command gets it, so the checks run in the new app afterwards never see the token.
   const env = createCommandEnvironment()
+  // The new app runs on its own .env defaults, as it will for its users.
+  delete env.HOST
+  delete env.LIMITER_STORE
   const run = (command: string, args: string[], cwd = app, commandEnv = env) => {
     options.log(`$ ${[command, ...args].join(' ')}`)
     return options.runner.run(command, args, { cwd, env: commandEnv })
@@ -95,8 +98,10 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     server?.close()
     rmSync(work, { recursive: true, force: true })
   }
-  // An interrupted run still removes the scaffolded app and its installed packages.
-  const onSignal = (signal: NodeJS.Signals) => {
+  // An interrupted run stops the command in progress, then removes the scaffolded app and its
+  // installed packages.
+  const onSignal = async (signal: NodeJS.Signals) => {
+    await options.runner.stopRunning()
     cleanUp()
     process.exit(signal === 'SIGINT' ? 130 : 143)
   }

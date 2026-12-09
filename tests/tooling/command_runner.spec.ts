@@ -62,4 +62,24 @@ test.group('process runner', () => {
       rmSync(cwd, { recursive: true, force: true })
     }
   })
+
+  test('stops a command still running for an interrupted caller', async ({ assert }) => {
+    const cwd = temporaryDirectory()
+    try {
+      const runner = processRunner({ stream: false })
+      const result = runner
+        .run(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { cwd, env: process.env })
+        .then(
+          () => 'finished',
+          (error: Error) => error.message
+        )
+      await delay(200)
+      const started = Date.now()
+      await runner.stopRunning()
+      assert.include(await result, 'Command failed with exit null')
+      assert.isBelow(Date.now() - started, 5000)
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
 })

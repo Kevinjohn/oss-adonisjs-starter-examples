@@ -41,6 +41,9 @@ export function fakeRunner(outputs: Record<string, CommandOutput> = {}) {
       calls.push({ command, args, cwd: options.cwd, env: options.env })
       return outputs[[command, ...args].join(' ')] ?? { status: 0, stdout: '' }
     },
+    async stopRunning() {
+      stopped.push('running commands')
+    },
     start(command, args) {
       started.push([command, ...args].join(' '))
       return {
