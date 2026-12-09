@@ -71,6 +71,8 @@ elapsed time, and Chromium console, page and network errors. The default runs al
 fails. Use `--fail-fast` to stop after the first failing kit or `--install-browsers` to provision
 Chromium. The `HTTP 4xx` column counts browser reports of refused requests separately from
 runtime errors. To run one kit, use `pnpm test:app --kit inertia-react --production-assets`.
+Run the matrices sequentially on the same host because the starter's functional suite uses
+port 3334.
 
 Before using `test:rc`, build each `oss-adonisjs-*` dependency checkout with `pnpm build`. The runner
 finds the checkout names from the apps' pinned release URLs, packs the existing build outputs once,
