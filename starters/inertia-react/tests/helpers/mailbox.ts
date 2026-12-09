@@ -2,8 +2,8 @@ import { readdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import app from '@adonisjs/core/services/app'
 
-/** The development mailbox configured in `config/account_kit.ts`. */
-const mailbox = () => app.tmpPath('mailbox')
+/** The test mailbox configured in `config/account_kit.ts`. */
+const mailbox = () => app.tmpPath('mailbox-test')
 
 export async function clearMailbox() {
   await rm(mailbox(), { recursive: true, force: true })

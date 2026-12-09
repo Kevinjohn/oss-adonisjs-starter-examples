@@ -40,7 +40,8 @@ const users = createLucidAdapter(loadUser, {
  * Before deploying, replace it with an email transport built with createMailNotifications.
  */
 const notify = createDevelopmentNotifications({
-  directory: app.tmpPath('mailbox'),
+  // Tests write to their own mailbox, so `pnpm test` leaves development mail alone.
+  directory: app.tmpPath(app.inTest ? 'mailbox-test' : 'mailbox'),
   brandName: 'My App',
   environment,
 })
