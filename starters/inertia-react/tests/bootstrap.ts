@@ -4,6 +4,7 @@ import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { clearMailbox } from '#tests/helpers/mailbox'
 
 /**
  * This file is imported by the "bin/test.ts" entrypoint file
@@ -24,7 +25,7 @@ export const plugins: Config['plugins'] = [assert(), pluginAdonisJS(app), dbAsse
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [() => testUtils.db().truncate()],
-  teardown: [],
+  teardown: [() => clearMailbox()],
 }
 
 /**

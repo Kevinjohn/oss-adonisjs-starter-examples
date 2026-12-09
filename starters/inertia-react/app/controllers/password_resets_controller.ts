@@ -51,6 +51,7 @@ export default class PasswordResetsController {
       logger.error({ event: 'password_reset_follow_up_failed' }, 'password reset follow-up failed')
     }
     if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Your password has been reset. Sign in with the new password.')
     return response.redirect().withQs(false).toRoute('session.create')
   }

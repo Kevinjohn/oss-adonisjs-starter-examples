@@ -41,7 +41,7 @@ export const nativeAdapter = accountKitAuthority<User>({
   provider: userProvider,
 })
 
-/** Operators may act for any other account, never for another operator. */
+/** Allows operators to act as accounts without operator or soft-delete administrator privileges. */
 function canUseMasqueradePair({
   actor,
   target,
@@ -49,7 +49,11 @@ function canUseMasqueradePair({
   actor: { user: User }
   target: { user: User }
 }) {
-  return isMasqueradeOperator(actor.user) && !isMasqueradeOperator(target.user)
+  return (
+    isMasqueradeOperator(actor.user) &&
+    !isMasqueradeOperator(target.user) &&
+    Number(target.user.isSoftDeleteAdmin) !== 1
+  )
 }
 
 export default defineConfig<User, HttpContext>({

@@ -13,8 +13,11 @@ test.group('account kit and masquerade with soft delete', (group) => {
   group.each.setup(async () => {
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
+    const originalOperators = [...masqueradeOperatorEmails]
+    masqueradeOperatorEmails.clear()
     return async () => {
       masqueradeOperatorEmails.clear()
+      for (const email of originalOperators) masqueradeOperatorEmails.add(email)
       await cleanup()
     }
   })

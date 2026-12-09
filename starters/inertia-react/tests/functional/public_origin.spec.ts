@@ -1,5 +1,15 @@
 import { spawnSync } from 'node:child_process'
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+
+/** Lets the production subprocess load its own port and backing stores. */
+function productionEnvironment(origin: string) {
+  const environment: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production', APP_URL: origin }
+  delete environment.SESSION_DRIVER
+  delete environment.LIMITER_STORE
+  delete environment.PORT
+  return environment
+}
 
 test.group('public origin configuration', () => {
   test('accepts a public HTTPS origin for production links', ({ assert }) => {
@@ -13,7 +23,8 @@ test.group('public origin configuration', () => {
       ],
       {
         encoding: 'utf8',
-        env: { ...process.env, NODE_ENV: 'production', APP_URL: 'https://example.com' },
+        cwd: app.makePath(),
+        env: productionEnvironment('https://example.com'),
       }
     )
     assert.equal(result.status, 0, result.stderr)
@@ -23,7 +34,8 @@ test.group('public origin configuration', () => {
   test('refuses an insecure public URL at application boot', ({ assert }) => {
     const result = spawnSync(process.execPath, ['ace', 'list:routes'], {
       encoding: 'utf8',
-      env: { ...process.env, NODE_ENV: 'production', APP_URL: 'http://app.example.com' },
+      cwd: app.makePath(),
+      env: productionEnvironment('http://app.example.com'),
     })
     assert.equal(result.status, 1)
     assert.include(

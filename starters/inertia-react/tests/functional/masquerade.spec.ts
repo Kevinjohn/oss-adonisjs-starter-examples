@@ -11,11 +11,13 @@ const password = 'MasqueradePass123!'
 
 type AccountsProps = {
   canMasquerade: boolean
+  masquerade?: { isMasquerading: boolean }
   mode: { isMasquerading: boolean; contextToken: string }
   accounts: { id: number; email: string }[]
   outcome: { type: string; message: string } | null
 }
 type AppProps = {
+  canMasquerade: boolean
   user?: { email: string }
   masquerade?: { isMasquerading: boolean; targetId: string }
 }
@@ -50,10 +52,13 @@ test.group('masquerade', (group) => {
   }
 
   group.each.setup(async () => {
+    const originalOperators = [...masqueradeOperatorEmails]
+    masqueradeOperatorEmails.clear()
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
     return async () => {
       masqueradeOperatorEmails.clear()
+      for (const email of originalOperators) masqueradeOperatorEmails.add(email)
       await cleanup()
     }
   })
@@ -67,6 +72,8 @@ test.group('masquerade', (group) => {
     const customerPasswordHash = customer.password
     const session = new InertiaSession()
     await session.login(operator.email, password)
+    const native = await session.readProps<AppProps>('/dashboard')
+    assert.isTrue(native.canMasquerade)
 
     const started = await start(session, customer)
     assert.equal(started.headers.get('location'), '/dashboard')
@@ -77,8 +84,11 @@ test.group('masquerade', (group) => {
       props: AppProps
     }
     assert.isTrue(clearActingHistory)
+    assert.isTrue(acting.canMasquerade)
     assert.equal(acting.user?.email, 'customer@example.test')
     assert.deepInclude(acting.masquerade, { isMasquerading: true, targetId: String(customer.id) })
+    const chooser = await session.readProps<AccountsProps>('/masquerade/accounts')
+    assert.isTrue(chooser.masquerade?.isMasquerading)
 
     const refused = await session.request('/settings/password', {
       currentPassword: password,
@@ -189,6 +199,8 @@ test.group('masquerade', (group) => {
     const refused = await session.request('/masquerade/accounts')
     assert.equal(refused.headers.get('location'), '/dashboard')
     assert.notInclude(await refused.text(), 'customer@example.test')
+    const dashboard = await session.readProps<AppProps>('/dashboard')
+    assert.isFalse(dashboard.canMasquerade)
   })
 
   test('an operator cannot act as another operator', async ({ assert }) => {
@@ -206,5 +218,35 @@ test.group('masquerade', (group) => {
     assert.deepEqual(after.outcome, { type: 'error', message: 'You cannot act as that account.' })
     const dashboard = await session.readProps<AppProps>('/dashboard')
     assert.equal(dashboard.user?.email, operator.email)
+  })
+
+  test('an operator cannot choose or start masquerade as a soft-delete admin', async ({
+    assert,
+    db,
+  }) => {
+    const { operator } = await createAccounts()
+    const admin = await UserFactory.merge({
+      email: 'deleted-admin@example.test',
+      password,
+      isSoftDeleteAdmin: true,
+    }).create()
+    const session = new InertiaSession()
+    await session.login(operator.email, password)
+
+    const page = await session.readProps<AccountsProps>('/masquerade/accounts')
+    assert.notInclude(
+      page.accounts.map((account) => account.email),
+      admin.email
+    )
+    const refused = await session.request('/masquerade/start', {
+      _masqueradeContext: page.mode.contextToken,
+      targetId: String(admin.id),
+      access: 'view',
+    })
+    assert.equal(refused.status, 302)
+    await db.assertMissing('masquerade_modes', { state: 'active' })
+    const after = await session.readProps<AppProps>('/dashboard')
+    assert.equal(after.user?.email, operator.email)
+    assert.isFalse(after.masquerade?.isMasquerading)
   })
 })

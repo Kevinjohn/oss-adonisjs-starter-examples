@@ -15,9 +15,11 @@ type Route = 'dashboard' | 'session.create'
 test.group('Signup recovery', () => {
   function makeContext() {
     const flashes: Array<[string, string]> = []
+    const historyFlags: boolean[] = []
     const routes: Route[] = []
     const loggedErrors: unknown[] = []
     const adapter = { strategy: 'session', name: 'web' }
+    // These are the only context methods used by the signup action.
     const ctx = {
       request: {
         async validateUsing() {
@@ -44,12 +46,16 @@ test.group('Signup recovery', () => {
         },
       },
       session: {
-        flash: (key: string, value: string) => flashes.push([key, value]),
+        flash(key: string, value: string | boolean) {
+          if (key === 'masqueradeClearHistory' && typeof value === 'boolean')
+            historyFlags.push(value)
+          else if (typeof value === 'string') flashes.push([key, value])
+        },
       },
       logger: { error: (...args: unknown[]) => loggedErrors.push(args) },
     } as unknown as HttpContext
 
-    return { ctx, adapter, flashes, routes, loggedErrors }
+    return { ctx, adapter, flashes, routes, loggedErrors, historyFlags }
   }
 
   function replaceMethod(target: object, key: string, value: unknown) {
@@ -65,7 +71,7 @@ test.group('Signup recovery', () => {
     assert,
     cleanup,
   }) => {
-    const { ctx, adapter, flashes, routes, loggedErrors } = makeContext()
+    const { ctx, adapter, flashes, routes, loggedErrors, historyFlags } = makeContext()
     let registered = false
     let loggedIn = false
     cleanup(
@@ -87,6 +93,7 @@ test.group('Signup recovery', () => {
 
     assert.isTrue(registered)
     assert.isTrue(loggedIn)
+    assert.deepEqual(historyFlags, [true])
     assert.deepEqual(routes, ['dashboard'])
     assert.equal(flashes.length, 1)
     assert.include(flashes[0]![1], 'account was created')

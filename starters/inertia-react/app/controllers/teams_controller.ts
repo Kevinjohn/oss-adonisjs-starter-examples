@@ -17,12 +17,15 @@ export default class TeamsController {
   async index({ auth, inertia }: HttpContext) {
     const user = auth.getUserOrFail()
     const memberships = await accessControl.memberships.listForUser(user.id)
-    const teams = await Team.query().whereIn(
-      'id',
-      memberships.map((membership) => membership.scopeId)
-    )
+    const teams = await Team.query()
+      .whereIn(
+        'id',
+        memberships.map((membership) => Number(membership.scopeId))
+      )
+      .orderBy('name')
+      .orderBy('id')
     const rolesByScopeId = new Map(
-      memberships.map((membership) => [membership.scopeId, membership.role])
+      memberships.map((membership) => [Number(membership.scopeId), membership.role])
     )
     return inertia.render('teams/index', {
       teams: teams.map((team) => ({
@@ -61,10 +64,12 @@ export default class TeamsController {
       scopeId: team.id,
       limit: 100,
     })
-    const users = await User.query().whereIn(
-      'id',
-      page.items.map((item) => item.userId)
-    )
+    const users = await User.query()
+      .select('id', 'email')
+      .whereIn(
+        'id',
+        page.items.map((item) => item.userId)
+      )
     const emailsByUserId = new Map(users.map((member) => [member.id, member.email]))
     const { view: masquerade } = await runtime.admit(ctx)
     return inertia.render('teams/show', {
@@ -92,6 +97,6 @@ export default class TeamsController {
     team.name = name
     await team.save()
     session.flash('success', 'Team renamed.')
-    return response.redirect().toRoute('teams.show', { scopeId: team.id })
+    return response.redirect().status(303).toRoute('teams.show', { scopeId: team.id })
   }
 }

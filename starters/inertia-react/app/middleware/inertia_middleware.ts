@@ -2,7 +2,19 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import UserTransformer from '#transformers/user_transformer'
 import { isSoftDeleteAdmin } from '#services/soft_delete_admins'
+import { isMasqueradeOperator } from '#config/operators'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
+
+/** Status shared with client layouts whenever a route is admitted under the effective guard. */
+export type MasqueradeStatus =
+  | { isMasquerading: false; contextToken: string }
+  | {
+      isMasquerading: true
+      contextToken: string
+      targetId: string
+      access: 'view' | 'edit'
+      expiresAt: string
+    }
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
   share(ctx: HttpContext) {
@@ -20,7 +32,10 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       request?.plainCookie('app_theme', {
         defaultValue: 'light',
         encoded: false,
-      }) ?? 'light'
+      }) === 'dark'
+        ? 'dark'
+        : 'light'
+    const rawUser = auth?.use('web').user
 
     /**
      * Data shared with all Inertia pages. Make sure you are using
@@ -36,6 +51,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
         auth?.user ? auth.user.unverifiedEmail !== auth.user.email : true
       ),
       canManageDeletedUsers: ctx.inertia.always(auth?.user ? isSoftDeleteAdmin(auth.user) : false),
+      canMasquerade: ctx.inertia.always(
+        rawUser ? isMasqueradeOperator(rawUser) && rawUser.unverifiedEmail !== rawUser.email : false
+      ),
       preferences: ctx.inertia.always({ theme }),
     }
   }
@@ -66,5 +84,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
 
 declare module '@adonisjs/inertia/types' {
   type MiddlewareSharedProps = InferSharedProps<InertiaMiddleware>
-  export interface SharedProps extends MiddlewareSharedProps {}
+  export interface SharedProps extends MiddlewareSharedProps {
+    masquerade?: MasqueradeStatus
+  }
 }

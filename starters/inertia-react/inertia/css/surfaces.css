@@ -35,6 +35,22 @@
   border-bottom: 1px solid var(--line);
 }
 
+.masquerade-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  padding: 10px 24px;
+  color: var(--ink-2);
+  background: var(--card);
+  border-bottom: 1px solid var(--line-2);
+}
+.masquerade-banner p {
+  margin: 0;
+  font-size: 13px;
+}
+
 .home {
   min-height: 100vh;
   display: flex;

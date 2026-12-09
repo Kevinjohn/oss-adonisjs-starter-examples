@@ -63,10 +63,13 @@ test.group('masquerade with access control', (group) => {
   }
 
   group.each.setup(async () => {
+    const originalOperators = [...masqueradeOperatorEmails]
+    masqueradeOperatorEmails.clear()
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
     return async () => {
       masqueradeOperatorEmails.clear()
+      for (const email of originalOperators) masqueradeOperatorEmails.add(email)
       await cleanup()
     }
   })
@@ -77,6 +80,21 @@ test.group('masquerade with access control', (group) => {
     await session.login(operator.email, password)
 
     assert.equal(await actAs(session, viewer), 'viewer@example.test')
+    const deletedUsersPage = await session.request('/admin/deleted-users')
+    const deletedUsersRestore = await session.request('/admin/deleted-users/1/restore', {})
+    assert.equal(deletedUsersPage.status, 403)
+    assert.equal(deletedUsersRestore.status, 403)
+    for (const blocked of [deletedUsersPage, deletedUsersRestore]) {
+      assert.deepInclude(await blocked.json(), {
+        errors: [
+          {
+            code: 'E_MASQUERADE_ACTION_BLOCKED',
+            message: 'Action is blocked while masquerading',
+            blockedBy: 'sensitive',
+          },
+        ],
+      })
+    }
     await session.readProps(`/teams/${team.id}`)
     // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash;
     // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
@@ -107,6 +125,13 @@ test.group('masquerade with access control', (group) => {
       { canWrite: viewOnly.canWrite, canInvite: viewOnly.canInvite },
       { canWrite: false, canInvite: false }
     )
+    const refusedViewOnlyUpdate = await session.request(
+      `/teams/${team.id}`,
+      { name: 'Viewer was here' },
+      'PUT'
+    )
+    assert.equal(refusedViewOnlyUpdate.status, 403)
+    await db.assertHas('teams', { id: team.id, name: 'Comets' })
     await stop(session)
 
     const restored = await session.readProps<AppProps>('/dashboard')
@@ -115,5 +140,21 @@ test.group('masquerade with access control', (group) => {
     assert.equal(outside.status, 403)
     const forbidden = (await outside.json()) as { errors: Array<{ code: string }> }
     assert.equal(forbidden.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
+  })
+
+  test('unconfirmed soft-delete admins are sent back to the dashboard', async ({ assert }) => {
+    const admin = await UserFactory.merge({
+      email: 'admin@example.test',
+      password,
+      isSoftDeleteAdmin: true,
+      unverifiedEmail: 'admin@example.test',
+    }).create()
+    const session = new InertiaSession()
+    await session.login(admin.email, password)
+
+    const listed = await session.request('/admin/deleted-users')
+    assert.equal(listed.headers.get('location'), '/dashboard')
+    const restored = await session.request('/admin/deleted-users/1/restore', {})
+    assert.equal(restored.headers.get('location'), '/dashboard')
   })
 })

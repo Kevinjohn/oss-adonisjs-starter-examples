@@ -27,7 +27,7 @@ export default function TeamShow({
       {canWrite && (
         <>
           <h2>Rename the team</h2>
-          <Form route="teams.update" routeParams={{ scopeId: team.id }}>
+          <Form key={team.id} route="teams.update" routeParams={{ scopeId: team.id }}>
             {({ errors, processing }) => (
               <div className="auth__form">
                 <div className="field">

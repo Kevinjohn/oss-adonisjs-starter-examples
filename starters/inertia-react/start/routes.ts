@@ -120,4 +120,8 @@ router
     router.post('deleted-users/:id/restore', [controllers.UserRestorations, 'store'])
   })
   .prefix('admin')
-  .use(middleware.auth())
+  .use([
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+    middleware.verifiedAccount(),
+  ])

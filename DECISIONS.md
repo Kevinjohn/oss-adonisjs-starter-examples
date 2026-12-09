@@ -20,8 +20,8 @@
    development notification writer that `config/account_kit.ts` passes to Account Kit as `notify`.
    Moving it to `app/services` would make `config/account_kit.ts` import application code, which
    CFG-4 forbids, and Account Kit reads `notify` from its config file. The file refuses to run in
-   production, and the starter's README tells adopters to replace it with an email transport
-   before deploying.
+   production. The starter's [getting-started guide](starters/inertia-react/docs/getting-started.md)
+   tells adopters to replace it with an email transport before deploying.
 
 3. **SEC-1 — Keep Masquerade's scaffolded limiters as generated.** In
    [`starters/inertia-react`](starters/inertia-react), `start/masquerade_limiter.ts` keeps the

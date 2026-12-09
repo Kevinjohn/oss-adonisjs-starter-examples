@@ -8,12 +8,15 @@ test.group('Shared Inertia props', () => {
     unverifiedEmail: string | null
     emailVerifiedAt: unknown
   }) {
+    const account = { id: 1, fullName: null, ...user }
+    // The test supplies only the context members read by the shared props middleware.
     const ctx = {
-      auth: { user: { id: 1, fullName: null, ...user } },
+      auth: { user: account, use: () => ({ user: account }) },
       request: { plainCookie: () => 'light', header: () => undefined },
       inertia: { always: (value: unknown) => value },
       session: { flashMessages: { get: (_key: string, fallback: unknown) => fallback } },
     } as unknown as HttpContext
+    // The fake always wrapper returns the original boolean rather than a branded Inertia prop.
     return new InertiaMiddleware().share(ctx) as unknown as { emailVerified: boolean }
   }
 

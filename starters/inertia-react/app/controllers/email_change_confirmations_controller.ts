@@ -33,6 +33,7 @@ export default class EmailChangeConfirmationsController {
       logger.error({ event: 'email_change_follow_up_failed' }, 'email change follow-up failed')
     }
     if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Email changed. Sign in with your new address.')
     return response.redirect().withQs(false).toRoute('session.create')
   }

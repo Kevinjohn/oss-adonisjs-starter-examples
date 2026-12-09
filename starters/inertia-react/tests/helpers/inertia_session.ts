@@ -8,6 +8,7 @@ export class InertiaSession {
   #cookies = new Map<string, string>()
   #version: string | undefined
 
+  /** Sends an Inertia request and updates the browser's cookie jar from its response. */
   async request(path: string, body?: Record<string, unknown>, method = body ? 'POST' : 'GET') {
     const headers = new Headers({
       'accept': 'text/html, application/xhtml+xml',
@@ -15,8 +16,8 @@ export class InertiaSession {
       'x-inertia': 'true',
     })
     if (this.#version) headers.set('x-inertia-version', this.#version)
-    if (body) {
-      headers.set('content-type', 'application/json')
+    if (body) headers.set('content-type', 'application/json')
+    if (!['GET', 'HEAD'].includes(method.toUpperCase())) {
       headers.set('x-xsrf-token', decodeURIComponent(this.#cookies.get('XSRF-TOKEN') ?? ''))
     }
     const response = await fetch(new URL(path, origin), {
@@ -26,8 +27,16 @@ export class InertiaSession {
       redirect: 'manual',
     })
     for (const cookie of response.headers.getSetCookie()) {
-      const [name, value] = cookie.split(';')[0].split('=', 2)
-      if (name) this.#cookies.set(name, value ?? '')
+      const [pair, ...attributes] = cookie.split(';')
+      const eq = pair.indexOf('=')
+      if (eq <= 0) continue
+      const name = pair.slice(0, eq)
+      const value = pair.slice(eq + 1)
+      if (!value || attributes.some((attribute) => /^max-age=0$/i.test(attribute.trim()))) {
+        this.#cookies.delete(name)
+      } else {
+        this.#cookies.set(name, value)
+      }
     }
     return response
   }

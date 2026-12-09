@@ -12,6 +12,8 @@ export type NavItem = {
   icon?: LucideIcon
   /** A path whose pages also count as this link's, when the route is one page of a section. */
   section?: string
+  /** Hidden while an operator acts under the effective account. */
+  accountOnly?: boolean
 }
 
 /**

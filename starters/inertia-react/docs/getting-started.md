@@ -24,9 +24,10 @@ To let an account act as other accounts, add its email to `MASQUERADE_OPERATOR_E
 (comma-separated), confirm that address, then open `/masquerade/accounts` while signed in as that
 account.
 
-The deleted-accounts page at `/admin/deleted-users` is open to accounts whose
-`is_soft_delete_admin` column is `true`. Nothing in the app sets it; set it in the database for
-the accounts that should restore deleted ones.
+The deleted-accounts page at `/admin/deleted-users` requires a confirmed address and the
+`is_soft_delete_admin` flag. Set the flag in the database for accounts that should restore deleted
+ones. Operators must stop masquerading before opening the page, and soft-delete admins are
+excluded from the masquerade chooser.
 
 ## Check the wiring
 

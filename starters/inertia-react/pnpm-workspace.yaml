@@ -7,3 +7,6 @@ onlyBuiltDependencies:
   - better-sqlite3
 overrides:
   eslint-plugin-react>eslint: ^10.11.0
+peerDependencyRules:
+  allowedVersions:
+    eslint-plugin-react>eslint: ^10.11.0

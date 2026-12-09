@@ -36,6 +36,8 @@ const reviewedOutsideEffectiveGuard = [
   'root POST /settings/password',
   'root GET,HEAD /account/delete',
   'root POST /account/delete',
+  'root GET,HEAD /admin/deleted-users',
+  'root POST /admin/deleted-users/:id/restore',
 
   // Teams and invitations belong to the raw account, never to the account being viewed.
   'root GET,HEAD /teams',

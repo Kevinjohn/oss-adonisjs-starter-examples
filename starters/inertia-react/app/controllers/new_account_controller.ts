@@ -66,6 +66,7 @@ export default class NewAccountController {
       return response.redirect().toRoute('session.create')
     }
 
+    session.flash('masqueradeClearHistory', true)
     session.flash(
       'success',
       committedMessage

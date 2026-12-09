@@ -17,6 +17,7 @@ package's README explains its options and what the command writes.
 
 ```sh
 node ace add @adonisjs/limiter
+node ace add @adonisjs/bouncer
 pnpm add \
   https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.17.3/kevinjohn-adonisjs-account-kit-0.17.3.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.3/kevinjohn-adonisjs-access-control-0.10.3.tgz \
@@ -288,7 +289,8 @@ Account Kit asks the application for decisions it cannot make itself. The starte
 - `authentication.canAccess` decides whether an account may sign in.
 - `authorize`, `onInvitationAccepted`, `onAccountDeletingTransaction` and `exportAccountData` come
   from Access Control's `accessControlKitCallbacks()`, a package import, so the config file still
-  imports no application code.
+  imports no application code. The snippet uses `prepareAccountDeletion` as the local alias for
+  `teamCallbacks.onAccountDeletingTransaction`.
 
 To keep application imports out of `config/account_kit.ts`, a provider can register some callbacks
 instead (Account Kit's

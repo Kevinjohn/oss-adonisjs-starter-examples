@@ -35,7 +35,8 @@ if (-not $actual.AreAccessRulesProtected -or $actual.GetOwner([Security.Principa
 }
 `
 
-async function preparePrivateMailbox(path: string): Promise<void> {
+/** Creates the mailbox if needed and checks that only its owner can access it. */
+export async function preparePrivateMailbox(path: string): Promise<void> {
   if (process.platform === 'win32') {
     const powershell = join(
       process.env.SystemRoot ?? 'C:\\Windows',

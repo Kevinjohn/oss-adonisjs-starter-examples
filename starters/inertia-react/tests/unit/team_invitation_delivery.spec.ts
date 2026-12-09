@@ -8,6 +8,8 @@ import TeamInvitationsController from '#controllers/team_invitations_controller'
 test.group('team invitation delivery', () => {
   function makeContext() {
     const flashes: Array<[string, string]> = []
+    const authorizedAbilities: string[] = []
+    // These are the only context methods used by the invitation action.
     const ctx = {
       request: {
         async validateUsing() {
@@ -15,11 +17,12 @@ test.group('team invitation delivery', () => {
         },
       },
       auth: { getUserOrFail: () => ({ id: 1 }) },
+      bouncer: { authorize: async (ability: string) => authorizedAbilities.push(ability) },
       response: { redirect: () => ({ toRoute: (route: string) => route }) },
       session: { flash: (key: string, value: string) => flashes.push([key, value]) },
       logger: { error: () => {} },
     } as unknown as HttpContext
-    return { ctx, flashes }
+    return { ctx, flashes, authorizedAbilities }
   }
 
   /** Account Kit's own fake: `using` restores the service when the test ends. */
@@ -35,10 +38,11 @@ test.group('team invitation delivery', () => {
   }
 
   test('says the invitation was sent only when it was', async ({ assert }) => {
-    const { ctx, flashes } = makeContext()
+    const { ctx, flashes, authorizedAbilities } = makeContext()
     using fake = await fakeSend()
     void fake
     await new TeamInvitationsController().store(ctx)
+    assert.deepEqual(authorizedAbilities, ['invitations:manage'])
     assert.deepEqual(flashes, [['success', 'Invitation sent to friend@example.test.']])
   })
 

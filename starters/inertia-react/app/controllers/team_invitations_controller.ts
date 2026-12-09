@@ -5,8 +5,9 @@ import { teamInvitationValidator } from '#validators/team'
 
 /** Sends a team invitation. Access Control's callback decides who may invite to which role. */
 export default class TeamInvitationsController {
-  async store({ auth, logger, request, response, session }: HttpContext) {
+  async store({ auth, bouncer, logger, request, response, session }: HttpContext) {
     const { email, role, params } = await request.validateUsing(teamInvitationValidator)
+    await bouncer.authorize('invitations:manage')
     const actor = auth.getUserOrFail()
     const team = { scopeId: params.scopeId }
     try {

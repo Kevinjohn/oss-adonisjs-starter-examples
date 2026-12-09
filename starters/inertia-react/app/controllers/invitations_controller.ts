@@ -19,7 +19,7 @@ export default class InvitationsController {
     })
   }
 
-  async update({ response, request, logger, session }: HttpContext) {
+  async update({ response, request, logger, session, auth }: HttpContext) {
     const { fullName, password, params } = await request.validateUsing(acceptInvitationValidator)
     sendTokenPageHeaders(response)
     try {
@@ -38,6 +38,8 @@ export default class InvitationsController {
         'Acceptance committed but a follow-up failed'
       )
     }
+    if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Your account is ready. Sign in to open your team.')
     return response.redirect().withQs(false).toRoute('session.create')
   }

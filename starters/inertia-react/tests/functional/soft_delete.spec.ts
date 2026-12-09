@@ -83,13 +83,39 @@ test.group('soft delete', (group) => {
     const member = await UserFactory.merge({ email: 'member@example.test', password }).create()
     const teamId = await createTeam(owner, member)
     const session = new InertiaSession()
-    await session.login(owner.email, password)
+    const login = await session.login(owner.email, password)
     await session.readProps('/account/delete')
     const before = await readCredentialsRevision(owner)
+
+    const cookies = login.headers.getSetCookie().map((cookie) => cookie.split(';', 1)[0])
+    const xsrfCookie = cookies.find((cookie) => cookie.startsWith('XSRF-TOKEN='))
+    assert.isDefined(xsrfCookie)
+    const jsonRefused = await fetch(new URL('/account/delete', process.env.APP_URL!), {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'cookie': cookies.join('; '),
+        'content-type': 'application/json',
+        'origin': process.env.APP_URL!,
+        'x-xsrf-token': decodeURIComponent(xsrfCookie!.slice('XSRF-TOKEN='.length)),
+      },
+      body: JSON.stringify({}),
+      redirect: 'manual',
+    })
+    assert.equal(jsonRefused.status, 409)
+    // The unhandled access-control exception preserves its structured JSON error contract.
+    const jsonBody = (await jsonRefused.json()) as { errors: [{ code: string }] }
+    assert.equal(jsonBody.errors[0].code, 'E_ACCESS_CONTROL_LAST_OWNER')
+
     const refused = await session.request('/account/delete', {})
-    assert.equal(refused.status, 409)
-    const { errors } = (await refused.json()) as { errors: [{ code: string }] }
-    assert.equal(errors[0].code, 'E_ACCESS_CONTROL_LAST_OWNER')
+    assert.equal(refused.status, 302)
+    assert.equal(refused.headers.get('location'), '/account/delete')
+    const deletePage = await session.request('/account/delete')
+    const flashed = (await deletePage.json()) as { flash: { error?: string } }
+    assert.equal(
+      flashed.flash.error,
+      'Transfer ownership of your teams before deleting your account.'
+    )
     await db.assertHas('users', { id: owner.id, deleted_at: null })
     await db.assertHas('users', { id: owner.id, credentials_changed_at: before })
     await db.assertHas('account_sessions', { user_id: owner.id }, 1)
@@ -110,6 +136,7 @@ test.group('soft delete', (group) => {
     await session.login(member.email, password)
     await session.readProps('/account/delete')
     const before = await readCredentialsRevision(member)
+    await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete')
     await database.rawQuery(`
       CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
       WHEN EXISTS (

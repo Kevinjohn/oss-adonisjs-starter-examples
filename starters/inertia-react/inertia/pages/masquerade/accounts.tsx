@@ -2,16 +2,7 @@ import { useEffect, useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
-
-type Mode =
-  | { isMasquerading: false; contextToken: string }
-  | {
-      isMasquerading: true
-      contextToken: string
-      targetId: string
-      access: 'view' | 'edit'
-      expiresAt: string
-    }
+import type { MasqueradeStatus } from '#middleware/inertia_middleware'
 
 /** Renders the operator's masquerade status and the forms that start and stop it. */
 export default function MasqueradeAccounts({
@@ -25,7 +16,7 @@ export default function MasqueradeAccounts({
 }: {
   operatorEmail: string
   canMasquerade: boolean
-  mode: Mode
+  mode: MasqueradeStatus
   accounts: { id: number; email: string }[]
   targetEmail: string | null
   expired: boolean
@@ -74,10 +65,14 @@ export default function MasqueradeAccounts({
             </>
           )}
           <Form route="masquerade_form.stop">
-            <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
-            <button type="submit" className="btn btn--primary">
-              Stop masquerade
-            </button>
+            {({ processing }) => (
+              <>
+                <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
+                <button type="submit" className="btn btn--primary" disabled={processing}>
+                  Stop masquerade
+                </button>
+              </>
+            )}
           </Form>
         </>
       ) : !canMasquerade ? (
@@ -91,19 +86,27 @@ export default function MasqueradeAccounts({
             {accounts.map((account) => (
               <li key={account.id}>
                 <Form route="masquerade_form.start">
-                  <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
-                  <input type="hidden" name="targetId" value={account.id} />
-                  <span>{account.email}</span>{' '}
-                  <label>
-                    Access{' '}
-                    <select name="access" defaultValue="view">
-                      <option value="view">View only</option>
-                      <option value="edit">Can edit</option>
-                    </select>
-                  </label>{' '}
-                  <button type="submit" className="btn btn--primary btn--sm">
-                    Act as {account.email}
-                  </button>
+                  {({ processing }) => (
+                    <>
+                      <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
+                      <input type="hidden" name="targetId" value={account.id} />
+                      <span>{account.email}</span>{' '}
+                      <label>
+                        Access{' '}
+                        <select name="access" defaultValue="view">
+                          <option value="view">View only</option>
+                          <option value="edit">Can edit</option>
+                        </select>
+                      </label>{' '}
+                      <button
+                        type="submit"
+                        className="btn btn--primary btn--sm"
+                        disabled={processing}
+                      >
+                        Act as {account.email}
+                      </button>
+                    </>
+                  )}
                 </Form>
               </li>
             ))}

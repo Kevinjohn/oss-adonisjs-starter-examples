@@ -1,6 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
-/** The example's scope table: Access Control stores a team's id as `scope_id`. */
+/** Creates the teams table whose ids Access Control stores as `scope_id`. */
 export default class extends BaseSchema {
   protected tableName = 'teams'
 

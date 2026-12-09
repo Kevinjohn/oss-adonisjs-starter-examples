@@ -1,5 +1,6 @@
 import { HttpContext } from '@adonisjs/core/http'
 import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
+import type { MasqueradeStatus } from '#middleware/inertia_middleware'
 import User from '#models/user'
 import type { MasqueradeFormFlash } from '#services/masquerade_form_service'
 import { isMasqueradeOperator, masqueradeOperatorEmails } from '#config/operators'
@@ -9,24 +10,26 @@ export default class MasqueradeAccountsController {
   async index({ response, auth, containerResolver, inertia, session }: HttpContext) {
     response.header('Cache-Control', 'private, no-store')
     const operator = auth.use('web').getUserOrFail()
-    const mode = await runtime.service.status(await containerResolver.make(HttpContext))
+    const status = await runtime.service.status(await containerResolver.make(HttpContext))
+    const mode: MasqueradeStatus = status.isMasquerading
+      ? {
+          isMasquerading: true,
+          contextToken: status.contextToken,
+          targetId: status.targetId,
+          access: status.access,
+          expiresAt: status.expiresAt,
+        }
+      : { isMasquerading: false, contextToken: status.contextToken }
     const canMasquerade = isMasqueradeOperator(operator)
     const accounts =
       canMasquerade && !mode.isMasquerading ? await this.#listCandidateAccounts() : []
     const target = mode.isMasquerading ? await User.find(mode.targetId) : null
+    // The chooser uses the raw guard, so this is its own control status.
+    inertia.share({ masquerade: mode })
     return inertia.render('masquerade/accounts', {
       operatorEmail: operator.email,
-      canMasquerade,
       expired: mode.isMasquerading && Date.parse(mode.expiresAt) <= Date.now(),
-      mode: mode.isMasquerading
-        ? {
-            isMasquerading: true as const,
-            contextToken: mode.contextToken,
-            targetId: mode.targetId,
-            access: mode.access,
-            expiresAt: mode.expiresAt,
-          }
-        : { isMasquerading: false as const, contextToken: mode.contextToken },
+      mode,
       accounts: accounts.map((user) => ({ id: user.id, email: user.email })),
       targetEmail: target?.email ?? null,
       outcome: buildFormOutcome(session.flashMessages.get('masquerade')) ?? null,
@@ -35,7 +38,11 @@ export default class MasqueradeAccountsController {
 
   /** Keep the chooser bounded; a production host should add search or pagination. */
   async #listCandidateAccounts() {
-    const query = User.query().select('id', 'email').orderBy('email').limit(50)
+    const query = User.query()
+      .select('id', 'email')
+      .where('is_soft_delete_admin', false)
+      .orderBy('email')
+      .limit(50)
     if (masqueradeOperatorEmails.size) {
       const operators = [...masqueradeOperatorEmails]
       query.whereRaw(`lower(email) not in (${operators.map(() => '?').join(', ')})`, operators)

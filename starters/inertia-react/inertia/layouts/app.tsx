@@ -1,6 +1,6 @@
 import Logo from '~/components/logo'
 import { type ReactNode } from 'react'
-import { House, LogOut, Settings, Users } from 'lucide-react'
+import { House, LogOut, Settings, Users, UserRoundCog } from 'lucide-react'
 import { Form } from '@adonisjs/inertia/react'
 import { usePage } from '@inertiajs/react'
 import FlashToasts from '~/components/flash_toasts'
@@ -14,13 +14,21 @@ import NavLink, { type NavItem } from '~/components/nav_link'
  */
 const nav: NavItem[] = [
   { label: 'Dashboard', route: 'dashboard', icon: House },
-  { label: 'Teams', route: 'teams.index', icon: Users, section: '/teams' },
-  { label: 'Settings', route: 'passwords.edit', icon: Settings, section: '/settings' },
-  { label: 'Delete account', route: 'account_deletion.show' },
+  { label: 'Teams', route: 'teams.index', icon: Users, section: '/teams', accountOnly: true },
+  {
+    label: 'Settings',
+    route: 'profile.edit',
+    icon: Settings,
+    section: '/settings',
+    accountOnly: true,
+  },
+  { label: 'Delete account', route: 'account_deletion.show', accountOnly: true },
 ]
 
+/** Displays the signed-in navigation for the browser's current account mode. */
 export default function AppLayout({ children }: { children: ReactNode }) {
-  const { props } = usePage()
+  const { component, props } = usePage()
+  const masquerading = props.masquerade?.isMasquerading === true
 
   return (
     <>
@@ -37,19 +45,27 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <MasqueradeBanner />
+      {component !== 'masquerade/accounts' && <MasqueradeBanner />}
 
       <nav className="subnav" aria-label="Primary">
         <div className="subnav__inner">
-          {nav.map(({ label, route, icon: Icon, section }) => (
-            <NavLink key={label} route={route} section={section} className="subnav__item">
-              {Icon && <Icon size={14} />}
-              {label}
-            </NavLink>
-          ))}
-          {props.canManageDeletedUsers && (
+          {nav
+            .filter((item) => !masquerading || !item.accountOnly)
+            .map(({ label, route, icon: Icon, section }) => (
+              <NavLink key={label} route={route} section={section} className="subnav__item">
+                {Icon && <Icon size={14} />}
+                {label}
+              </NavLink>
+            ))}
+          {!masquerading && props.canManageDeletedUsers && (
             <NavLink route="deleted_users.index" className="subnav__item">
               Deleted accounts
+            </NavLink>
+          )}
+          {props.canMasquerade && (
+            <NavLink route="masquerade_accounts.index" className="subnav__item">
+              <UserRoundCog size={14} />
+              Masquerade
             </NavLink>
           )}
         </div>

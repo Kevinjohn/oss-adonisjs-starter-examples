@@ -123,7 +123,7 @@ export default function Email({ email, pendingEmail, canRequestChange }: Props) 
                   </span>
                 )}
               </div>
-              <button type="submit" className="btn" disabled={processing}>
+              <button type="submit" className="btn btn--secondary" disabled={processing}>
                 {processing ? 'One moment…' : 'Cancel pending change'}
               </button>
             </div>

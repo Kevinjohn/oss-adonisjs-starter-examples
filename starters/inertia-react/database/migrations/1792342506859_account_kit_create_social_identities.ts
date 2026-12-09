@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the Account Kit social identities table. */
 export default class extends BaseSchema {
   protected tableName = 'social_identities'
 
@@ -14,7 +15,10 @@ export default class extends BaseSchema {
         .inTable('users')
         .onDelete('CASCADE')
       table.string('provider', 64).notNullable()
-      table.string('provider_user_id', 255).collate('utf8mb4_0900_bin').notNullable()
+      const providerUserId = table.string('provider_user_id', 255).notNullable()
+      if (['mysql', 'mysql2'].includes(this.db.dialect.name)) {
+        providerUserId.collate('utf8mb4_0900_bin')
+      }
       table.string('email', 254).nullable()
       table.boolean('email_verified').notNullable().defaultTo(false)
       table.string('name', 255).nullable()

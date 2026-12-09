@@ -12,8 +12,6 @@ const password = 'TeamsPass123!'
 type TeamProps = { role: string; canWrite: boolean; canInvite: boolean }
 
 test.group('teams', (group) => {
-  /** The stored team name. */
-
   /** The owner creates a team through the page and lands on it. */
   async function createTeam(owner: InertiaSession, name: string) {
     await owner.readProps('/teams')
@@ -43,6 +41,22 @@ test.group('teams', (group) => {
     }
   })
 
+  test('lists the signed-in account’s teams by name with their roles', async ({ assert }) => {
+    const account = await UserFactory.merge({ password }).create()
+    const session = new InertiaSession()
+    await session.login(account.email, password)
+    const rockets = await createTeam(session, 'Rockets')
+    const comets = await createTeam(session, 'Comets')
+
+    const { teams } = await session.readProps<{
+      teams: { id: number; name: string; role: string }[]
+    }>('/teams')
+    assert.deepEqual(teams, [
+      { id: comets, name: 'Comets', role: 'owner' },
+      { id: rockets, name: 'Rockets', role: 'owner' },
+    ])
+  })
+
   test('a viewer reads the team but cannot rename it; an editor can', async ({ assert, db }) => {
     await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const owner = new InertiaSession()
@@ -60,13 +74,13 @@ test.group('teams', (group) => {
     // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
     const refused = await viewer.request(`/teams/${teamId}`, { name: 'Viewer was here' }, 'PUT')
     assert.equal(refused.status, 303)
-    const after = await viewer.request(`/teams/${teamId}`)
-    const page = (await after.json()) as { flash: { error?: string } }
-    assert.equal(page.flash.error, 'Access denied')
+    const after = await viewer.readPage(`/teams/${teamId}`)
+    assert.equal(after.flash?.error, 'Access denied')
     await db.assertHas('teams', { id: teamId, name: 'Rockets' })
 
     await editor.readProps(`/teams/${teamId}`)
     const renamed = await editor.request(`/teams/${teamId}`, { name: 'Comets' }, 'PUT')
+    assert.equal(renamed.status, 303)
     assert.equal(renamed.headers.get('location'), `/teams/${teamId}`)
     await db.assertHas('teams', { id: teamId, name: 'Comets' })
 
@@ -89,6 +103,7 @@ test.group('teams', (group) => {
     await outsider.login('outsider@example.test', password)
     const refused = await outsider.request(`/teams/${teamId}`)
     assert.equal(refused.status, 403)
+    // The scope middleware returns its structured forbidden error at this status.
     const body = (await refused.json()) as { errors: Array<{ code: string }> }
     assert.equal(body.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
   })
@@ -107,7 +122,10 @@ test.group('teams', (group) => {
     await db.assertCount('teams', 0)
   })
 
-  test('an editor cannot invite', async ({ assert }) => {
+  test('an editor receives an access refusal and no invitation is stored', async ({
+    assert,
+    db,
+  }) => {
     await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const owner = new InertiaSession()
     await owner.login('owner@example.test', password)
@@ -116,10 +134,14 @@ test.group('teams', (group) => {
 
     const page = await editor.readProps<TeamProps>(`/teams/${teamId}`)
     assert.isFalse(page.canInvite)
-    await editor.request(`/teams/${teamId}/invitations`, {
+    const refused = await editor.request(`/teams/${teamId}/invitations`, {
       email: 'friend@example.test',
       role: 'viewer',
     })
+    assert.equal(refused.status, 302)
+    const refusedPage = await editor.readPage(`/teams/${teamId}`)
+    assert.equal(refusedPage.flash?.error, 'Access denied')
+    await db.assertMissing('account_invitations', { email: 'friend@example.test' })
     assert.isEmpty(await listMessagesTo('friend@example.test'))
   })
 })

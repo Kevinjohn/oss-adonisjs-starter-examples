@@ -7,7 +7,14 @@ import testUtils from '@adonisjs/core/services/test_utils'
  */
 export async function setupAccountDatabase() {
   const cleanup = await testUtils.db().truncate()
-  await cleanup()
-  await db.table('account_transaction_lock').insert({ id: 1, version: 0 }).onConflict('id').ignore()
-  return cleanup
+  const reset = async () => {
+    await cleanup()
+    await db
+      .table('account_transaction_lock')
+      .insert({ id: 1, version: 0 })
+      .onConflict('id')
+      .ignore()
+  }
+  await reset()
+  return reset
 }

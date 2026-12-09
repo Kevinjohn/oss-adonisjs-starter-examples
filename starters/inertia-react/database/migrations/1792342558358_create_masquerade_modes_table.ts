@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the table for active and ended masquerade modes. */
 export default class extends BaseSchema {
   protected tableName = 'masquerade_modes'
 
@@ -18,7 +19,7 @@ export default class extends BaseSchema {
       table.string('revision_nonce', 32).notNullable()
       table.string('state', 6).notNullable()
       table.string('access', 8).nullable()
-      table.string('mode_id', 36).notNullable()
+      table.string('mode_id', 36).nullable()
       table.string('last_transition_id', 36).notNullable()
       table.string('target_id', 255).nullable()
       table.string('target_incarnation', 128).nullable()
@@ -28,6 +29,7 @@ export default class extends BaseSchema {
       table.string('started_at', 24).nullable()
       table.string('expires_at', 24).nullable()
       table.string('updated_at', 24).notNullable()
+      table.string('ended_mode_fingerprint', 64).nullable()
       table.index(['state', 'expires_at', 'updated_at'], 'masquerade_modes_expiry_index')
     })
   }

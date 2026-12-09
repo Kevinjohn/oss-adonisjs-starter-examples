@@ -1,4 +1,8 @@
-import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit'
+import {
+  E_ACCOUNT_KIT_DELIVERY,
+  E_ACCOUNT_KIT_POST_COMMIT,
+  isCommittedFailure,
+} from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import { sendTokenPageHeaders } from '#services/token_page_headers'
@@ -9,8 +13,20 @@ import {
 
 /** Sends verification links and completes verification from the link the address owner opens. */
 export default class EmailVerificationsController {
-  async store({ auth, response, session }: HttpContext) {
-    const result = await kit.emailVerification.send({ userId: auth.getUserOrFail().id })
+  async store({ auth, response, session, logger }: HttpContext) {
+    let result: Awaited<ReturnType<typeof kit.emailVerification.send>>
+    try {
+      result = await kit.emailVerification.send({ userId: auth.getUserOrFail().id })
+    } catch (error) {
+      // The verification request may already be committed; log only a stable event to avoid exposing proof URLs.
+      if (!isCommittedFailure(error)) throw error
+      logger.error({ event: 'email_verification_resend_failed' }, 'verification resend failed')
+      session.flash(
+        'error',
+        'The verification email could not be sent right now. Try again shortly.'
+      )
+      return response.redirect().back()
+    }
     session.flash(
       'success',
       result === 'already_verified'
@@ -46,6 +62,7 @@ export default class EmailVerificationsController {
       )
     }
     if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Email confirmed. Sign in with your new password.')
     return response.redirect().withQs(false).toRoute('session.create')
   }

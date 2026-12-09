@@ -87,6 +87,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     if (error instanceof errors.E_ACCOUNT_KIT_INVALID_SESSION) {
       await ctx.auth.use('web').logout()
       ctx.session.clear()
+      ctx.session.flash('masqueradeClearHistory', true)
       ctx.session.flash('error', 'Your session has ended. Please sign in again.')
       return ctx.response.redirect().toRoute('session.create')
     }
