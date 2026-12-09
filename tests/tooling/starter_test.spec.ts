@@ -194,4 +194,11 @@ test.group('starter smoke test', () => {
       for (const command of commands) assert.notMatch(command, / -- /, document)
     }
   })
+
+  test('the starter builds better-sqlite3 under old and new pnpm build settings', ({ assert }) => {
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    const workspace = readFileSync(`${root}${STARTER}/pnpm-workspace.yaml`, 'utf8')
+    assert.match(workspace, /^allowBuilds:\n(?:  .*\n)*  better-sqlite3: true$/m)
+    assert.match(workspace, /^onlyBuiltDependencies:\n(?:  .*\n)*  - better-sqlite3$/m)
+  })
 })
