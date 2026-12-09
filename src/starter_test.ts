@@ -222,7 +222,6 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     const choices = join(work, 'account_kit_setup_choices.json')
     writeFileSync(choices, readFileSync(SETUP_CHOICES))
     const setupArgs = ['ace', 'account-kit:setup', `--input=${choices}`]
-    options.log(`$ node ${setupArgs.join(' ')}`)
     const preview = await read('node', setupArgs, { cwd: app, env })
     // The pillars echo the choices file; only the diagnostics show what setup read from config.
     let pillars: Record<string, string> | undefined

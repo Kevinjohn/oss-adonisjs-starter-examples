@@ -85,6 +85,10 @@ test.group('starter smoke test', () => {
     const app = calls[1].cwd
     assert.isTrue(calls.slice(1).every((call) => call.cwd === app))
     assert.isFalse(existsSync(app), 'the scaffolded app is removed')
+    assert.lengthOf(
+      log.filter((line) => line.startsWith('$ node ace account-kit:setup ')),
+      1
+    )
     assert.include(
       log,
       'account-kit:setup checked session guard web for #models/user / users / integer'
