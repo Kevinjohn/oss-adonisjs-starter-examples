@@ -8,14 +8,22 @@ export default class TeamInvitationsController {
   async store({ auth, logger, request, response, session }: HttpContext) {
     const { email, role, params } = await request.validateUsing(teamInvitationValidator)
     const actor = auth.getUserOrFail()
+    const team = { scopeId: params.scopeId }
     try {
       await kit.invitations.send({ actorId: actor.id, email, role, scope: String(params.scopeId) })
     } catch (error) {
       if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
         throw error
       logger.error({ event: 'team_invitation_delivery_failed' }, 'Invitation could not be sent')
+      session.flash(
+        'error',
+        error instanceof E_ACCOUNT_KIT_DELIVERY
+          ? `The invitation to ${email} was saved, but the email could not be sent.`
+          : `The invitation to ${email} was saved, but a follow-up step failed. The email may not have been sent.`
+      )
+      return response.redirect().toRoute('teams.show', team)
     }
     session.flash('success', `Invitation sent to ${email}.`)
-    return response.redirect().toRoute('teams.show', { scopeId: params.scopeId })
+    return response.redirect().toRoute('teams.show', team)
   }
 }
