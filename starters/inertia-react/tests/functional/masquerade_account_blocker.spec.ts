@@ -13,7 +13,7 @@ const password = 'CombinedPass123!'
 
 type AccountsProps = { mode: { contextToken: string } }
 
-test.group('Masquerade blocks actor-owned Inertia routes', (group) => {
+test.group('Masquerade account blocker on actor-owned Inertia routes', (group) => {
   async function createActingSession(access: 'view' | 'edit') {
     masqueradeOperatorEmails.add('operator@example.test')
     const actor = await UserFactory.merge({ email: 'operator@example.test', password }).create()
