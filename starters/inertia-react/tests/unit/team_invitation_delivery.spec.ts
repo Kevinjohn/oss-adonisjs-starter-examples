@@ -1,7 +1,8 @@
 import { test } from '@japa/runner'
 import type { HttpContext } from '@adonisjs/core/http'
 import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit'
-import kit from '@kevinjohn/adonisjs-account-kit/services/main'
+import { fakeAccountKit } from '@kevinjohn/adonisjs-account-kit/testing'
+import app from '@adonisjs/core/services/app'
 import TeamInvitationsController from '#controllers/team_invitations_controller'
 
 test.group('team invitation delivery', () => {
@@ -21,27 +22,30 @@ test.group('team invitation delivery', () => {
     return { ctx, flashes }
   }
 
-  function replaceSend(failure?: Error) {
-    const original = kit.invitations.send
-    kit.invitations.send = async () => {
-      if (failure) throw failure
-      return undefined as never
-    }
-    return () => {
-      kit.invitations.send = original
-    }
+  /** Account Kit's own fake: `using` restores the service when the test ends. */
+  function fakeSend(failure?: Error) {
+    return fakeAccountKit(app, {
+      invitations: {
+        send: async () => {
+          if (failure) throw failure
+          return undefined as never
+        },
+      },
+    })
   }
 
-  test('says the invitation was sent only when it was', async ({ assert, cleanup }) => {
+  test('says the invitation was sent only when it was', async ({ assert }) => {
     const { ctx, flashes } = makeContext()
-    cleanup(replaceSend())
+    using fake = await fakeSend()
+    void fake
     await new TeamInvitationsController().store(ctx)
     assert.deepEqual(flashes, [['success', 'Invitation sent to friend@example.test.']])
   })
 
-  test('says the email could not be sent when delivery fails', async ({ assert, cleanup }) => {
+  test('says the email could not be sent when delivery fails', async ({ assert }) => {
     const { ctx, flashes } = makeContext()
-    cleanup(replaceSend(new E_ACCOUNT_KIT_DELIVERY('private mail transport detail')))
+    using fake = await fakeSend(new E_ACCOUNT_KIT_DELIVERY('private mail transport detail'))
+    void fake
     await new TeamInvitationsController().store(ctx)
     assert.deepEqual(flashes, [
       [
@@ -51,12 +55,10 @@ test.group('team invitation delivery', () => {
     ])
   })
 
-  test('says the email may not have been sent when a follow-up fails', async ({
-    assert,
-    cleanup,
-  }) => {
+  test('says the email may not have been sent when a follow-up fails', async ({ assert }) => {
     const { ctx, flashes } = makeContext()
-    cleanup(replaceSend(new E_ACCOUNT_KIT_POST_COMMIT('private observer detail')))
+    using fake = await fakeSend(new E_ACCOUNT_KIT_POST_COMMIT('private observer detail'))
+    void fake
     await new TeamInvitationsController().store(ctx)
     assert.lengthOf(flashes, 1)
     assert.equal(flashes[0]![0], 'error')
