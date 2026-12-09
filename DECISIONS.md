@@ -33,7 +33,7 @@
 4. **VAL-4 and VAL-5 — Keep Masquerade's form controller in its generated shape.** In
    [`starters/inertia-react`](starters/inertia-react), `app/controllers/masquerade_form_controller.ts`
    extends Masquerade's `MasqueradeController` the way `node ace configure
-   @kevinjohn/adonisjs-masquerade` writes it. `start` and `stop` first read the `accept` header to
+@kevinjohn/adonisjs-masquerade` writes it. `start` and `stop` first read the `accept` header to
    hand a JSON request to the package's own action, which validates it; only an HTML form reaches
    the starter's validator. Validating the form first would reject the package's JSON requests.
 
