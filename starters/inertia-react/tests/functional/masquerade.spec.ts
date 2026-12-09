@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
-import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
@@ -152,7 +151,7 @@ test.group('masquerade', (group) => {
     assert.equal(after.headers.get('location'), '/login')
   })
 
-  test('an account that is not an operator cannot start', async ({ assert }) => {
+  test('an account that is not an operator cannot start', async ({ assert, db }) => {
     const { customer, operator } = await createAccounts()
     const session = new InertiaSession()
     await session.login(customer.email, password)
@@ -166,7 +165,7 @@ test.group('masquerade', (group) => {
     assert.equal(refused.headers.get('location'), '/masquerade/accounts')
     const after = await session.props<AccountsProps>('/masquerade/accounts')
     assert.deepEqual(after.outcome, { type: 'error', message: 'You cannot act as that account.' })
-    assert.lengthOf(await db.from('masquerade_modes').where('state', 'active'), 0)
+    await db.assertMissing('masquerade_modes', { state: 'active' })
     const dashboard = await session.props<AppProps>('/dashboard')
     assert.equal(dashboard.user?.email, customer.email)
   })

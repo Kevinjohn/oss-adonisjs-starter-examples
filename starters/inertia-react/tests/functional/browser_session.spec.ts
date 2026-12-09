@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import emitter from '@adonisjs/core/services/emitter'
 import { SessionCollection } from '@adonisjs/session'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
@@ -26,6 +26,7 @@ test.group('browser session', (group) => {
 
   test('a stale credential clears the registry sign-in and the browser session', async ({
     assert,
+    db,
   }) => {
     const password = 'BrowserPass123!'
     const user = await User.create({ email: 'reader@example.test', password })
@@ -38,10 +39,9 @@ test.group('browser session', (group) => {
 
     const sessions = await app.container.make(SessionCollection)
     assert.exists(await sessions.get(staleId))
-    const signIn = await db.from('account_sessions').where('user_id', user.id).first()
-    assert.exists(signIn)
+    await db.assertHas('account_sessions', { user_id: user.id })
     // Simulate an older revision with its registry row still present.
-    await db.from('users').where('id', user.id).update({
+    await database.from('users').where('id', user.id).update({
       credentials_changed_at: '2025-01-01T00:00:00.000Z',
     })
 
@@ -52,7 +52,7 @@ test.group('browser session', (group) => {
     assert.equal(refused.headers.get('location'), '/login')
     assert.notEqual(renewedId, staleId)
     assert.isNull(await sessions.get(staleId))
-    assert.isEmpty(await db.from('account_sessions').where('user_id', user.id))
+    await db.assertMissing('account_sessions', { user_id: user.id })
 
     await browser.login(user.email, password)
     const recovered = await browser.request('/dashboard')
@@ -60,6 +60,6 @@ test.group('browser session', (group) => {
     const signedOut = await browser.request('/logout', {})
     assert.equal(signedOut.status, 302)
     assert.equal(signedOut.headers.get('location'), '/login')
-    assert.isEmpty(await db.from('account_sessions').where('user_id', user.id))
+    await db.assertMissing('account_sessions', { user_id: user.id })
   })
 })

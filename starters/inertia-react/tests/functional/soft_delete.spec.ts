@@ -67,7 +67,7 @@ test.group('soft delete', (group) => {
       const stale = await dashboard(previous)
       assert.equal(stale.headers.get('location'), '/login')
     }
-    assert.notEqual(await revision(member), before)
+    await db.assertMissing('users', { id: member.id, credentials_changed_at: before })
     await db.assertMissing('account_sessions', { user_id: member.id })
     assert.isNull((await accessControl.memberships.find(teamId, member.id)) ?? null)
 
