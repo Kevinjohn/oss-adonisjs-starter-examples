@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
+import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
@@ -47,7 +48,8 @@ export default class TeamsController {
   }
 
   /** Behind `middleware.scope()`: only members reach it. */
-  async show({ auth, bouncer, inertia, membership, request }: HttpContext) {
+  async show(ctx: HttpContext) {
+    const { auth, bouncer, inertia, membership, request } = ctx
     const { params } = await request.validateUsing(showTeamValidator)
     const user = auth.getUserOrFail()
     await bouncer.authorize('team:read')
@@ -62,6 +64,7 @@ export default class TeamsController {
       page.items.map((item) => item.userId)
     )
     const emails = new Map(users.map((member) => [member.id, member.email]))
+    const { view: masquerade } = await runtime.admit(ctx)
     return inertia.render('teams/show', {
       team: { id: team.id, name: team.name },
       role: membership?.role ?? '',
@@ -69,8 +72,12 @@ export default class TeamsController {
         email: emails.get(Number(item.userId)) ?? '',
         role: item.role,
       })),
-      canWrite: await bouncer.allows('team:write'),
-      canInvite: await bouncer.allows('invitations:manage'),
+      // Offer only what this request's masquerade mode lets through: renaming needs edit access,
+      // and invitations are refused while masquerading.
+      canWrite:
+        (!masquerade.isMasquerading || masquerade.access === 'edit') &&
+        (await bouncer.allows('team:write')),
+      canInvite: !masquerade.isMasquerading && (await bouncer.allows('invitations:manage')),
       invitableRoles: [...invitableRoles],
     })
   }

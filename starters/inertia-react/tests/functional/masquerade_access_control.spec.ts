@@ -14,6 +14,7 @@ const password = 'CombinedPass123!'
 
 type AccountsProps = { mode: { contextToken: string } }
 type AppProps = { user?: { email: string } }
+type TeamProps = { canWrite: boolean; canInvite: boolean }
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -38,16 +39,16 @@ test.group('masquerade with access control', (group) => {
       }
       return created
     })
-    return { operator, viewer, editor, team }
+    return { operator, owner, viewer, editor, team }
   }
 
   /** Starts an editable masquerade as `target` and returns the effective account's email. */
-  async function actAs(session: InertiaSession, target: User) {
+  async function actAs(session: InertiaSession, target: User, access = 'edit') {
     const page = await session.props<AccountsProps>('/masquerade/accounts')
     const started = await session.request('/masquerade/start', {
       _masqueradeContext: page.mode.contextToken,
       targetId: String(target.id),
-      access: 'edit',
+      access,
     })
     if (started.headers.get('location') !== '/dashboard')
       throw new Error('Masquerade did not start')
@@ -71,7 +72,7 @@ test.group('masquerade with access control', (group) => {
   })
 
   test('the team sees the masqueraded account, not the operator', async ({ assert, db }) => {
-    const { operator, viewer, editor, team } = await createTeam()
+    const { operator, owner, viewer, editor, team } = await createTeam()
     const session = new InertiaSession()
     await session.login(operator.email, password)
 
@@ -92,6 +93,20 @@ test.group('masquerade with access control', (group) => {
     const renamed = await session.request(`/teams/${team.id}`, { name: 'Comets' }, 'PUT')
     assert.equal(renamed.headers.get('location'), `/teams/${team.id}`)
     await db.assertHas('teams', { id: team.id, name: 'Comets' })
+
+    const editorPage = await session.props<TeamProps>(`/teams/${team.id}`)
+    assert.deepEqual(
+      { canWrite: editorPage.canWrite, canInvite: editorPage.canInvite },
+      { canWrite: true, canInvite: false }
+    )
+    await stop(session)
+
+    assert.equal(await actAs(session, owner, 'view'), 'owner@example.test')
+    const viewOnly = await session.props<TeamProps>(`/teams/${team.id}`)
+    assert.deepEqual(
+      { canWrite: viewOnly.canWrite, canInvite: viewOnly.canInvite },
+      { canWrite: false, canInvite: false }
+    )
     await stop(session)
 
     const restored = await session.props<AppProps>('/dashboard')
