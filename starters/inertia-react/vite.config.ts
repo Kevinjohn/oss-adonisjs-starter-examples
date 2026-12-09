@@ -29,7 +29,8 @@ export default defineConfig({
         '.npmrc',
         '.yarnrc.yml',
         '**/.git/**',
-        '**/tmp/mailbox/**',
+        // tmp/ holds the SQLite database and the development mailbox.
+        '**/tmp/**',
       ],
     },
     watch: {
