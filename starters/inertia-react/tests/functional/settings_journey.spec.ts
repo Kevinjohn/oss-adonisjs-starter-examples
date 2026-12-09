@@ -127,6 +127,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     await first.login(owner.email, currentPassword)
     await second.login(owner.email, currentPassword)
     await unrelated.login(other.email, currentPassword)
+    await db.assertHas('account_sessions', { user_id: other.id })
     const requested = await first.request('/settings/email', {
       email: 'new@example.test',
       currentPassword,
@@ -157,6 +158,7 @@ test.group('profile and email settings HTTP journey', (group) => {
     assert.equal(completed.status, 302)
     assert.include(completed.headers.get('location')!, '/login')
     await db.assertHas('users', { id: owner.id, email: 'new@example.test' })
+    await db.assertMissing('account_sessions', { user_id: other.id })
     const confirmedSignIn = await User.verifyCredentials('new@example.test', currentPassword)
     assert.equal(confirmedSignIn.id, owner.id)
     await assert.rejects(

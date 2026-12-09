@@ -1,5 +1,6 @@
 import MarketingLayout from '~/layouts/marketing'
 
+/** Displays the generic server error page. */
 export default function ServerError() {
   return (
     <main className="home">

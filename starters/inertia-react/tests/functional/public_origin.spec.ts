@@ -2,16 +2,20 @@ import { spawnSync } from 'node:child_process'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 
-/** Lets the production subprocess load its own port and backing stores. */
-function productionEnvironment(origin: string) {
-  const environment: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'production', APP_URL: origin }
-  delete environment.SESSION_DRIVER
-  delete environment.LIMITER_STORE
-  delete environment.PORT
-  return environment
-}
-
 test.group('public origin configuration', () => {
+  /** Lets the production subprocess load its own port and backing stores. */
+  function productionEnvironment(origin: string) {
+    const environment: NodeJS.ProcessEnv = {
+      ...process.env,
+      NODE_ENV: 'production',
+      APP_URL: origin,
+    }
+    delete environment.SESSION_DRIVER
+    delete environment.LIMITER_STORE
+    delete environment.PORT
+    return environment
+  }
+
   test('accepts a public HTTPS origin for production links', ({ assert }) => {
     const result = spawnSync(
       process.execPath,

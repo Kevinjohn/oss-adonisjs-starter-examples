@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `sessions` table. */
 export default class extends BaseSchema {
   protected tableName = 'sessions'
 

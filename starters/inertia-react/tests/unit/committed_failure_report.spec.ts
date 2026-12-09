@@ -14,6 +14,7 @@ test.group('committed failure report', () => {
       const logged: unknown[][] = []
       const record = (...args: unknown[]) => logged.push(args)
       const logger = { error: record, warn: record, info: record, fatal: record }
+      // These are the only context values the committed-failure report reads.
       const ctx = { logger, request: { url: () => '/verify-email' } } as unknown as HttpContext
       const error = new Failure('Delivery failed', {
         cause: new Error(`SMTP rejected the message with ${link}`),

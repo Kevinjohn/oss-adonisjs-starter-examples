@@ -42,7 +42,9 @@ export interface StarterTestOptions {
   /**
    * The `create-adonisjs --kit` source, such as
    * `github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#<ref>`. When omitted,
-   * the committed starter in `root` is served to `create-adonisjs` over local HTTP.
+   * the committed starter in `root` is served to `create-adonisjs` over local HTTP. The supplied
+   * source must match the committed starter in `root`, including `database/schema.ts`, because
+   * generated-file drift is checked against that checkout.
    */
   source?: string
   runner: CommandRunner
@@ -89,6 +91,7 @@ async function serveFile(path: string, name: string) {
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
+  // `listening` on the explicitly configured TCP server guarantees a TCP address is available.
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/${name}`,
     close() {
@@ -111,9 +114,20 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   // The new app runs on its own .env defaults, as it will for its users.
   delete env.HOST
   delete env.LIMITER_STORE
+  let signalExitCode: number | undefined
+  let interruptionCleanup: Promise<void> | undefined
+  const assertRunning = () => {
+    if (signalExitCode !== undefined) throw new SandboxError('Starter smoke test was interrupted.')
+  }
   const run = (command: string, args: string[], where: StarterCommandOptions = {}) => {
+    assertRunning()
     options.log(`$ ${[command, ...args].join(' ')}`)
     return options.runner.run(command, args, { cwd: where.cwd ?? app, env: where.env ?? env })
+  }
+  const read = (command: string, args: string[], where: StarterCommandOptions = {}) => {
+    assertRunning()
+    options.log(`$ ${[command, ...args].join(' ')}`)
+    return options.runner.read(command, args, { cwd: where.cwd ?? app, env: where.env ?? env })
   }
   let server: { url: string; close(): void } | undefined
   const cleanUp = () => {
@@ -122,17 +136,19 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   }
   // An interrupted run stops the command in progress, then removes the scaffolded app and its
   // installed packages.
-  const onSignal = async (signal: NodeJS.Signals) => {
-    await options.runner.stopRunning()
-    cleanUp()
-    process.exit(signal === 'SIGINT' ? 130 : 143)
+  const onSignal = (signal: NodeJS.Signals) => {
+    if (signalExitCode !== undefined) return
+    signalExitCode = signal === 'SIGINT' ? 130 : 143
+    interruptionCleanup = options.runner.stopRunning()
+    // The main cleanup awaits this promise and reports a stop failure.
+    void interruptionCleanup.catch(() => {})
   }
   process.once('SIGINT', onSignal)
   process.once('SIGTERM', onSignal)
   try {
     let source = options.source
     if (!source) {
-      const status = await options.runner.read(
+      const status = await read(
         'git',
         ['status', '--porcelain', '--untracked-files=all', '--', STARTER],
         { cwd: options.root, env }
@@ -207,7 +223,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     writeFileSync(choices, readFileSync(SETUP_CHOICES))
     const setupArgs = ['ace', 'account-kit:setup', `--input=${choices}`]
     options.log(`$ node ${setupArgs.join(' ')}`)
-    const preview = await options.runner.read('node', setupArgs, { cwd: app, env })
+    const preview = await read('node', setupArgs, { cwd: app, env })
     // The pillars echo the choices file; only the diagnostics show what setup read from config.
     let pillars: Record<string, string> | undefined
     let diagnostics: unknown
@@ -217,6 +233,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       // Output that is not JSON leaves both unset, so the check below throws with the full output.
     }
     if (
+      preview.status === null ||
       pillars?.authentication !== 'session guard web' ||
       pillars?.user !== '#models/user / users / integer' ||
       !Array.isArray(diagnostics) ||
@@ -240,6 +257,11 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   } finally {
     process.off('SIGINT', onSignal)
     process.off('SIGTERM', onSignal)
-    cleanUp()
+    try {
+      if (interruptionCleanup) await interruptionCleanup
+    } finally {
+      cleanUp()
+    }
+    if (signalExitCode !== undefined) process.exit(signalExitCode)
   }
 }

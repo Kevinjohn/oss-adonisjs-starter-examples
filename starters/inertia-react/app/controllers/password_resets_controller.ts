@@ -1,7 +1,8 @@
 import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
-import { sendTokenPageHeaders } from '#services/token_page_headers'
+import { ProofResponseHeaders } from '#services/token_page_headers'
+import { ProofSession } from '#services/proof_session'
 import {
   forgotPasswordValidator,
   passwordResetLinkValidator,
@@ -34,13 +35,14 @@ export default class PasswordResetsController {
    */
   async edit({ inertia, request, response }: HttpContext) {
     const { params } = await request.validateUsing(passwordResetLinkValidator)
-    sendTokenPageHeaders(response)
+    ProofResponseHeaders.apply(response)
     const valid = await kit.passwordReset.inspect({ token: params.token })
     return inertia.render('auth/reset_password', { token: params.token, valid })
   }
 
   async update({ request, response, session, logger, auth }: HttpContext) {
     const { password, params } = await request.validateUsing(resetPasswordValidator)
+    const proofSession = await ProofSession.current(auth)
     try {
       await kit.passwordReset.reset({ token: params.token, password })
     } catch (error) {
@@ -50,7 +52,7 @@ export default class PasswordResetsController {
         throw error
       logger.error({ event: 'password_reset_follow_up_failed' }, 'password reset follow-up failed')
     }
-    if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    await ProofSession.revoke(proofSession)
     session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Your password has been reset. Sign in with the new password.')
     return response.redirect().withQs(false).toRoute('session.create')

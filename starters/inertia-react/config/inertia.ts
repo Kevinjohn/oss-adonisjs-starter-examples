@@ -18,4 +18,5 @@ const inertiaConfig = defineConfig({
   },
 })
 
+/** Configures how the server renders Inertia pages. */
 export default inertiaConfig

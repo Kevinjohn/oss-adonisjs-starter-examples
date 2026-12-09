@@ -6,7 +6,8 @@ import HttpExceptionHandler from '#exceptions/handler'
 test.group('CSRF failure flash', () => {
   /** A form post with camelCase secrets in the body, sent by Inertia or as a plain form. */
   function makeFormContext(inertia: boolean) {
-    const flashed: unknown[] = []
+    const flashed: unknown[][] = []
+    // The test supplies only the context members read by the CSRF recovery path.
     const ctx = {
       request: {
         header: (name: string) => (inertia && name === 'X-Inertia' ? 'true' : undefined),
@@ -37,7 +38,7 @@ test.group('CSRF failure flash', () => {
       const { ctx, flashed } = makeFormContext(inertia)
       await new HttpExceptionHandler().handle(new shieldErrors.E_BAD_CSRF_TOKEN(), ctx)
       assert.notInclude(
-        flashed.map((entry) => (entry as unknown[])[0]),
+        flashed.map((entry) => entry[0]),
         'flashExcept'
       )
       assert.deepInclude(flashed, ['flashOnly', ['fullName', 'email']])

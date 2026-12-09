@@ -33,6 +33,7 @@ const authConfig = defineConfig({
   },
 })
 
+/** Registers the native and effective browser session guards. */
 export default authConfig
 
 /**

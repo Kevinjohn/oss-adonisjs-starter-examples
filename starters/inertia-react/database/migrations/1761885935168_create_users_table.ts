@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `users` table. */
 export default class extends BaseSchema {
   protected tableName = 'users'
 

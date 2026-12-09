@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `login_link_tokens` table. */
 export default class extends BaseSchema {
   protected tableName = 'login_link_tokens'
 

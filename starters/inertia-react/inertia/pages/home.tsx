@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react'
 import MarketingLayout from '~/layouts/marketing'
 
+/** Displays the starter’s public home page. */
 export default function Home() {
   return (
     <main className="home">

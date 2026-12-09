@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { CommandOutput, CommandRunner } from '../../src/command_runner.ts'
 
+/** Records the command, arguments and execution context for a test assertion. */
 export interface FakeCall {
   command: string
   args: string[]

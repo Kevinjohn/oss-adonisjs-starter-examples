@@ -4,6 +4,7 @@ import { compose } from '@adonisjs/core/helpers'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import { withSoftDeletes } from '@kevinjohn/adonisjs-lucid-soft-delete'
 
+/** Stores an account with Lucid soft deletion and authentication lookup. */
 export default class User extends compose(UserSchema, withAuthFinder(hash), withSoftDeletes) {
   get initials() {
     const [first, last] = this.fullName ? this.fullName.split(' ') : this.email.split('@')

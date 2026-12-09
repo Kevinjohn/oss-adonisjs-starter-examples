@@ -4,8 +4,10 @@ import { type LucideIcon } from 'lucide-react'
 import { type ReactNode } from 'react'
 import { Link } from '@adonisjs/inertia/react'
 
+/** Names an internal route available to the navigation. */
 export type NavRoute = Parameters<typeof urlFor>[0]
 
+/** Describes a navigation link and the account mode in which it can appear. */
 export type NavItem = {
   label: string
   route: NavRoute

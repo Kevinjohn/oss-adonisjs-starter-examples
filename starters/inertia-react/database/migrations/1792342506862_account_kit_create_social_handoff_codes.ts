@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `social_handoff_codes` table. */
 export default class extends BaseSchema {
   protected tableName = 'social_handoff_codes'
 

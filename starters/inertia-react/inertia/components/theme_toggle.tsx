@@ -5,6 +5,7 @@ import { usePage } from '@inertiajs/react'
 const COOKIE = 'app_theme'
 const ONE_YEAR = 60 * 60 * 24 * 365
 
+/** Switches between the light and dark themes. */
 export default function ThemeToggle() {
   const page = usePage()
   const [theme, setTheme] = useState<'light' | 'dark'>(page.props.preferences?.theme ?? 'light')

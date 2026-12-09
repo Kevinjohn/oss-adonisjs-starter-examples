@@ -3,6 +3,7 @@ import { toast, Toaster } from 'sonner'
 import { router, usePage } from '@inertiajs/react'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 
+/** Displays feedback from the current Inertia page. */
 export default function FlashToasts() {
   const { flash } = usePage()
 

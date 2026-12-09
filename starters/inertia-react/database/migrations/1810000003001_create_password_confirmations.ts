@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `password_confirmations` table. */
 export default class extends BaseSchema {
   protected tableName = 'password_confirmations'
 

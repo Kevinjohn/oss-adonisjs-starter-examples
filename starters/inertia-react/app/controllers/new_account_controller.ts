@@ -8,6 +8,7 @@ import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { signupValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
+/** Shows the signup form and registers accounts through Account Kit. */
 export default class NewAccountController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/signup', {})

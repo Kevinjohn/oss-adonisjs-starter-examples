@@ -22,6 +22,7 @@ function formatAccountErrorMessage(error: InstanceType<typeof errors.E_ACCOUNT_K
   return 'Something went wrong. Please try again.'
 }
 
+/** Handles application failures and supplies safe responses and diagnostics. */
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * In debug mode, the exception handler will display verbose errors

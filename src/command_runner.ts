@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SandboxError } from './errors.ts'
 
+/** Sets the working directory and environment for a command. */
 export interface CommandOptions {
   cwd: string
   env: NodeJS.ProcessEnv
@@ -13,6 +14,7 @@ export interface CommandOutput {
   stdout: string
 }
 
+/** Exposes the exit result and stop operation for a background command. */
 export interface BackgroundProcess {
   /** Resolves with the startup failure or the reason the command exited. */
   exited: Promise<Error>
@@ -189,7 +191,8 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
         try {
           process.kill(-child.pid, signal)
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+          // An exited process group needs no signal. Other system errors must reach the caller.
+          if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
         }
       }
       return {

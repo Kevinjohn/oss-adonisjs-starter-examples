@@ -23,6 +23,7 @@ const encryptionConfig = defineConfig({
   },
 })
 
+/** Configures the application encryption keys. */
 export default encryptionConfig
 
 /**

@@ -47,6 +47,10 @@ const reviewedOutsideEffectiveGuard = [
   // Operator controls: an operator signs out and picks a target as themselves.
   'root POST /logout',
   'root GET,HEAD /masquerade/accounts',
+  // The host's resourceful actions are reviewed here because the package recognizes its own names.
+  'root GET,HEAD /masquerade',
+  'root POST /masquerade/start',
+  'root POST /masquerade/stop',
 ]
 
 const result = spawnSync(

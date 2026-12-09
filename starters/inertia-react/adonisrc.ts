@@ -4,6 +4,7 @@ import { defineConfig } from '@adonisjs/core/app'
 import { generateRegistry } from '@tuyau/core/hooks'
 import { indexPolicies } from '@adonisjs/bouncer'
 
+/** Configures the application providers, preloads, build hooks and test suites. */
 export default defineConfig({
   /*
   |--------------------------------------------------------------------------

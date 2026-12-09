@@ -2,6 +2,14 @@
 import type { routes } from './index.ts'
 
 export interface ApiDefinition {
+  masqueradeAccounts: {
+    index: typeof routes['masquerade_accounts.index']
+  }
+  masqueradeForm: {
+    index: typeof routes['masquerade_form.index']
+    store: typeof routes['masquerade_form.store']
+    destroy: typeof routes['masquerade_form.destroy']
+  }
   home: typeof routes['home']
   newAccount: {
     create: typeof routes['new_account.create']
@@ -66,13 +74,5 @@ export interface ApiDefinition {
   }
   userRestorations: {
     store: typeof routes['user_restorations.store']
-  }
-  masqueradeAccounts: {
-    index: typeof routes['masquerade_accounts.index']
-  }
-  masqueradeForm: {
-    status: typeof routes['masquerade_form.status']
-    start: typeof routes['masquerade_form.start']
-    stop: typeof routes['masquerade_form.stop']
   }
 }

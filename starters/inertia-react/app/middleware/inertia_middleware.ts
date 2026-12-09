@@ -16,6 +16,7 @@ export type MasqueradeStatus =
       expiresAt: string
     }
 
+/** Initializes Inertia and shares the current account and its preferences with pages. */
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
   share(ctx: HttpContext) {
     /**

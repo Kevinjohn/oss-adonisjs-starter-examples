@@ -9,6 +9,7 @@ const fields = [
   { name: 'passwordConfirmation', label: 'Confirm password' },
 ] as const
 
+/** Displays the account registration form. */
 export default function Signup() {
   return (
     <>

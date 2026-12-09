@@ -75,4 +75,5 @@ const bodyParserConfig = defineConfig({
   },
 })
 
+/** Configures the body formats and limits accepted by the HTTP server. */
 export default bodyParserConfig

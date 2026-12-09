@@ -79,6 +79,7 @@ test.group('masquerade', (group) => {
     assert.equal(started.headers.get('location'), '/dashboard')
     const actingResponse = await session.request('/dashboard')
     assert.equal(actingResponse.status, 200)
+    // A successful Inertia dashboard response carries the page props and history directive.
     const { clearHistory: clearActingHistory, props: acting } = (await actingResponse.json()) as {
       clearHistory?: boolean
       props: AppProps
@@ -127,6 +128,7 @@ test.group('masquerade', (group) => {
     assert.equal(stopped.headers.get('location'), '/masquerade/accounts')
     const restoredResponse = await session.request('/dashboard')
     assert.equal(restoredResponse.status, 200)
+    // The response above is the successful Inertia dashboard page after stopping the mode.
     const { clearHistory: clearRestoredHistory, props: restored } =
       (await restoredResponse.json()) as {
         clearHistory?: boolean
@@ -218,6 +220,31 @@ test.group('masquerade', (group) => {
     assert.deepEqual(after.outcome, { type: 'error', message: 'You cannot act as that account.' })
     const dashboard = await session.readProps<AppProps>('/dashboard')
     assert.equal(dashboard.user?.email, operator.email)
+  })
+
+  test('start and stop have separate request budgets for the operator', async ({ assert, db }) => {
+    const { operator, secondOperator } = await createAccounts()
+    const session = new InertiaSession()
+    await session.login(operator.email, password)
+    const { mode } = await session.readProps<AccountsProps>('/masquerade/accounts')
+    const form = {
+      _masqueradeContext: mode.contextToken,
+      targetId: String(secondOperator.id),
+      access: 'view',
+    }
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const refused = await session.request('/masquerade/start', form)
+      assert.equal(refused.headers.get('location'), '/masquerade/accounts')
+    }
+    const throttled = await session.request('/masquerade/start', form)
+    assert.equal(throttled.status, 429)
+
+    const stopped = await session.request('/masquerade/stop', {
+      _masqueradeContext: mode.contextToken,
+    })
+    assert.equal(stopped.headers.get('location'), '/masquerade/accounts')
+    await db.assertMissing('masquerade_modes', { state: 'active' })
   })
 
   test('an operator cannot choose or start masquerade as a soft-delete admin', async ({

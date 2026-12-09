@@ -5,6 +5,7 @@ import { Link } from '@adonisjs/inertia/react'
 import FlashToasts from '~/components/flash_toasts'
 import ThemeToggle from '~/components/theme_toggle'
 
+/** Frames public pages with navigation and the theme control. */
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   const { props } = usePage()
   return (

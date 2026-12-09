@@ -19,6 +19,7 @@ const allKits = ['api', 'hypermedia', 'inertia-react', 'inertia-vue']
 
 const minute = 60_000
 
+/** Describes a validation command or the reason it is skipped. */
 export type CheckStep =
   | { id: string; command: string[]; tests?: 'japa'; timeoutMs: number; skip?: never }
   | { id: string; skip: string; command?: never; tests?: never; timeoutMs?: never }

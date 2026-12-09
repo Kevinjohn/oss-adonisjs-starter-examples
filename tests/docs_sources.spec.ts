@@ -44,8 +44,10 @@ export function sourceProblems(markdown: string, readSource: (path: string) => s
 const readFromRoot = (path: string) => {
   try {
     return readFileSync(join(root, path), 'utf8')
-  } catch {
-    return null
+  } catch (error) {
+    // Missing files produce a source-marker finding. Other read errors should describe the failure.
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null
+    throw error
   }
 }
 
@@ -78,6 +80,7 @@ test.group('sourced documentation snippets', () => {
 })
 
 test('the adoption guide installs the package releases the starter pins', ({ assert }) => {
+  // The committed manifest declares the dependency URL strings being compared.
   const manifest = JSON.parse(readFromRoot('starters/inertia-react/package.json')!) as {
     dependencies: Record<string, string>
   }

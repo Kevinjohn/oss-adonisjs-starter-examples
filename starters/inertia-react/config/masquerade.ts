@@ -56,6 +56,7 @@ function canUseMasqueradePair({
   )
 }
 
+/** Configures the authority, store and permissions for masquerade mode. */
 export default defineConfig<User, HttpContext>({
   authority: nativeAdapter.authority,
   permissions: {

@@ -28,11 +28,11 @@ const knownUserDiagnostics = [
 ]
 
 /** A fake runner whose setup preview prints `stdout`. */
-function runnerWithPreview(stdout: string) {
+function runnerWithPreview(stdout: string, status: number | null = 1) {
   const fake = fakeRunner()
   fake.runner.read = async (command, args, options) => {
     fake.calls.push({ command, args, cwd: options.cwd, env: options.env })
-    return args[1] === 'account-kit:setup' ? { status: 1, stdout } : { status: 0, stdout: '' }
+    return args[1] === 'account-kit:setup' ? { status, stdout } : { status: 0, stdout: '' }
   }
   return fake
 }
@@ -138,6 +138,20 @@ test.group('starter smoke test', () => {
     }
   })
 
+  test('rejects buffered setup output when the setup process was terminated', async ({
+    assert,
+  }) => {
+    const stdout = JSON.stringify({ pillars, diagnostics: [] })
+    const { runner, calls } = runnerWithPreview(stdout, null)
+    await assert.rejects(
+      () => testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} }),
+      exactly(
+        `account-kit:setup did not read the starter's session guard and user model:\n${stdout}`
+      )
+    )
+    assert.notInclude(buildCommandLines(calls), 'pnpm typecheck')
+  })
+
   test('fails when the committed generated files are out of date', async ({ assert }) => {
     const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
     const run = runner.run
@@ -156,7 +170,7 @@ test.group('starter smoke test', () => {
     assert.notInclude(buildCommandLines(calls), 'node ace migration:run')
   })
 
-  test('fails when migration output differs from the committed schema', async ({
+  test('checks an external source against the committed checkout schema', async ({
     assert,
     cleanup,
   }) => {
@@ -277,6 +291,7 @@ test.group('starter smoke test', () => {
       if (args[1] !== 'migration:run') return
       app = options.cwd
       const onSignal = process.listeners('SIGTERM').find((listener) => !before.has(listener))
+      // Replace the non-returning production exit so this test can inspect cleanup and the code.
       process.exit = ((code: number) => {
         exitCode = code
         throw new Error('exited')
@@ -292,6 +307,70 @@ test.group('starter smoke test', () => {
     assert.isTrue(appWhenStopped, 'the command in progress stops before its folder is removed')
     assert.isFalse(existsSync(app))
     assert.deepEqual(new Set(process.listeners('SIGTERM')), before)
+  })
+
+  test('does not dispatch after a pending read completes during interruption', async ({
+    assert,
+    cleanup,
+  }) => {
+    const exit = process.exit
+    cleanup(() => {
+      process.exit = exit
+    })
+    const before = new Set(process.listeners('SIGTERM'))
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    const readStarted: { resolve?: (value: { status: number; stdout: string }) => void } = {}
+    let pendingRead = false
+    const originalRead = runner.read
+    runner.read = async (command, args, options) => {
+      if (args[1] !== 'account-kit:setup') return originalRead(command, args, options)
+      pendingRead = true
+      const signalListener = process.listeners('SIGTERM').find((listener) => !before.has(listener))
+      assert.isFunction(signalListener)
+      signalTask = Promise.resolve(signalListener!('SIGTERM')).then(() => undefined)
+      return new Promise((resolve) => {
+        readStarted.resolve = resolve
+      })
+    }
+
+    let releaseStop: (() => void) | undefined
+    let stopStarted = false
+    runner.stopRunning = async () => {
+      stopStarted = true
+      await new Promise<void>((resolve) => {
+        releaseStop = resolve
+      })
+    }
+    let app = ''
+    let exitCode: number | undefined
+    let signalTask: Promise<void> | undefined
+    const run = runner.run
+    runner.run = async (command, args, options) => {
+      await run(command, args, options)
+      if (args[1] === 'migration:run') {
+        app = options.cwd
+        // Replace process termination so the test can assert cleanup after interruption.
+        process.exit = ((code: number) => {
+          exitCode = code
+          throw new Error('exited')
+        }) as typeof process.exit
+      }
+    }
+
+    const task = testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} })
+    while (!pendingRead || !stopStarted) await new Promise((resolve) => setImmediate(resolve))
+    assert.isTrue(existsSync(app), 'cleanup waits while stopping is pending')
+    readStarted.resolve!({
+      status: 0,
+      stdout: JSON.stringify({ pillars, diagnostics: [] }),
+    })
+    releaseStop!()
+    await assert.rejects(() => task, 'exited')
+    assert.notInclude(buildCommandLines(calls), 'pnpm typecheck')
+    assert.isFalse(existsSync(app), 'the app is removed after interruption cleanup settles')
+    await signalTask
+    await new Promise((resolve) => setImmediate(resolve))
+    assert.equal(exitCode, 143)
   })
 
   test('ships tmp/.gitkeep so a fresh clone can open its SQLite database', async ({ assert }) => {

@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import database from '@adonisjs/lucid/services/db'
 import { UserFactory } from '#database/factories/user_factory'
 import { clearMailbox, requireLinkSentTo } from '#tests/helpers/mailbox'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -20,6 +19,7 @@ test.group('invitation acceptance', (group) => {
 
   test('accepting another account invitation ends the browser’s previous session', async ({
     assert,
+    db,
   }) => {
     const owner = await UserFactory.merge({ email: 'owner@example.test', password }).create()
     const previous = await UserFactory.merge({ email: 'previous@example.test', password }).create()
@@ -37,6 +37,7 @@ test.group('invitation acceptance', (group) => {
     const invitationPath = new URL(await requireLinkSentTo('invitee@example.test')).pathname
     const browser = new InertiaSession()
     await browser.login(previous.email, password)
+    await db.assertHas('account_sessions', { user_id: previous.id })
     await browser.readProps(invitationPath)
     const accepted = await browser.request(invitationPath, {
       fullName: 'Invited User',
@@ -45,12 +46,13 @@ test.group('invitation acceptance', (group) => {
     })
     assert.equal(accepted.status, 302)
     assert.equal(accepted.headers.get('location'), '/login')
-    assert.isNotNull(await database.from('users').where('email', 'invitee@example.test').first())
+    await db.assertHas('users', { email: 'invitee@example.test' })
+    await db.assertMissing('account_sessions', { user_id: previous.id })
 
     const loginPage = await browser.request('/login')
     assert.equal(loginPage.status, 200)
     const dashboard = await browser.request('/dashboard')
     assert.equal(dashboard.headers.get('location'), '/login')
-    assert.isNotNull(await database.from('users').where('id', previous.id).first())
+    await db.assertHas('users', { id: previous.id })
   })
 })

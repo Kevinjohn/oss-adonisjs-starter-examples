@@ -55,6 +55,7 @@ const loggerConfig = defineConfig({
   },
 })
 
+/** Configures application logging and sensitive field redaction. */
 export default loggerConfig
 
 /**

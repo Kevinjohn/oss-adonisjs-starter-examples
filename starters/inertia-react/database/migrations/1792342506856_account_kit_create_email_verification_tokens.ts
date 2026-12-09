@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `email_verification_tokens` table. */
 export default class extends BaseSchema {
   protected tableName = 'email_verification_tokens'
 

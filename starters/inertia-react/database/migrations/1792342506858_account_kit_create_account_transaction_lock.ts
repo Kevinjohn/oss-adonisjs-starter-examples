@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `account_transaction_lock` table. */
 export default class extends BaseSchema {
   protected tableName = 'account_transaction_lock'
 

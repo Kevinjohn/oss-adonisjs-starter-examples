@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Updates the `account_invitations` table. */
 export default class extends BaseSchema {
   protected tableName = 'account_invitations'
 

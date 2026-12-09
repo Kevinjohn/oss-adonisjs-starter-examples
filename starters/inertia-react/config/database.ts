@@ -146,4 +146,5 @@ const dbConfig = defineConfig({
   },
 })
 
+/** Configures the SQLite connection and the generated database schema. */
 export default dbConfig

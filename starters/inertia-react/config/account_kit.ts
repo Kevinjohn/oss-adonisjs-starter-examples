@@ -49,6 +49,7 @@ const notify = createDevelopmentNotifications({
   environment,
 })
 
+/** Configures Account Kit with the starter’s account and team integration. */
 export default defineConfig({
   users,
   enabled: [

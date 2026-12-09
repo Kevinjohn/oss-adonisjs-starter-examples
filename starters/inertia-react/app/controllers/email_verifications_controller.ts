@@ -5,7 +5,8 @@ import {
 } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
-import { sendTokenPageHeaders } from '#services/token_page_headers'
+import { ProofResponseHeaders } from '#services/token_page_headers'
+import { ProofSession } from '#services/proof_session'
 import {
   emailVerificationLinkValidator,
   verifyEmailValidator,
@@ -38,7 +39,7 @@ export default class EmailVerificationsController {
 
   async edit({ inertia, request, response }: HttpContext) {
     const { params } = await request.validateUsing(emailVerificationLinkValidator)
-    sendTokenPageHeaders(response)
+    ProofResponseHeaders.apply(response)
     const valid = await kit.emailVerification.inspect({ token: params.token })
     return inertia.render('auth/verify_email', { token: params.token, valid })
   }
@@ -49,6 +50,7 @@ export default class EmailVerificationsController {
    */
   async update({ request, response, session, logger, auth }: HttpContext) {
     const { password, params } = await request.validateUsing(verifyEmailValidator)
+    const proofSession = await ProofSession.current(auth)
     try {
       await kit.emailVerification.complete({ token: params.token, password })
     } catch (error) {
@@ -61,7 +63,7 @@ export default class EmailVerificationsController {
         'email verification follow-up failed'
       )
     }
-    if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
+    await ProofSession.revoke(proofSession)
     session.flash('masqueradeClearHistory', true)
     session.flash('success', 'Email confirmed. Sign in with your new password.')
     return response.redirect().withQs(false).toRoute('session.create')

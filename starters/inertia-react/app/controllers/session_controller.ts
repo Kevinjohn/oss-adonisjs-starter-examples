@@ -2,6 +2,7 @@ import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { loginValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
+/** Shows the login form and manages the native browser sign-in. */
 export default class SessionController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/login', {})

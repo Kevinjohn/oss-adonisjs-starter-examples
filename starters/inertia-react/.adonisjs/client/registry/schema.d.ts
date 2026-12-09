@@ -8,6 +8,58 @@ import type { routes } from './index.ts'
 export type ParamValue = string | number | bigint | boolean
 
 export interface Registry {
+  'masquerade_accounts.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/masquerade/accounts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
+    }
+  }
+  'masquerade_form.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/masquerade'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['index']>>>
+    }
+  }
+  'masquerade_form.store': {
+    methods: ["POST"]
+    pattern: '/masquerade/start'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/masquerade').startMasqueradeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/masquerade').startMasqueradeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'masquerade_form.destroy': {
+    methods: ["POST"]
+    pattern: '/masquerade/stop'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/masquerade').stopMasqueradeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/masquerade').stopMasqueradeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'home': {
     methods: ["GET","HEAD"]
     pattern: '/'
@@ -428,13 +480,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/account/delete'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/account_deletion').accountDeletionHeadersValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account_deletion').accountDeletionHeadersValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_deletion_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_deletion_controller').default['destroy']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_deletion_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_deletion_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_deletion_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'deleted_users.index': {
@@ -461,58 +513,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'masquerade_accounts.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/masquerade/accounts'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_accounts_controller').default['index']>>>
-    }
-  }
-  'masquerade_form.status': {
-    methods: ["GET","HEAD"]
-    pattern: '/masquerade'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['status']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['status']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['status']>>>
-    }
-  }
-  'masquerade_form.start': {
-    methods: ["POST"]
-    pattern: '/masquerade/start'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/masquerade').startMasqueradeValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/masquerade').startMasqueradeValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['start']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['start']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['start']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'masquerade_form.stop': {
-    methods: ["POST"]
-    pattern: '/masquerade/stop'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/masquerade').stopMasqueradeValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/masquerade').stopMasqueradeValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['stop']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['stop']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/masquerade_form_controller').default['stop']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
 }

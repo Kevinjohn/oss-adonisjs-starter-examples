@@ -36,6 +36,7 @@ export class MasqueradeFormService {
         await runtime.service.start(this.#context, input as StartInput)
       } else {
         const input = body ? stopInput(request, body) : invalidInput
+        // The package checks the stop payload at runtime before changing the mode.
         await runtime.service.stop(this.#context, input as StopInput)
       }
 
@@ -81,5 +82,6 @@ function coerceFormDuration(value: unknown): StartInput['durationSeconds'] {
   if (typeof value !== 'string' || !/^(0|[1-9][0-9]*)$/.test(value))
     return value as StartInput['durationSeconds']
   const number = Number(value)
+  // Preserve an out-of-range value so the package refuses it instead of accepting a rounded number.
   return Number.isSafeInteger(number) ? number : (value as unknown as StartInput['durationSeconds'])
 }

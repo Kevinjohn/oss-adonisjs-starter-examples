@@ -4,6 +4,10 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.store': { paramsTuple?: []; params?: {} }
+    'masquerade_form.destroy': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'new_account.store': { paramsTuple?: []; params?: {} }
@@ -39,12 +43,10 @@ export type ScannedRoutes = {
     'account_deletion.destroy': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
     'user_restorations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
-    'masquerade_form.status': { paramsTuple?: []; params?: {} }
-    'masquerade_form.start': { paramsTuple?: []; params?: {} }
-    'masquerade_form.stop': { paramsTuple?: []; params?: {} }
   }
   GET: {
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.index': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
@@ -62,10 +64,10 @@ export type ScannedRoutes = {
     'teams.show': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.show': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
-    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
-    'masquerade_form.status': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
+    'masquerade_form.index': { paramsTuple?: []; params?: {} }
     'home': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
@@ -83,10 +85,10 @@ export type ScannedRoutes = {
     'teams.show': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.show': { paramsTuple?: []; params?: {} }
     'deleted_users.index': { paramsTuple?: []; params?: {} }
-    'masquerade_accounts.index': { paramsTuple?: []; params?: {} }
-    'masquerade_form.status': { paramsTuple?: []; params?: {} }
   }
   POST: {
+    'masquerade_form.store': { paramsTuple?: []; params?: {} }
+    'masquerade_form.destroy': { paramsTuple?: []; params?: {} }
     'new_account.store': { paramsTuple?: []; params?: {} }
     'session.store': { paramsTuple?: []; params?: {} }
     'password_resets.store': { paramsTuple?: []; params?: {} }
@@ -104,8 +106,6 @@ export type ScannedRoutes = {
     'team_invitations.store': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }
     'account_deletion.destroy': { paramsTuple?: []; params?: {} }
     'user_restorations.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'masquerade_form.start': { paramsTuple?: []; params?: {} }
-    'masquerade_form.stop': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'teams.update': { paramsTuple: [ParamValue]; params: {'scopeId': ParamValue} }

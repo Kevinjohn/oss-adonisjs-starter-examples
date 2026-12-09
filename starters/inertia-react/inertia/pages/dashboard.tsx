@@ -3,6 +3,7 @@ import { LayoutGrid } from 'lucide-react'
 import AppLayout from '~/layouts/app'
 import VerifyEmailNotice from '~/components/verify_email_notice'
 
+/** Shows the account dashboard and verification status. */
 export default function Dashboard() {
   return (
     <Page title="Dashboard" hideTitle>

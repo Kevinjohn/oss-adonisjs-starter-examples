@@ -32,8 +32,12 @@ test('revalidates restored identity pages but preserves same-page fragment navig
       else Reflect.deleteProperty(globalThis, name)
     })
   }
-  let navigate: (() => void) | undefined
-  const subscription = mock.method(router, 'on', (event: string, listener: () => void) => {
+  let navigate:
+    | ((event: {
+        detail: { page: { url: string }; type: 'initial' | 'visit' | 'history' }
+      }) => void)
+    | undefined
+  const subscription = mock.method(router, 'on', (event: string, listener: typeof navigate) => {
     if (event === 'navigate') navigate = listener
     return () => {}
   })
@@ -43,20 +47,37 @@ test('revalidates restored identity pages but preserves same-page fragment navig
   const { installMasqueradeHistoryRecovery }: { installMasqueradeHistoryRecovery(): void } =
     await import(pathToFileURL(app.makePath('inertia/masquerade_history.ts')).href)
   installMasqueradeHistoryRecovery()
-  navigate?.()
+  navigate?.({ detail: { page: { url: '/teams/1#members' }, type: 'initial' } })
+  assert.equal(reloads, 0)
+  navigate?.({ detail: { page: { url: '/teams/1#members' }, type: 'visit' } })
   location.href = 'http://localhost/teams/1#overview'
   events.dispatchEvent(new Event('popstate'))
+  navigate?.({ detail: { page: { url: '/teams/1#overview' }, type: 'history' } })
   assert.equal(reloads, 0)
 
   location.href = 'http://localhost/teams/1?page=2#overview'
   events.dispatchEvent(new Event('popstate'))
   assert.equal(reloads, 1)
   assert.equal(dataset.identityPending, 'true')
+  navigate?.({ detail: { page: { url: '/teams/1?page=2#overview' }, type: 'history' } })
+  assert.equal(reloads, 1)
 
+  delete dataset.identityPending
   storage.clear()
   location.href = 'http://localhost/admin/deleted-users'
-  navigate?.()
+  navigate?.({ detail: { page: { url: '/admin/deleted-users' }, type: 'visit' } })
   location.href = 'http://localhost/dashboard'
   events.dispatchEvent(new Event('popstate'))
   assert.equal(reloads, 2)
+
+  // On a fresh document the browser may restore Inertia history without dispatching popstate.
+  delete dataset.identityPending
+  const navigationTiming = mock.method(performance, 'getEntriesByType', () => [
+    { type: 'back_forward' },
+  ])
+  cleanup(() => navigationTiming.mock.restore())
+  installMasqueradeHistoryRecovery()
+  navigate?.({ detail: { page: { url: '/dashboard' }, type: 'history' } })
+  assert.equal(reloads, 3)
+  assert.equal(dataset.identityPending, 'true')
 })

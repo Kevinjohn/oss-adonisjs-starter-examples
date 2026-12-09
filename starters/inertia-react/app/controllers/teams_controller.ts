@@ -1,4 +1,4 @@
-import type { HttpContext } from '@adonisjs/core/http'
+import { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
@@ -53,8 +53,7 @@ export default class TeamsController {
   }
 
   /** Behind `middleware.scope()`: only members reach it. */
-  async show(ctx: HttpContext) {
-    const { auth, bouncer, inertia, membership, request } = ctx
+  async show({ auth, bouncer, containerResolver, inertia, membership, request }: HttpContext) {
     const { params } = await request.validateUsing(showTeamValidator)
     const user = auth.getUserOrFail()
     await bouncer.authorize('team:read')
@@ -71,7 +70,7 @@ export default class TeamsController {
         page.items.map((item) => item.userId)
       )
     const emailsByUserId = new Map(users.map((member) => [member.id, member.email]))
-    const { view: masquerade } = await runtime.admit(ctx)
+    const { view: masquerade } = await runtime.admit(await containerResolver.make(HttpContext))
     return inertia.render('teams/show', {
       team: { id: team.id, name: team.name },
       role: membership?.role ?? '',

@@ -92,4 +92,5 @@ const shieldConfig = defineConfig({
   },
 })
 
+/** Configures the HTTP response and request protections for the starter. */
 export default shieldConfig

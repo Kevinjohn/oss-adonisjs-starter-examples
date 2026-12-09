@@ -53,6 +53,9 @@ test.group('browser session', (group) => {
     assert.notEqual(renewedId, staleId)
     assert.isNull(await sessions.get(staleId))
     await db.assertMissing('account_sessions', { user_id: user.id })
+    const loginPage = await browser.readPage('/login')
+    // Inertia serializes the history directive beside props on the page object.
+    assert.isTrue((loginPage as { clearHistory?: boolean }).clearHistory)
 
     await browser.login(user.email, password)
     const recovered = await browser.request('/dashboard')

@@ -116,7 +116,8 @@ test.group('Signup recovery', () => {
     )
     const error = await new NewAccountController().store(ctx).catch((caught: unknown) => caught)
     assert.instanceOf(error, vineErrors.E_VALIDATION_ERROR)
-    assert.deepEqual((error as { messages: unknown }).messages, [
+    if (!(error instanceof vineErrors.E_VALIDATION_ERROR)) throw error
+    assert.deepEqual(error.messages, [
       { field: 'email', rule: 'unique', message: 'This email address is already in use.' },
     ])
     assert.deepEqual(routes, [])
@@ -217,6 +218,7 @@ test.group('Signup recovery', () => {
     cleanup(
       replaceMethod(kit.registration, 'register', async () => {
         registered = true
+        // Signup discards the successful registration payload, so the fake need not create it.
         return {} as never
       })
     )

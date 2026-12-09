@@ -6,7 +6,7 @@ import { startMasqueradeValidator, stopMasqueradeValidator } from '#validators/m
 
 const accountsPath = '/masquerade/accounts'
 
-/** Host-owned HTML form adapter. Edit redirect paths and flash handling for this application. */
+/** Negotiates the control request and supplies the starter's redirects and feedback for forms. */
 @inject()
 export default class MasqueradeFormController extends MasqueradeController {
   #form: MasqueradeFormService
@@ -16,12 +16,11 @@ export default class MasqueradeFormController extends MasqueradeController {
     this.#form = form
   }
 
-  override async start({
-    request,
-    response,
-    session,
-    containerResolver,
-  }: HttpContext): Promise<void> {
+  async index({ containerResolver }: HttpContext): Promise<void> {
+    return super.status(await containerResolver.make(HttpContext))
+  }
+
+  async store({ request, response, session, containerResolver }: HttpContext): Promise<void> {
     if (!acceptsHtmlForm(request)) return super.start(await containerResolver.make(HttpContext))
     const [, form] = await request.tryValidateUsing(startMasqueradeValidator, {
       data: { body: request.body() },
@@ -35,12 +34,7 @@ export default class MasqueradeFormController extends MasqueradeController {
     response.redirect().toPath(outcome.type === 'success' ? '/dashboard' : accountsPath)
   }
 
-  override async stop({
-    request,
-    response,
-    session,
-    containerResolver,
-  }: HttpContext): Promise<void> {
+  async destroy({ request, response, session, containerResolver }: HttpContext): Promise<void> {
     if (!acceptsHtmlForm(request)) return super.stop(await containerResolver.make(HttpContext))
     const [, form] = await request.tryValidateUsing(stopMasqueradeValidator, {
       data: { body: request.body() },

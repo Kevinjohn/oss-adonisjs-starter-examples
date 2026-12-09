@@ -11,6 +11,7 @@
 
 import { Env } from '@adonisjs/core/env'
 
+/** Loads and validates the server’s environment variables. */
 export default await Env.create(new URL('../', import.meta.url), {
   // Node
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),

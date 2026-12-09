@@ -1,5 +1,6 @@
 import { Link } from '@adonisjs/inertia/react'
 
+/** Displays the starter logo at the requested size. */
 export default function Logo({ size = 26 }: { size?: number }) {
   return (
     <Link

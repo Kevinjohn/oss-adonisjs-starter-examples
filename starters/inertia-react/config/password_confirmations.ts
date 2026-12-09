@@ -1,5 +1,6 @@
 import { defineConfig } from '@kevinjohn/adonisjs-confirm-action-with-password'
 
+/** Refuses password confirmation requests until an operation is authorized. */
 export default defineConfig({
   window: '5m',
   table: 'password_confirmations',

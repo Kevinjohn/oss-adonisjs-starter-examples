@@ -14,6 +14,7 @@ const limiterConfig = defineConfig({
   },
 })
 
+/** Configures the rate limiter storage used by the app. */
 export default limiterConfig
 
 declare module '@adonisjs/limiter/types' {

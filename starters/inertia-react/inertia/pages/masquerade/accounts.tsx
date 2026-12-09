@@ -64,7 +64,7 @@ export default function MasqueradeAccounts({
               </p>
             </>
           )}
-          <Form route="masquerade_form.stop">
+          <Form route="masquerade_form.destroy">
             {({ processing }) => (
               <>
                 <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />
@@ -85,7 +85,7 @@ export default function MasqueradeAccounts({
           <ul>
             {accounts.map((account) => (
               <li key={account.id}>
-                <Form route="masquerade_form.start">
+                <Form route="masquerade_form.store">
                   {({ processing }) => (
                     <>
                       <input type="hidden" name="_masqueradeContext" value={mode.contextToken} />

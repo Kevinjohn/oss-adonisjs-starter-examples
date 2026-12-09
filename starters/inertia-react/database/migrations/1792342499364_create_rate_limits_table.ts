@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `rate_limits` table. */
 export default class extends BaseSchema {
   protected tableName = 'rate_limits'
 

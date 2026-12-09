@@ -31,6 +31,7 @@ test.group('team invitation delivery', () => {
       invitations: {
         send: async () => {
           if (failure) throw failure
+          // The controller uses only whether delivery resolved, not its receipt.
           return undefined as never
         },
       },

@@ -1,5 +1,6 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
+/** Creates the `masquerade_events` table. */
 export default class extends BaseSchema {
   protected tableName = 'masquerade_events'
 

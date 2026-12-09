@@ -30,15 +30,18 @@
    `start/limiter.ts`. Keeping the generated file lets an adopter compare it with a fresh
    configure run and take later stub changes.
 
-4. **VAL-4 and VAL-5 — Keep Masquerade's form controller in its generated shape.** In
+4. **VAL-4 and VAL-5 — Keep Masquerade's request negotiation ahead of form validation.** In
    [`starters/inertia-react`](starters/inertia-react), `app/controllers/masquerade_form_controller.ts`
-   extends Masquerade's `MasqueradeController` the way `node ace configure
-@kevinjohn/adonisjs-masquerade` writes it. `start` and `stop` first read the `accept` header to
-   hand a JSON request to the package's own action, which validates it; only an HTML form reaches
-   the starter's validator. Validating the form first would reject the package's JSON requests.
+   extends Masquerade's `MasqueradeController`. The start and stop routes read the `Accept` header
+   to hand JSON requests to the package's actions, which validate them. The starter applies its
+   own validator to HTML forms. Validating the form first would reject the package's JSON requests.
 
 5. **AUT-2 — Account Kit checks sign-in credentials.** In
    [`starters/inertia-react`](starters/inertia-react), `SessionController.store` signs in through
    `kit.authentication.login`, so Account Kit applies its sign-in throttles and registers the
    managed session. The `User` model composes `withAuthFinder`; calling `User.verifyCredentials`
    in the controller would bypass Account Kit's sign-in.
+
+6. **RTE-8 — Keep proof verification behind route middleware.** The starter’s proof routes leave
+   token shape checks to their validators and Account Kit. A router matcher would reject malformed
+   tokens before the account blocker and the proof recovery response could run.

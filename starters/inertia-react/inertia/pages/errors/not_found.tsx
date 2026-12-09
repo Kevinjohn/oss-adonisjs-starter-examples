@@ -1,5 +1,6 @@
 import MarketingLayout from '~/layouts/marketing'
 
+/** Explains that the requested page could not be found. */
 export default function NotFound() {
   return (
     <main className="home">

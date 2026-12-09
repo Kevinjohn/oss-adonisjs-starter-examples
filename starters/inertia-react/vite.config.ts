@@ -26,6 +26,7 @@ export function privateFilesDenyPatterns(root: string): string[] {
   return [...roots].map((path) => `${path.replace(/[\\^$.*+?()[\]{}|!]/g, '\\$&')}/tmp/**`)
 }
 
+/** Configures the starter’s Vite build and development file restrictions. */
 export default defineConfig({
   plugins: [
     react(),

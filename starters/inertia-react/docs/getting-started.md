@@ -56,6 +56,9 @@ separate from the development database, mailbox and server.
   Point the connection at a persistent path, or use another database, before the first migration.
 - Set `APP_URL` to the public HTTPS origin. Account links are built from it.
 - Keep `SESSION_DRIVER=database`. Account Kit needs a server-side session store it can revoke.
+- Schedule `node ace masquerade:prune` to expire old masquerade modes. The starter uses
+  `retention: 'host-managed'`, so that command leaves audit events in the database. Set and
+  apply an audit retention policy before using Masquerade in production.
 - Proof links carry a one-time token in the URL path. Configure reverse-proxy, CDN and hosting
   access logs to redact the token segment on `/reset-password/:token`, `/verify-email/:token`,
   `/confirm-email/:token` and `/invitation/:token`.

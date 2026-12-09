@@ -4,9 +4,12 @@ import type { HttpContext } from '@adonisjs/core/http'
  * Sends no-store and no-referrer headers on an application-owned bearer-proof response, including
  * redirects and errors.
  */
-export function sendTokenPageHeaders(response: HttpContext['response']) {
-  response.header('Cache-Control', 'no-store')
-  response.header('Referrer-Policy', 'no-referrer')
+export class ProofResponseHeaders {
+  /** Protects a response that uses a one-time proof. */
+  static apply(response: HttpContext['response']) {
+    response.header('Cache-Control', 'no-store')
+    response.header('Referrer-Policy', 'no-referrer')
+  }
 }
 
 /**

@@ -124,6 +124,8 @@ clears a browser's session when Account Kit no longer accepts its credential, fo
 password reset on another device. It is opt-in: Account Kit does not register it. Add it to the
 browser router stack only; it reads the session guard named in Account Kit's `authentication`
 config and throws on each request if that guard is not an `accountKitSessionGuard`.
+The Inertia React starter wraps that middleware to clear cached Inertia history when it revokes
+the browser's session. Register the wrapper in the same position if your app uses that behavior.
 
 **Session store.** Account Kit's signed-in device management needs a server-side store it can
 revoke. Hypermedia accepts only `SESSION_DRIVER=database`; the Inertia apps also accept `memory`

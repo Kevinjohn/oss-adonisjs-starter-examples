@@ -8,6 +8,30 @@ export type { Route, Path } from './schema.d.ts'
 const placeholder: any = {}
 
 const routes = {
+  'masquerade_accounts.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/masquerade/accounts',
+    tokens: [[0,"masquerade"],[0,"accounts"]],
+    types: placeholder as Registry['masquerade_accounts.index']['types'],
+  },
+  'masquerade_form.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/masquerade',
+    tokens: [[0,"masquerade"]],
+    types: placeholder as Registry['masquerade_form.index']['types'],
+  },
+  'masquerade_form.store': {
+    methods: ["POST"],
+    pattern: '/masquerade/start',
+    tokens: [[0,"masquerade"],[0,"start"]],
+    types: placeholder as Registry['masquerade_form.store']['types'],
+  },
+  'masquerade_form.destroy': {
+    methods: ["POST"],
+    pattern: '/masquerade/stop',
+    tokens: [[0,"masquerade"],[0,"stop"]],
+    types: placeholder as Registry['masquerade_form.destroy']['types'],
+  },
   'home': {
     methods: ["GET","HEAD"],
     pattern: '/',
@@ -217,30 +241,6 @@ const routes = {
     pattern: '/admin/deleted-users/:id/restore',
     tokens: [[0,"admin"],[0,"deleted-users"],[1,"id"],[0,"restore"]],
     types: placeholder as Registry['user_restorations.store']['types'],
-  },
-  'masquerade_accounts.index': {
-    methods: ["GET","HEAD"],
-    pattern: '/masquerade/accounts',
-    tokens: [[0,"masquerade"],[0,"accounts"]],
-    types: placeholder as Registry['masquerade_accounts.index']['types'],
-  },
-  'masquerade_form.status': {
-    methods: ["GET","HEAD"],
-    pattern: '/masquerade',
-    tokens: [[0,"masquerade"]],
-    types: placeholder as Registry['masquerade_form.status']['types'],
-  },
-  'masquerade_form.start': {
-    methods: ["POST"],
-    pattern: '/masquerade/start',
-    tokens: [[0,"masquerade"],[0,"start"]],
-    types: placeholder as Registry['masquerade_form.start']['types'],
-  },
-  'masquerade_form.stop': {
-    methods: ["POST"],
-    pattern: '/masquerade/stop',
-    tokens: [[0,"masquerade"],[0,"stop"]],
-    types: placeholder as Registry['masquerade_form.stop']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

@@ -21,8 +21,22 @@ export default class MasqueradeAccountsController {
         }
       : { isMasquerading: false, contextToken: status.contextToken }
     const canMasquerade = isMasqueradeOperator(operator)
-    const accounts =
-      canMasquerade && !mode.isMasquerading ? await this.#listCandidateAccounts() : []
+    let accounts: User[] = []
+    if (canMasquerade && !mode.isMasquerading) {
+      const candidates = User.query()
+        .select('id', 'email')
+        .where('is_soft_delete_admin', false)
+        .orderBy('email')
+        .limit(50)
+      if (masqueradeOperatorEmails.size) {
+        const operators = [...masqueradeOperatorEmails]
+        candidates.whereRaw(
+          `lower(email) not in (${operators.map(() => '?').join(', ')})`,
+          operators
+        )
+      }
+      accounts = await candidates
+    }
     const target = mode.isMasquerading ? await User.find(mode.targetId) : null
     // The chooser uses the raw guard, so this is its own control status.
     inertia.share({ masquerade: mode })
@@ -34,20 +48,6 @@ export default class MasqueradeAccountsController {
       targetEmail: target?.email ?? null,
       outcome: buildFormOutcome(session.flashMessages.get('masquerade')) ?? null,
     })
-  }
-
-  /** Keep the chooser bounded; a production host should add search or pagination. */
-  async #listCandidateAccounts() {
-    const query = User.query()
-      .select('id', 'email')
-      .where('is_soft_delete_admin', false)
-      .orderBy('email')
-      .limit(50)
-    if (masqueradeOperatorEmails.size) {
-      const operators = [...masqueradeOperatorEmails]
-      query.whereRaw(`lower(email) not in (${operators.map(() => '?').join(', ')})`, operators)
-    }
-    return query
   }
 }
 

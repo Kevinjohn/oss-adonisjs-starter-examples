@@ -3,6 +3,7 @@ import { errors as accessControlErrors } from '@kevinjohn/adonisjs-access-contro
 import type { HttpContext } from '@adonisjs/core/http'
 import { prepareAccountDeletion } from '#config/account_kit'
 import User from '#models/user'
+import { accountDeletionHeadersValidator } from '#validators/account_deletion'
 
 /** Shows the deletion page and soft deletes the signed-in account on confirmation. */
 export default class AccountDeletionController {
@@ -27,12 +28,11 @@ export default class AccountDeletionController {
       })
     } catch (error) {
       // The ownership guard refuses deletion without changing the account or its session.
-      if (
-        !(error instanceof accessControlErrors.E_ACCESS_CONTROL_LAST_OWNER) ||
-        (!request.header('X-Inertia') && !request.header('Accept')?.includes('text/html'))
-      ) {
-        throw error
-      }
+      if (!(error instanceof accessControlErrors.E_ACCESS_CONTROL_LAST_OWNER)) throw error
+      const { headers } = await request.validateUsing(accountDeletionHeadersValidator)
+      const html =
+        headers.accept?.includes('text/html') && request.accepts(['html', 'json']) === 'html'
+      if (!headers['x-inertia'] && !html) throw error
       session.flash('error', 'Transfer ownership of your teams before deleting your account.')
       return response.redirect().toRoute('account_deletion.show')
     }

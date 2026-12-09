@@ -11,6 +11,7 @@
 
 import limiter from '@adonisjs/limiter/services/main'
 
+/** Builds the default HTTP rate limiter. */
 export const throttle = limiter.define('global', () => {
   return limiter.allowRequests(10).every('1 minute')
 })

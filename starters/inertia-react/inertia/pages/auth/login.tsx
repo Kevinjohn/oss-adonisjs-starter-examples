@@ -7,6 +7,7 @@ const fields = [
   { name: 'password', label: 'Password' },
 ] as const
 
+/** Displays the browser login form. */
 export default function Login() {
   return (
     <>

@@ -31,4 +31,5 @@ const viteBackendConfig = defineConfig({
   },
 })
 
+/** Configures how the server resolves Vite assets. */
 export default viteBackendConfig
