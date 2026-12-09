@@ -7,6 +7,7 @@ type SharedContext = HttpContext & {
   inertia?: { share(values: Record<string, unknown>): unknown }
 }
 
+/** Shares the masquerade status the request was admitted under with the view and Inertia pages. */
 export default class ShareMasqueradeStatusMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     // Keep public, login/logout and raw control routes outside the status-store boundary.

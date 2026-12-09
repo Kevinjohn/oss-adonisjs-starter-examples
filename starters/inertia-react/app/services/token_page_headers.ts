@@ -1,12 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
-/** Protect application-owned bearer-proof responses, including redirects and errors. */
+/**
+ * Sends no-store and no-referrer headers on an application-owned bearer-proof response, including
+ * redirects and errors.
+ */
 export function sendTokenPageHeaders(response: HttpContext['response']) {
   response.header('Cache-Control', 'no-store')
   response.header('Referrer-Policy', 'no-referrer')
 }
 
-/** Match only the application-owned proof routes, before routing or body parsing. */
+/**
+ * Parses a request for an application-owned proof route, before routing or body parsing, or returns
+ * null for any other request.
+ */
 export function parseProofRequest(request: HttpContext['request']) {
   if (!['GET', 'POST'].includes(request.method())) return null
   const match = /^\/(reset-password|verify-email|confirm-email|invitation)\/([^/]+)\/?$/.exec(

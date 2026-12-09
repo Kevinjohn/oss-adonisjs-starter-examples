@@ -2,6 +2,7 @@ import User from '#models/user'
 import { manageDeletedUsers } from '#abilities/main'
 import type { HttpContext } from '@adonisjs/core/http'
 
+/** Lists soft-deleted accounts to soft-delete administrators only. */
 export default class DeletedUsersController {
   /** Lists soft-deleted accounts, most recently deleted first. */
   async index({ bouncer, inertia }: HttpContext) {

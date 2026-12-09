@@ -11,6 +11,7 @@ const fields = [
   { name: 'currentPassword', label: 'Current password' },
 ] as const
 
+/** Renders the form that updates the signed-in account's profile. */
 export default function Profile({ profile }: Props) {
   return (
     <Section

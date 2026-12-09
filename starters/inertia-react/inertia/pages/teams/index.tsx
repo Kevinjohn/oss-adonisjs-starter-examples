@@ -2,6 +2,7 @@ import { Form, Link } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
+/** Renders the signed-in account's teams and the form that creates one. */
 export default function TeamsIndex({
   teams,
 }: {

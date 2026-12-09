@@ -3,6 +3,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import { errors } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 
+/** Refuses an account whose email address is unconfirmed, redirecting it to the dashboard. */
 export default class VerifiedAccountMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     const selectedGuard = ctx.auth.authenticatedViaGuard

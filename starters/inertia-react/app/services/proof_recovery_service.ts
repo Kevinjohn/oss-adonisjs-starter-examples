@@ -2,6 +2,10 @@ import type { HttpContext } from '@adonisjs/core/http'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { parseProofRequest } from '#services/token_page_headers'
 
+/**
+ * Chooses where a failed proof-link form returns: the proof itself while it is still valid, or its
+ * fallback page.
+ */
 export class ProofRecoveryService {
   /** Only an existing proof may retain its bearer URL during correctable form recovery. */
   async path(request: HttpContext['request']) {

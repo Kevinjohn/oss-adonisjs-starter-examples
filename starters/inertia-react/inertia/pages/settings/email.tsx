@@ -12,6 +12,7 @@ const requestFields = [
 ] as const
 const cancelFields = [{ name: 'cancelCurrentPassword', label: 'Current password' }] as const
 
+/** Renders the email settings: the change request form and the pending change's cancel form. */
 export default function Email({ email, pendingEmail, canRequestChange }: Props) {
   return (
     <Section

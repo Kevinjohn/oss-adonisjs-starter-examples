@@ -27,6 +27,9 @@ const fullNameFrom = (data: unknown) => {
  */
 const teamCallbacks = accessControlKitCallbacks()
 
+/**
+ * Removes the account's team memberships inside the deletion transaction, and refuses a team owner.
+ */
 export const prepareAccountDeletion = teamCallbacks.onAccountDeletingTransaction
 
 const users = createLucidAdapter(loadUser, {

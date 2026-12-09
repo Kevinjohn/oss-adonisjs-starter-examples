@@ -2,6 +2,7 @@ import { Form } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
+/** Renders the confirmation form that deletes the signed-in account. */
 export default function DeleteAccount() {
   return (
     <Page title="Delete your account">

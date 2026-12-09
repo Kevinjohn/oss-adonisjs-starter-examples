@@ -11,6 +11,9 @@ const fields = [
   { name: 'passwordConfirmation', label: 'Confirm password' },
 ] as const
 
+/**
+ * Renders the invitation form that creates the account, or explains that the link cannot be used.
+ */
 export default function AcceptInvitation({ token, email }: Props) {
   if (!email) {
     return (

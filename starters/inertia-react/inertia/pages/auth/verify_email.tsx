@@ -10,6 +10,10 @@ const fields = [
   { name: 'passwordConfirmation', label: 'Confirm password' },
 ] as const
 
+/**
+ * Renders the form that confirms an email address and sets its password, or explains that the link
+ * cannot be used.
+ */
 export default function VerifyEmail({ token, valid, user }: Props) {
   if (!valid) {
     return (

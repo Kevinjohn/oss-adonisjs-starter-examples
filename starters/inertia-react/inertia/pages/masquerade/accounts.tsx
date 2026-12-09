@@ -13,6 +13,7 @@ type Mode =
       expiresAt: string
     }
 
+/** Renders the operator's masquerade status and the forms that start and stop it. */
 export default function MasqueradeAccounts({
   operatorEmail,
   canMasquerade,

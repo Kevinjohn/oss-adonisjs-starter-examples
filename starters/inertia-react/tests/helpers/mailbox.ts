@@ -5,6 +5,7 @@ import app from '@adonisjs/core/services/app'
 /** The test mailbox configured in `config/account_kit.ts`. */
 const mailbox = () => app.tmpPath('mailbox-test')
 
+/** Removes every message from the test mailbox. */
 export async function clearMailbox() {
   await rm(mailbox(), { recursive: true, force: true })
 }

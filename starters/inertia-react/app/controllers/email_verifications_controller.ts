@@ -7,6 +7,7 @@ import {
   verifyEmailValidator,
 } from '#validators/email_verification'
 
+/** Sends verification links and completes verification from the link the address owner opens. */
 export default class EmailVerificationsController {
   async store({ auth, response, session }: HttpContext) {
     const result = await kit.emailVerification.send({ userId: auth.getUserOrFail().id })

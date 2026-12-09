@@ -2,6 +2,7 @@ import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import { updateProfileValidator } from '#validators/profile'
 
+/** Shows the signed-in account's profile and updates it after the current password is confirmed. */
 export default class ProfileController {
   async edit({ auth, inertia }: HttpContext) {
     const user = auth.getUserOrFail()

@@ -1,7 +1,10 @@
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 
-/** Start each account journey from a migrated, empty database and restore it afterward. */
+/**
+ * Starts each account journey from a migrated, empty database and returns the cleanup that restores
+ * it.
+ */
 export async function setupAccountDatabase() {
   const cleanup = await testUtils.db().truncate()
   await cleanup()

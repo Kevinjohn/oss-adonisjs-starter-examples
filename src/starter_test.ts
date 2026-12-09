@@ -21,6 +21,9 @@ export const STARTER = 'starters/inertia-react'
 
 const SETUP_CHOICES = new URL('./starter_setup_choices.json', import.meta.url)
 
+/**
+ * Configures one starter smoke test: the repository, the template source, the runner and the log.
+ */
 export interface StarterTestOptions {
   root: string
   /**

@@ -25,6 +25,10 @@ function controlForm(keys: readonly string[]) {
   })
 }
 
+/**
+ * Validates the framing and field names of the start masquerade form; the package validates the
+ * values.
+ */
 export const startMasqueradeValidator = controlForm([
   ...commonKeys,
   'targetId',
@@ -33,6 +37,7 @@ export const startMasqueradeValidator = controlForm([
   'access',
 ])
 
+/** Validates the framing and field names of the stop masquerade form. */
 export const stopMasqueradeValidator = controlForm(commonKeys)
 
 function hasValidFormFraming(

@@ -10,6 +10,7 @@ const fields = [
   { name: 'passwordConfirmation', label: 'Confirm new password', autoComplete: 'new-password' },
 ] as const
 
+/** Renders the form that changes the signed-in account's password. */
 export default function Password() {
   return (
     <Section

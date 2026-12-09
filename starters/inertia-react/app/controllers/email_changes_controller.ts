@@ -7,6 +7,10 @@ import {
 import type { HttpContext } from '@adonisjs/core/http'
 import { requestEmailChangeValidator } from '#validators/email_change'
 
+/**
+ * Shows the email settings and requests a change of address after the current password is
+ * confirmed.
+ */
 export default class EmailChangesController {
   async edit({ auth, inertia }: HttpContext) {
     const user = auth.getUserOrFail()

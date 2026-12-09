@@ -4,6 +4,7 @@ import { errors, passwordChangeRevision } from '@kevinjohn/adonisjs-account-kit'
 import type { HttpContext } from '@adonisjs/core/http'
 import { changePasswordValidator } from '#validators/password'
 
+/** Shows the password settings and changes the signed-in account's password. */
 export default class PasswordsController {
   async edit({ inertia }: HttpContext) {
     return inertia.render('settings/password', {})

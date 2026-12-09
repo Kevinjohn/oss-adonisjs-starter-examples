@@ -2,6 +2,7 @@ import { Form } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
+/** Renders one team's members and, when allowed, the rename and invitation forms. */
 export default function TeamShow({
   team,
   role,

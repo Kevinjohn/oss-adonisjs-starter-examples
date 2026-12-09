@@ -8,6 +8,7 @@ import {
   resetPasswordValidator,
 } from '#validators/password_reset'
 
+/** Requests a password reset link and resets the password from that link. */
 export default class PasswordResetsController {
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/forgot_password', {})

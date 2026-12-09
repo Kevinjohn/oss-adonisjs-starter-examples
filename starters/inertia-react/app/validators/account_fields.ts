@@ -1,6 +1,6 @@
 import vine, { SimpleMessagesProvider } from '@vinejs/vine'
 
-// Only the account forms use this application's English copy.
+/** Holds this application's English copy for the account forms; only they use it. */
 export const accountMessages = new SimpleMessagesProvider(
   {
     'required': '{{ field }} is required.',
@@ -24,9 +24,9 @@ export const accountMessages = new SimpleMessagesProvider(
 )
 
 /**
- * Shared rules for email and password.
+ * Builds the account email field. Account Kit stores addresses trimmed and lowercase, so the
+ * unique check must compare them that way.
  */
-// Account Kit stores addresses trimmed and lowercase, so the unique check must compare them that way.
 export const email = () => vine.string().trim().toLowerCase().email().maxLength(254)
 
 const passwordLimits = { minLength: 8, maxLength: 256 } as const
@@ -61,6 +61,7 @@ const passwordLength = vine.createRule(
   }
 )
 
+/** Builds the account password field, counting Unicode code points as Account Kit does. */
 export const password = () => vine.string().use(passwordLength())
 
 /**

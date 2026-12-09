@@ -7,11 +7,13 @@ import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 
 type FormAction = 'start' | 'stop'
 type FormBody = Record<string, unknown>
+/** The outcome of one masquerade form submission, flashed for the next page. */
 export type MasqueradeFormFlash =
   { type: 'success'; action: 'started' | 'stopped' } | { type: 'error'; code: MasqueradeErrorCode }
 
 const invalidInput = { __invalidHttpInput: true }
 
+/** Starts or stops masquerade from an HTML form and reports the outcome as a flash value. */
 @inject()
 export class MasqueradeFormService {
   #context: HttpContext

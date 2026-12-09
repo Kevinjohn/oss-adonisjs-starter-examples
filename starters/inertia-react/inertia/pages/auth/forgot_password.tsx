@@ -4,6 +4,7 @@ import { Form, Link } from '@adonisjs/inertia/react'
 
 const fields = [{ name: 'email', label: 'Email' }] as const
 
+/** Renders the form that requests a password reset link. */
 export default function ForgotPassword() {
   return (
     <>

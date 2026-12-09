@@ -118,6 +118,11 @@ class DevelopmentMailbox implements AccountMailService {
   }
 }
 
+/**
+ * Creates Account Kit notifications that write each email to a private local folder.
+ *
+ * @throws `InvalidArgumentsException` in production, where a real email transport is required.
+ */
 export function createDevelopmentNotifications(options: {
   directory: string
   brandName: string

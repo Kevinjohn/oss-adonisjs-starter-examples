@@ -8,6 +8,7 @@ export interface CommandOptions {
   env: NodeJS.ProcessEnv
 }
 
+/** The exit status and standard output of a finished command. */
 export interface CommandOutput {
   status: number | null
   stdout: string

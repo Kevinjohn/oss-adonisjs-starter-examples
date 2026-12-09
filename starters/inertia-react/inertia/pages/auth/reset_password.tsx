@@ -10,6 +10,10 @@ const fields = [
   { name: 'passwordConfirmation', label: 'Confirm new password' },
 ] as const
 
+/**
+ * Renders the form that sets a new password from a reset link, or explains that the link cannot be
+ * used.
+ */
 export default function ResetPassword({ token, valid, user }: Props) {
   if (!valid) {
     return (

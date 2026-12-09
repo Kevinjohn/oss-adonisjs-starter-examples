@@ -4,6 +4,7 @@ import type { InertiaProps } from '~/types'
 
 type Props = InertiaProps<{ token: string; valid: boolean }>
 
+/** Renders the form that confirms a new email address, or explains that the link cannot be used. */
 export default function ConfirmEmailChange({ token, valid, user }: Props) {
   if (!valid) {
     return (

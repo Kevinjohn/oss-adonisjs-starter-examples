@@ -2,6 +2,7 @@ import { Form } from '@adonisjs/inertia/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
+/** Renders the deleted accounts, each with a form that restores it. */
 export default function DeletedUsers({
   users,
 }: {

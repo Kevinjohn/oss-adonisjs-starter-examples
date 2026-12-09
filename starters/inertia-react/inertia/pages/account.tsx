@@ -1,6 +1,7 @@
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
+/** Renders the protected page that only a signed-in account with a confirmed email reaches. */
 export default function Account() {
   return (
     <Page

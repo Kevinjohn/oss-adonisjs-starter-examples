@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { prepareAccountDeletion } from '#config/account_kit'
 import User from '#models/user'
 
+/** Shows the deletion page and soft deletes the signed-in account on confirmation. */
 export default class AccountDeletionController {
   /** Shows the confirmation page. */
   async show({ inertia }: HttpContext) {

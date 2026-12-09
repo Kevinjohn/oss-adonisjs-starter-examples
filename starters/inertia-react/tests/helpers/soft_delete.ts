@@ -4,6 +4,7 @@ import accessControl from '#config/access_control'
 import { TeamFactory } from '#database/factories/team_factory'
 import type User from '#models/user'
 
+/** Creates a team owned by `owner` with `member` as a viewer, and returns its id. */
 export async function createTeam(owner: User, member: User) {
   return new TransactionManager(db).run(async (trx) => {
     const team = await TeamFactory.client(trx).create()
@@ -18,6 +19,7 @@ export async function createTeam(owner: User, member: User) {
   })
 }
 
+/** Returns the `adonis-session` cookie a response sets, as a `name=value` pair, or undefined. */
 export function cookie(response: Response) {
   return response.headers
     .getSetCookie()
@@ -25,6 +27,7 @@ export function cookie(response: Response) {
     ?.split(';', 1)[0]
 }
 
+/** Requests the dashboard with the given cookie header, without following redirects. */
 export function dashboard(cookieHeader: string) {
   return fetch(new URL('/dashboard', process.env.APP_URL!), {
     headers: { cookie: cookieHeader },
@@ -32,6 +35,7 @@ export function dashboard(cookieHeader: string) {
   })
 }
 
+/** Reads the user's credentials revision, `credentials_changed_at`, from the database. */
 export async function revision(user: User) {
   const row = await db.from('users').select('credentials_changed_at').where('id', user.id).first()
   return row.credentials_changed_at as string | null

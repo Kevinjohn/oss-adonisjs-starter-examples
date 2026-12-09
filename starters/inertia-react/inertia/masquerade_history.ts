@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react'
 
 const visitedKey = 'masquerade-identity-page-visited'
 
-/** Revalidate restored pages at their current URL before showing them. */
+/** Revalidates restored pages at their current URL before showing them. */
 export function installMasqueradeHistoryRecovery() {
   router.on('navigate', (event) => {
     if (/^\/(dashboard|account|settings|masquerade)(\/|$)/.test(event.detail.page.url)) {
