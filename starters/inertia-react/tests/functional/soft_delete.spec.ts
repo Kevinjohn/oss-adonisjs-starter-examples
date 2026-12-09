@@ -5,7 +5,9 @@ import { UserFactory } from '#database/factories/user_factory'
 import limiter from '@adonisjs/limiter/services/main'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { InertiaSession } from '#tests/helpers/inertia_session'
-import { cookie, createTeam, dashboard, revision } from '#tests/helpers/soft_delete'
+import { revision } from '#tests/helpers/credentials_revision'
+import { cookie, dashboard } from '#tests/helpers/session_cookie'
+import { createTeam } from '#tests/helpers/teams'
 
 // Lucid Soft Delete's example spec, on Account Kit's test database.
 const password = 'SoftDeletePass123!'
