@@ -4,7 +4,7 @@ As a configured support operator, I want to rename a team through an allowed tar
 
 **Status:** Current; source-reviewed, not runtime-tested here.
 **Access:** Browser uses the effective session target and report-only context enforcement; target needs `team:write`, active mode must be edit, and the route must allow mutations. The API combined example uses access tokens, `api_effective`, and enforces current context on unsafe requests. Its test harness can exercise a raw-`web` session branch; this is not a supported mixed-transport host configuration.
-**Entry:** Browser kits: `POST /teams/:scopeId`; API: `PATCH /api/v1/teams/:scopeId`.
+**Entry:** Browser examples: `POST /teams/:scopeId`. Inertia React starter: **Rename team** uses `teams.update` (`PUT` or `PATCH /teams/:scopeId`). API: `PATCH /api/v1/teams/:scopeId`.
 **Documentation:** [Masquerade and team scope guide](../../docs/cookbook/masquerade-with-access-control.md#keep-team-permissions-in-force).
 **Source:** [Hypermedia team routes](../../apps/hypermedia/start/routes.ts), [API team routes](../../apps/api/start/routes.ts).
 **Coverage:** [Masquerade access-control tests](../../apps/api/tests/functional/masquerade_access_control.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
@@ -22,6 +22,8 @@ As a configured support operator, I want to rename a team through an allowed tar
 - During browser support, a context mismatch is logged in report mode and does not by itself refuse the rename; the active mode must still be edit, the route must carry `allowMutation()`, and the effective target must have `team:write`.
 - API access-token team requests enforce current context on unsafe methods, including while idle; a mismatch is refused. During active token support, edit access, the route marker, and target permission are also required. The test-only API session branch uses raw `web` and skips effective-mode context and mutation checks; it still requires the raw account to pass admission, scope and `team:write`. A denied mutation policy, missing permission or invalid name prevents the save.
 - Browser redirects to the team page with confirmation; API returns the renamed team ID and name.
+
+- In the starter, the form appears when `teams/show` receives `canWrite`. The update route validates the team ID and name before checking `team:write`. A saved rename flashes **Team renamed.** and returns to the team page with HTTP 303.
 
 ## User flow
 
@@ -56,9 +58,13 @@ flowchart TD
     F --> G
     C --> H["Route auth, eligibility and scope middleware"]
     G --> H
-    H --> I["TeamsController.update authorizes team:write"]
+    H --> S{"Inertia React starter?"}
+    S -->|Yes| V["TeamsController.update validates scopeId and name"]
+    V --> W["Authorize team:write on the effective target and save"]
+    W --> X["Flash Team renamed and return 303 to teams.show"]
+    S -->|Other apps| I["TeamsController.update authorizes team:write"]
     I --> J["Validate name, load team and save"]
     J --> K["Browser redirect or API response"]
 ```
 
-**Code references:** [Hypermedia routes and allowMutation marker](../../apps/hypermedia/start/routes.ts), [Hypermedia Masquerade config](../../apps/hypermedia/config/masquerade.ts), [Hypermedia context middleware](../../apps/hypermedia/start/kernel.ts), [Hypermedia team controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [API routes and teamGuard](../../apps/api/start/routes.ts), [API Masquerade config](../../apps/api/config/masquerade.ts), [API context middleware](../../apps/api/start/kernel.ts), [API auth strategy](../../apps/api/app/services/auth_strategy.ts), [API team controller](../../apps/api/app/controllers/teams_controller.ts), [Masquerade access-control tests](../../apps/api/tests/functional/masquerade_access_control.spec.ts), [Inertia React route/controller](../../apps/inertia-react/start/routes.ts), [React Masquerade config](../../apps/inertia-react/config/masquerade.ts), [React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue route/controller](../../apps/inertia-vue/start/routes.ts), [Vue Masquerade config](../../apps/inertia-vue/config/masquerade.ts), [Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).
+**Code references:** [Hypermedia routes and allowMutation marker](../../apps/hypermedia/start/routes.ts), [Hypermedia Masquerade config](../../apps/hypermedia/config/masquerade.ts), [Hypermedia context middleware](../../apps/hypermedia/start/kernel.ts), [Hypermedia team controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [API routes and teamGuard](../../apps/api/start/routes.ts), [API Masquerade config](../../apps/api/config/masquerade.ts), [API context middleware](../../apps/api/start/kernel.ts), [API auth strategy](../../apps/api/app/services/auth_strategy.ts), [API team controller](../../apps/api/app/controllers/teams_controller.ts), [Masquerade access-control tests](../../apps/api/tests/functional/masquerade_access_control.spec.ts), [Inertia React route/controller](../../apps/inertia-react/start/routes.ts), [React Masquerade config](../../apps/inertia-react/config/masquerade.ts), [React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue route/controller](../../apps/inertia-vue/start/routes.ts), [Vue Masquerade config](../../apps/inertia-vue/config/masquerade.ts), [Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts), [starter scoped update route](../../starters/inertia-react/start/routes/teams.ts), [starter rename form](../../starters/inertia-react/inertia/pages/teams/show.tsx), [starter controller](../../starters/inertia-react/app/controllers/teams_controller.ts), [starter rename validator](../../starters/inertia-react/app/validators/team.ts), [starter team tests](../../starters/inertia-react/tests/functional/teams.spec.ts), [starter Masquerade policy](../../starters/inertia-react/config/masquerade.ts), [starter context middleware](../../starters/inertia-react/start/kernel.ts).

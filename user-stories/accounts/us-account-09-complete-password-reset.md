@@ -28,6 +28,8 @@ As the recipient of a reset link, I want to choose a new password so that I can 
 - Delivery availability follows the [supplied proof-delivery boundary](../REFERENCE.md#proof-delivery-boundary): browser development links are in the app’s private mailbox, and the API records notices in private process memory and logs delivery metadata in development; no supplied adapter proves inbox delivery.
 - The generated browser reset link places its token in the route path; deployment log handling is described in the [browser proof URL and host logging boundary](../REFERENCE.md#browser-proof-url-and-host-logging-boundary).
 
+- In the Inertia React starter, inspection keeps the browser’s signed-in identity. After a successful completion, including a recognized follow-up failure after commit, the starter revokes the browser’s prior managed sign-in when present and returns to the **Sign in** page. This applies even when the proof belongs to a different account. See the [starter proof session flow](../REFERENCE.md#inertia-react-starter-proof-completion).
+
 ## User flow
 
 ```mermaid
@@ -60,11 +62,21 @@ flowchart TD
     C -->|No| D["GET renders unusable state or API sendProofFailure returns E_ACCOUNT_KIT_INVALID_PASSWORD_TOKEN"]
     C -->|Yes| V["Show proof form or return valid inspection result"]
     Z -->|Allowed POST| E["POST handler validates password and confirmation"]
-    E --> F["passwordReset.reset"]
+    E --> S{"Starter browser?"}
+    S -->|Yes| P["Capture ProofSession.current before calling Account Kit"]
+    P --> F["passwordReset.reset"]
+    S -->|Other kits| F
     F --> G{"Completion result?"}
-    G -->|Invalid POST token| J["Hypermedia redirects to forgot-password; Inertia flashes and redirects to proof.fallback; API sendProofFailure returns E_ACCOUNT_KIT_INVALID_PASSWORD_TOKEN"]
-    G -->|Password changed| H["Invalidate prior credentials; redirect browser to sign-in or return API 202"]
-    G -->|Recognized committed follow-up failure| I["Log failure; password remains changed; return the same success-shaped completion outcome"]
+    G -->|Invalid POST token| Q2{"Starter browser?"}
+    Q2 -->|Other kits| J["Hypermedia redirects to forgot-password; Inertia flashes and redirects to proof.fallback; API sendProofFailure returns E_ACCOUNT_KIT_INVALID_PASSWORD_TOKEN"]
+    Q2 -->|Yes| ST["ExceptionHandler.handle flashes and redirects to the safe fallback"]
+    G -->|Password changed| Q{"Calling transport?"}
+    G -->|Recognized committed follow-up failure| SF["Keep the committed change and log the follow-up failure"]
+    SF --> Q
+    Q -->|Starter browser| SR
+    Q -->|Browser examples| H["Redirect to sign-in"]
+    Q -->|API| I["Return the API 202 reset acknowledgement"]
+    SR["Revoke captured ProofSession, flash history clear and redirect to session.create"]
 ```
 
-**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/password_resets_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/account.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/password_resets_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Proof response headers](../../apps/api/app/services/http_responses.ts), [Password-reset functional tests](../../apps/api/tests/functional/account_password_reset.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/password_resets_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/password_resets_controller.ts), [Hypermedia token page](../../apps/hypermedia/resources/views/pages/auth/reset_password.edge), [React token page](../../apps/inertia-react/inertia/pages/auth/reset_password.tsx), [Vue token page](../../apps/inertia-vue/inertia/pages/auth/reset_password.vue), [Inertia invalid-proof fallback](../../apps/inertia-react/app/services/token_page_headers.ts), [React exception handler](../../apps/inertia-react/app/exceptions/handler.ts), [Vue exception handler](../../apps/inertia-vue/app/exceptions/handler.ts).
+**Code references:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/password_resets_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/account.ts), [API routes](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/password_resets_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Proof response headers](../../apps/api/app/services/http_responses.ts), [Password-reset functional tests](../../apps/api/tests/functional/account_password_reset.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/password_resets_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/password_resets_controller.ts), [Hypermedia token page](../../apps/hypermedia/resources/views/pages/auth/reset_password.edge), [React token page](../../apps/inertia-react/inertia/pages/auth/reset_password.tsx), [Vue token page](../../apps/inertia-vue/inertia/pages/auth/reset_password.vue), [Inertia invalid-proof fallback](../../apps/inertia-react/app/services/token_page_headers.ts), [React exception handler](../../apps/inertia-react/app/exceptions/handler.ts), [Vue exception handler](../../apps/inertia-vue/app/exceptions/handler.ts), [starter proof route](../../starters/inertia-react/start/routes/public.ts), [starter controller](../../starters/inertia-react/app/controllers/password_resets_controller.ts), [prior sign-in handling](../../starters/inertia-react/app/services/proof_session.ts), [starter proof recovery](../../starters/inertia-react/app/exceptions/handler.ts), [starter functional coverage](../../starters/inertia-react/tests/functional/reset_proof_journey.spec.ts).
