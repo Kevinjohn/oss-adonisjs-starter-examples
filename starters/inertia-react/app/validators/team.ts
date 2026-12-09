@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { accountMessages, email, password } from '#validators/account_fields'
+import { accountMessages, email } from '#validators/account_fields'
 
 /** Roles a team admin may invite to. The owner role moves only by transfer. */
 export const invitableRoles = ['viewer', 'editor', 'admin'] as const
@@ -22,19 +22,6 @@ export const teamInvitationValidator = vine.create({
 })
 teamInvitationValidator.messagesProvider = accountMessages
 
-export const acceptInvitationValidator = vine.create({
-  fullName: vine.string().trim().maxLength(255).optional(),
-  password: password(),
-  passwordConfirmation: password().sameAs('password'),
-  params: vine.object({ token: vine.string() }),
-})
-acceptInvitationValidator.messagesProvider = accountMessages
-
 export const showTeamValidator = vine.create({
   params: vine.object({ scopeId: vine.number() }),
-})
-
-/** The invitation link page reads only its token. */
-export const invitationLinkValidator = vine.create({
-  params: vine.object({ token: vine.string() }),
 })

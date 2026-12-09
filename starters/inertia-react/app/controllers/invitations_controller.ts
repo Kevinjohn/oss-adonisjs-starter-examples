@@ -2,7 +2,7 @@ import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/ad
 import type { HttpContext } from '@adonisjs/core/http'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { sendTokenPageHeaders } from '#services/token_page_headers'
-import { acceptInvitationValidator, invitationLinkValidator } from '#validators/team'
+import { acceptInvitationValidator, invitationLinkValidator } from '#validators/invitation'
 
 /**
  * The invitation link: choose a password to create the account and join the team. An invalid
