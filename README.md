@@ -16,17 +16,17 @@ deduplication, password confirmation and masquerade context headers — across f
 | [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                         |
 | [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                         |
 
-Every release tag (for example `v0.23.2`) pins a verified, tested combination of package versions
+Every release tag (for example `v0.24.0`) pins a verified, tested combination of package versions
 across all four apps.
 
 ## Start a new app
 
 Create an application from the [Inertia React starter](starters/inertia-react/README.md), a clean
-copy of the Inertia React stack without the example features and test hooks. Replace `vX.Y.Z` with
-a release tag:
+copy of the Inertia React stack without the example features and test hooks. The command below uses
+`v0.24.0`, the first release with the starter.
 
 ```sh
-pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#vX.Y.Z
+pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.24.0
 ```
 
 To add the packages to an application you already have, follow
