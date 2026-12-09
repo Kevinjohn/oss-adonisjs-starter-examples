@@ -83,13 +83,25 @@ async function serveFile(path: string, name: string) {
 export async function testStarter(options: StarterTestOptions): Promise<void> {
   const work = mkdtempSync(join(tmpdir(), 'starter-test-'))
   const app = join(work, 'my-app')
-  // GIGET_AUTH lets create-adonisjs download from GitHub with a token, as CI does.
-  const env = createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH })
-  const run = (command: string, args: string[], cwd = app) => {
+  // GIGET_AUTH lets create-adonisjs download from GitHub with a token, as CI does. Only that
+  // command gets it, so the checks run in the new app afterwards never see the token.
+  const env = createCommandEnvironment()
+  const run = (command: string, args: string[], cwd = app, commandEnv = env) => {
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd, env })
+    return options.runner.run(command, args, { cwd, env: commandEnv })
   }
   let server: { url: string; close(): void } | undefined
+  const cleanUp = () => {
+    server?.close()
+    rmSync(work, { recursive: true, force: true })
+  }
+  // An interrupted run still removes the scaffolded app and its installed packages.
+  const onSignal = (signal: NodeJS.Signals) => {
+    cleanUp()
+    process.exit(signal === 'SIGINT' ? 130 : 143)
+  }
+  process.once('SIGINT', onSignal)
+  process.once('SIGTERM', onSignal)
   try {
     let source = options.source
     if (!source) {
@@ -118,7 +130,8 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     await run(
       process.execPath,
       [createAdonisjs, app, `--kit=${source}`, '--pkg=pnpm', '--verbose'],
-      work
+      work,
+      createCommandEnvironment({ GIGET_AUTH: process.env.GIGET_AUTH })
     )
 
     // The template ships its generated `.adonisjs` files, as AdonisJS starter kits do, because
@@ -164,7 +177,8 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
 
     for (const script of ['typecheck', 'lint', 'build', 'test']) await run('pnpm', [script])
   } finally {
-    server?.close()
-    rmSync(work, { recursive: true, force: true })
+    process.off('SIGINT', onSignal)
+    process.off('SIGTERM', onSignal)
+    cleanUp()
   }
 }

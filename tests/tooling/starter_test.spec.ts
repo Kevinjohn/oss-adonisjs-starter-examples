@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { STARTER, testStarter } from '../../src/starter_test.ts'
 import { exactly } from '../helpers/exact_message.ts'
 import { fakeRunner } from '../helpers/fake_runner.ts'
@@ -111,5 +112,53 @@ test.group('starter smoke test', () => {
     )
     assert.lengthOf(calls, 1)
     assert.equal(calls[0].cwd, '/repo')
+  })
+
+  test('passes the download token to create-adonisjs only', async ({ assert, cleanup }) => {
+    const previous = process.env.GIGET_AUTH
+    process.env.GIGET_AUTH = 'download-token'
+    cleanup(() => {
+      if (previous === undefined) delete process.env.GIGET_AUTH
+      else process.env.GIGET_AUTH = previous
+    })
+    const { runner, calls } = runnerWithPreview(JSON.stringify({ pillars }))
+    await testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} })
+    assert.equal(calls[0].env.GIGET_AUTH, 'download-token')
+    assert.isTrue(calls.slice(1).every((call) => call.env.GIGET_AUTH === undefined))
+  })
+
+  test('removes the scaffolded app when the run is interrupted', async ({ assert, cleanup }) => {
+    const exit = process.exit
+    cleanup(() => {
+      process.exit = exit
+    })
+    const before = new Set(process.listeners('SIGTERM'))
+    const { runner } = runnerWithPreview(JSON.stringify({ pillars }))
+    const run = runner.run
+    let app = ''
+    let exitCode: number | undefined
+    runner.run = async (command, args, options) => {
+      await run(command, args, options)
+      if (args[1] !== 'migration:run') return
+      app = options.cwd
+      const onSignal = process.listeners('SIGTERM').find((listener) => !before.has(listener))
+      process.exit = ((code: number) => {
+        exitCode = code
+        throw new Error('exited')
+      }) as typeof process.exit
+      onSignal?.('SIGTERM')
+    }
+    await assert.rejects(
+      () => testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} }),
+      'exited'
+    )
+    assert.equal(exitCode, 143)
+    assert.isFalse(existsSync(app))
+    assert.deepEqual(new Set(process.listeners('SIGTERM')), before)
+  })
+
+  test('ships tmp/.gitkeep so a fresh clone can open its SQLite database', async ({ assert }) => {
+    const root = fileURLToPath(new URL('../../', import.meta.url))
+    assert.isTrue(existsSync(`${root}${STARTER}/tmp/.gitkeep`))
   })
 })
