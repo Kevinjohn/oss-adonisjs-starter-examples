@@ -1,5 +1,3 @@
-/* eslint-disable @unicorn/no-await-expression-member -- Inline responses keep each assertion tied to the HTTP operation it verifies. */
-
 import { createHash, randomBytes } from 'node:crypto'
 import { test } from '@japa/runner'
 import { errors as authErrors } from '@adonisjs/auth'
@@ -83,15 +81,18 @@ test.group('reset proof HTTP journey', (group) => {
     })
     const proof = await proofFor(owner)
     const session = new HttpSession()
-    assert.equal((await page(session, proof.path)).body.props.valid, true)
-    assert.equal((await page(session, proof.path)).body.props.valid, true)
+    const firstInspection = await page(session, proof.path)
+    assert.equal(firstInspection.body.props.valid, true)
+    const secondInspection = await page(session, proof.path)
+    assert.equal(secondInspection.body.props.valid, true)
     assert.exists(await db.from('password_reset_tokens').where('hash', proof.hash).first())
 
     const done = await session.request(proof.path, { password, passwordConfirmation: password })
     assert.equal(done.status, 302)
     assert.include(done.headers.get('location')!, '/login')
     assert.notExists(await db.from('password_reset_tokens').where('hash', proof.hash).first())
-    assert.equal((await page(session, proof.path)).body.props.valid, false)
+    const consumed = await page(session, proof.path)
+    assert.equal(consumed.body.props.valid, false)
   })
 
   for (const sameAccount of [true, false]) {
@@ -111,7 +112,8 @@ test.group('reset proof HTTP journey', (group) => {
       const signedIn = sameAccount ? owner : other
       const proof = await proofFor(owner)
       const session = new HttpSession()
-      assert.equal((await session.login(signedIn)).status, 302)
+      const signInResponse = await session.login(signedIn)
+      assert.equal(signInResponse.status, 302)
       const inspect = await page(session, proof.path)
       assert.equal(inspect.status, 200)
       assert.equal(inspect.body.props.valid, true)
@@ -122,17 +124,20 @@ test.group('reset proof HTTP journey', (group) => {
       assert.equal(done.status, 302)
       assert.include(done.headers.get('location')!, '/login')
       assert.notExists(await db.from('password_reset_tokens').where('hash', proof.hash).first())
-      assert.equal((await page(session, proof.path)).body.props.valid, false)
+      const consumed = await page(session, proof.path)
+      assert.equal(consumed.body.props.valid, false)
       const dashboard = await session.request('/dashboard')
       assert.include(dashboard.headers.get('location')!, '/login')
 
-      assert.equal((await User.verifyCredentials(owner.email, password)).id, owner.id)
+      const ownerSignIn = await User.verifyCredentials(owner.email, password)
+      assert.equal(ownerSignIn.id, owner.id)
       await assert.rejects(
         () => User.verifyCredentials(owner.email, 'OldPass123!'),
         authErrors.E_INVALID_CREDENTIALS
       )
       if (!sameAccount) {
-        assert.equal((await User.verifyCredentials(other.email, 'OldPass123!')).id, other.id)
+        const otherSignIn = await User.verifyCredentials(other.email, 'OldPass123!')
+        assert.equal(otherSignIn.id, other.id)
         await assert.rejects(
           () => User.verifyCredentials(other.email, password),
           authErrors.E_INVALID_CREDENTIALS
@@ -145,13 +150,15 @@ test.group('reset proof HTTP journey', (group) => {
       })
       assert.equal(replay.status, 302)
       assert.equal(new URL(replay.headers.get('location')!, origin).pathname, '/forgot-password')
-      assert.equal((await User.verifyCredentials(owner.email, password)).id, owner.id)
+      const ownerAfterReplay = await User.verifyCredentials(owner.email, password)
+      assert.equal(ownerAfterReplay.id, owner.id)
       await assert.rejects(
         () => User.verifyCredentials(owner.email, replayPassword),
         authErrors.E_INVALID_CREDENTIALS
       )
       if (!sameAccount) {
-        assert.equal((await User.verifyCredentials(other.email, 'OldPass123!')).id, other.id)
+        const otherAfterReplay = await User.verifyCredentials(other.email, 'OldPass123!')
+        assert.equal(otherAfterReplay.id, other.id)
         await assert.rejects(
           () => User.verifyCredentials(other.email, replayPassword),
           authErrors.E_INVALID_CREDENTIALS
@@ -170,8 +177,10 @@ test.group('reset proof HTTP journey', (group) => {
     })
     const expired = await proofFor(owner, true)
     const session = new HttpSession()
-    assert.equal((await page(session, '/reset-password/not-a-proof')).body.props.valid, false)
-    assert.equal((await page(session, expired.path)).body.props.valid, false)
+    const malformed = await page(session, '/reset-password/not-a-proof')
+    assert.equal(malformed.body.props.valid, false)
+    const expiredPage = await page(session, expired.path)
+    assert.equal(expiredPage.body.props.valid, false)
     assert.exists(await db.from('password_reset_tokens').where('hash', expired.hash).first())
   })
 
@@ -182,7 +191,8 @@ test.group('reset proof HTTP journey', (group) => {
       password: 'OldPass123!',
     })
     const session = new HttpSession()
-    assert.equal((await session.login(user)).status, 302)
+    const signInResponse = await session.login(user)
+    assert.equal(signInResponse.status, 302)
     for (const path of ['/signup', '/login']) {
       const response = await session.request(path)
       assert.equal(response.status, 302)

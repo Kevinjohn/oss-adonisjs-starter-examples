@@ -1,4 +1,3 @@
-/* eslint-disable @unicorn/no-await-expression-member -- Keep each HTTP response beside its assertion. */
 import { test } from '@japa/runner'
 import { errors as authErrors } from '@adonisjs/auth'
 import db from '@adonisjs/lucid/services/db'
@@ -121,42 +120,47 @@ test.group('profile and email settings HTTP journey', (group) => {
     })
     const ownerBrowser = new BrowserSession()
     const otherBrowser = new BrowserSession()
-    assert.equal((await ownerBrowser.login(owner)).status, 302)
-    assert.equal((await otherBrowser.login(other)).status, 302)
+    const ownerLogin = await ownerBrowser.login(owner)
+    assert.equal(ownerLogin.status, 302)
+    const otherLogin = await otherBrowser.login(other)
+    assert.equal(otherLogin.status, 302)
     const read = await ownerBrowser.props('/settings/profile')
     assert.equal(read.status, 200)
     assert.equal(read.props.props.profile?.fullName, 'Owner')
-    assert.equal(
-      (await otherBrowser.props('/settings/profile')).props.props.profile?.fullName,
-      'Other'
-    )
+    const otherRead = await otherBrowser.props('/settings/profile')
+    assert.equal(otherRead.props.props.profile?.fullName, 'Other')
 
     const missingProof = await ownerBrowser.request('/settings/profile', {
       fullName: 'Changed',
       userId: String(other.id),
     })
     assert.equal(missingProof.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).fullName, 'Owner')
+    const afterMissingProof = await User.findOrFail(owner.id)
+    assert.equal(afterMissingProof.fullName, 'Owner')
     const clearedName = await ownerBrowser.request('/settings/profile', {
       fullName: ' ',
       currentPassword,
     })
     assert.equal(clearedName.status, 302)
-    assert.isNull((await User.findOrFail(owner.id)).fullName)
+    const afterClearedName = await User.findOrFail(owner.id)
+    assert.isNull(afterClearedName.fullName)
     const wrongPassword = await ownerBrowser.request('/settings/profile', {
       fullName: 'Changed',
       currentPassword: 'WrongPass123!',
     })
     assert.equal(wrongPassword.status, 302)
-    assert.isNull((await User.findOrFail(owner.id)).fullName)
+    const afterWrongPassword = await User.findOrFail(owner.id)
+    assert.isNull(afterWrongPassword.fullName)
     const saved = await ownerBrowser.request('/settings/profile', {
       fullName: 'Changed',
       currentPassword,
       userId: String(other.id),
     })
     assert.equal(saved.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).fullName, 'Changed')
-    assert.equal((await User.findOrFail(other.id)).fullName, 'Other')
+    const savedOwner = await User.findOrFail(owner.id)
+    const savedOther = await User.findOrFail(other.id)
+    assert.equal(savedOwner.fullName, 'Changed')
+    assert.equal(savedOther.fullName, 'Other')
   })
 
   test('email request stays pending, confirmation consumes once, and old sessions end', async ({
@@ -191,33 +195,41 @@ test.group('profile and email settings HTTP journey', (group) => {
     const pending = await User.findOrFail(owner.id)
     assert.equal(pending.email, 'owner@example.test')
     assert.equal(pending.unverifiedEmail, 'new@example.test')
-    assert.equal((await User.verifyCredentials('owner@example.test', currentPassword)).id, owner.id)
+    const pendingSignIn = await User.verifyCredentials('owner@example.test', currentPassword)
+    assert.equal(pendingSignIn.id, owner.id)
     await assert.rejects(
       () => User.verifyCredentials('new@example.test', currentPassword),
       authErrors.E_INVALID_CREDENTIALS
     )
-    assert.equal((await User.findOrFail(other.id)).email, 'other@example.test')
+    const untouchedOther = await User.findOrFail(other.id)
+    assert.equal(untouchedOther.email, 'other@example.test')
     const path = new URL(confirmationUrl).pathname
     const inspect = await unrelated.props(path)
     assert.equal(inspect.status, 200)
     assert.equal(inspect.props.props.valid, true)
     assert.equal(inspect.props.props.user?.id, other.id)
-    assert.equal((await unrelated.props(path)).props.props.valid, true)
+    const reinspect = await unrelated.props(path)
+    assert.equal(reinspect.props.props.valid, true)
     const completed = await unrelated.request(path, {})
     assert.equal(completed.status, 302)
     assert.include(completed.headers.get('location')!, '/login')
-    assert.equal((await User.findOrFail(owner.id)).email, 'new@example.test')
-    assert.equal((await User.verifyCredentials('new@example.test', currentPassword)).id, owner.id)
+    const confirmed = await User.findOrFail(owner.id)
+    assert.equal(confirmed.email, 'new@example.test')
+    const confirmedSignIn = await User.verifyCredentials('new@example.test', currentPassword)
+    assert.equal(confirmedSignIn.id, owner.id)
     await assert.rejects(
       () => User.verifyCredentials('owner@example.test', currentPassword),
       authErrors.E_INVALID_CREDENTIALS
     )
-    assert.equal((await unrelated.props(path)).props.props.valid, false)
+    const consumed = await unrelated.props(path)
+    assert.equal(consumed.props.props.valid, false)
     const replay = await unrelated.request(path, {})
     assert.equal(replay.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).email, 'new@example.test')
+    const afterReplay = await User.findOrFail(owner.id)
+    assert.equal(afterReplay.email, 'new@example.test')
     for (const browser of [first, second, unrelated]) {
-      assert.include((await browser.request('/dashboard')).headers.get('location')!, '/login')
+      const dashboard = await browser.request('/dashboard')
+      assert.include(dashboard.headers.get('location')!, '/login')
     }
   })
 
@@ -241,7 +253,8 @@ test.group('profile and email settings HTTP journey', (group) => {
       currentPassword,
     })
     assert.equal(duplicate.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, null)
+    const afterDuplicate = await User.findOrFail(owner.id)
+    assert.equal(afterDuplicate.unverifiedEmail, null)
     const result = await browser.props('/settings/email')
     assert.include(JSON.stringify(result.props), 'This address cannot be used.')
     assert.notInclude(JSON.stringify(result.props), 'already registered')
@@ -266,8 +279,9 @@ test.group('profile and email settings HTTP journey', (group) => {
       currentPassword,
     })
     assert.equal(response.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).email, 'owner@example.test')
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, 'owner@example.test')
+    const unchanged = await User.findOrFail(owner.id)
+    assert.equal(unchanged.email, 'owner@example.test')
+    assert.equal(unchanged.unverifiedEmail, 'owner@example.test')
     assert.notExists(
       await db.from('email_verification_tokens').where('tokenable_id', owner.id).first()
     )
@@ -286,25 +300,31 @@ test.group('profile and email settings HTTP journey', (group) => {
     await browser.login(owner)
     const withoutProof = await browser.request('/settings/email', { email: 'new@example.test' })
     assert.equal(withoutProof.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, null)
+    const afterWithoutProof = await User.findOrFail(owner.id)
+    assert.equal(afterWithoutProof.unverifiedEmail, null)
     const requested = await browser.request('/settings/email', {
       email: 'new@example.test',
       currentPassword,
     })
     assert.equal(requested.status, 302)
     const confirmationUrl = await linkSentTo('new@example.test')
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, 'new@example.test')
+    const afterRequest = await User.findOrFail(owner.id)
+    assert.equal(afterRequest.unverifiedEmail, 'new@example.test')
     const proofPath = new URL(confirmationUrl).pathname
-    assert.equal((await browser.props(proofPath)).props.props.valid, true)
+    const pendingProof = await browser.props(proofPath)
+    assert.equal(pendingProof.props.props.valid, true)
     const noProof = await browser.request('/settings/email/cancel', { cancelCurrentPassword: '' })
     assert.equal(noProof.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, 'new@example.test')
+    const afterNoProof = await User.findOrFail(owner.id)
+    assert.equal(afterNoProof.unverifiedEmail, 'new@example.test')
     const canceled = await browser.request('/settings/email/cancel', {
       cancelCurrentPassword: currentPassword,
     })
     assert.equal(canceled.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, null)
-    assert.equal((await browser.props(proofPath)).props.props.valid, false)
+    const afterCancel = await User.findOrFail(owner.id)
+    assert.equal(afterCancel.unverifiedEmail, null)
+    const canceledProof = await browser.props(proofPath)
+    assert.equal(canceledProof.props.props.valid, false)
   })
 
   test('requesting the confirmed address does not silently cancel a pending change', async ({
@@ -325,11 +345,11 @@ test.group('profile and email settings HTTP journey', (group) => {
       currentPassword,
     })
     assert.equal(unchanged.status, 302)
-    assert.equal((await User.findOrFail(owner.id)).unverifiedEmail, 'new@example.test')
-    assert.include(
-      JSON.stringify((await browser.props('/settings/email')).props),
-      'Enter a different address.'
-    )
-    assert.equal((await browser.props(new URL(confirmationUrl).pathname)).props.props.valid, true)
+    const stillPending = await User.findOrFail(owner.id)
+    assert.equal(stillPending.unverifiedEmail, 'new@example.test')
+    const settings = await browser.props('/settings/email')
+    assert.include(JSON.stringify(settings.props), 'Enter a different address.')
+    const pendingProof = await browser.props(new URL(confirmationUrl).pathname)
+    assert.equal(pendingProof.props.props.valid, true)
   })
 })
