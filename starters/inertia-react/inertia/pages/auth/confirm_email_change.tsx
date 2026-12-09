@@ -30,7 +30,7 @@ export default function ConfirmEmailChange({ token, valid, user }: Props) {
         Confirming changes your sign-in address and ends current sessions. Sign in again with the
         new address.
       </p>
-      <Form route="email_changes.complete" routeParams={{ token }}>
+      <Form route="email_change_confirmations.update" routeParams={{ token }}>
         {({ processing }) => (
           <button type="submit" className="btn btn--primary btn--block" disabled={processing}>
             {processing ? 'One moment…' : 'Confirm email change'}

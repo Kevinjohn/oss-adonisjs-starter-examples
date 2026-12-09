@@ -93,7 +93,7 @@ export default function Email({ email, pendingEmail, canRequestChange }: Props) 
       )}
       {pendingEmail && (
         <Form
-          route="email_changes.cancel"
+          route="pending_email_changes.destroy"
           resetOnSuccess={['cancelCurrentPassword']}
           onError={focusFormErrorSummary}
         >

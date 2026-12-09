@@ -23,12 +23,13 @@ export interface ApiDefinition {
     update: typeof routes['email_verifications.update']
     store: typeof routes['email_verifications.store']
   }
-  emailChanges: {
-    confirm: typeof routes['email_changes.confirm']
-    complete: typeof routes['email_changes.complete']
-    edit: typeof routes['email_changes.edit']
-    store: typeof routes['email_changes.store']
-    cancel: typeof routes['email_changes.cancel']
+  emailChangeConfirmations: {
+    edit: typeof routes['email_change_confirmations.edit']
+    update: typeof routes['email_change_confirmations.update']
+  }
+  invitations: {
+    edit: typeof routes['invitations.edit']
+    update: typeof routes['invitations.update']
   }
   account: typeof routes['account']
   dashboard: typeof routes['dashboard']
@@ -36,13 +37,16 @@ export interface ApiDefinition {
     edit: typeof routes['profile.edit']
     update: typeof routes['profile.update']
   }
+  emailChanges: {
+    edit: typeof routes['email_changes.edit']
+    store: typeof routes['email_changes.store']
+  }
+  pendingEmailChanges: {
+    destroy: typeof routes['pending_email_changes.destroy']
+  }
   passwords: {
     edit: typeof routes['passwords.edit']
     update: typeof routes['passwords.update']
-  }
-  invitations: {
-    edit: typeof routes['invitations.edit']
-    update: typeof routes['invitations.update']
   }
   teams: {
     index: typeof routes['teams.index']
@@ -59,7 +63,9 @@ export interface ApiDefinition {
   }
   deletedUsers: {
     index: typeof routes['deleted_users.index']
-    restore: typeof routes['deleted_users.restore']
+  }
+  userRestorations: {
+    store: typeof routes['user_restorations.store']
   }
   masquerade: {
     accounts: typeof routes['masquerade.accounts']

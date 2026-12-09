@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { accountMessages } from '#validators/user'
+import { accountMessages } from '#validators/account_fields'
 
 export const updateProfileValidator = vine.create({
   fullName: vine.string().trim().maxLength(255).nullable().optional(),

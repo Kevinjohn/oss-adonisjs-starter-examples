@@ -81,9 +81,10 @@ test.group('masquerade with access control', (group) => {
 
     assert.equal(await actAs(session, viewer), 'viewer@example.test')
     await session.props(`/teams/${team.id}`)
-    // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash.
-    const refused = await session.request(`/teams/${team.id}`, { name: 'Viewer was here' })
-    assert.equal(refused.status, 302)
+    // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash;
+    // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
+    const refused = await session.request(`/teams/${team.id}`, { name: 'Viewer was here' }, 'PUT')
+    assert.equal(refused.status, 303)
     const after = await session.request(`/teams/${team.id}`)
     const page = (await after.json()) as { flash: { error?: string } }
     assert.equal(page.flash.error, 'Access denied')
@@ -92,7 +93,7 @@ test.group('masquerade with access control', (group) => {
 
     assert.equal(await actAs(session, editor), 'editor@example.test')
     await session.props(`/teams/${team.id}`)
-    const renamed = await session.request(`/teams/${team.id}`, { name: 'Comets' })
+    const renamed = await session.request(`/teams/${team.id}`, { name: 'Comets' }, 'PUT')
     assert.equal(renamed.headers.get('location'), `/teams/${team.id}`)
     assert.equal(await teamName(team.id), 'Comets')
     await stop(session)

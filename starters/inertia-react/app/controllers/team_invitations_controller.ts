@@ -5,9 +5,9 @@ import { teamInvitationValidator } from '#validators/team'
 
 /** Sends a team invitation. Access Control's callback decides who may invite to which role. */
 export default class TeamInvitationsController {
-  async store({ auth, logger, params, request, response, session }: HttpContext) {
+  async store({ auth, logger, request, response, session }: HttpContext) {
+    const { email, role, params } = await request.validateUsing(teamInvitationValidator)
     const actor = auth.getUserOrFail()
-    const { email, role } = await request.validateUsing(teamInvitationValidator)
     try {
       await kit.invitations.send({ actorId: actor.id, email, role, scope: String(params.scopeId) })
     } catch (error) {

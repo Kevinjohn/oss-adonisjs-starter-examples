@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import vine from '@vinejs/vine'
-import { resetPasswordValidator } from '#validators/account'
+import { resetPasswordValidator } from '#validators/password_reset'
 import { loginValidator } from '#validators/user'
 
 test('account validators use readable copy without changing unrelated Vine validators', async ({
@@ -9,6 +9,7 @@ test('account validators use readable copy without changing unrelated Vine valid
   const [resetError] = await resetPasswordValidator.tryValidate({
     password: 'Password123!',
     passwordConfirmation: 'Different123!',
+    params: { token: 'token' },
   })
   assert.exists(resetError)
   assert.include(resetError!.messages[0].message, 'Confirm password')

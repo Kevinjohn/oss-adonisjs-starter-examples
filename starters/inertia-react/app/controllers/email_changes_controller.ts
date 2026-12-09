@@ -5,8 +5,7 @@ import {
   errors,
 } from '@kevinjohn/adonisjs-account-kit'
 import type { HttpContext } from '@adonisjs/core/http'
-import { sendTokenPageHeaders } from '#services/token_page_headers'
-import { cancelEmailChangeValidator, requestEmailChangeValidator } from '#validators/email_change'
+import { requestEmailChangeValidator } from '#validators/email_change'
 
 export default class EmailChangesController {
   async edit({ auth, inertia }: HttpContext) {
@@ -58,40 +57,5 @@ export default class EmailChangesController {
       'Check the new address for a confirmation link. Your current address still works until you confirm it.'
     )
     return response.redirect().toRoute('email_changes.edit')
-  }
-
-  async cancel({ auth, request, response, session }: HttpContext) {
-    const { cancelCurrentPassword } = await request.validateUsing(cancelEmailChangeValidator)
-    const user = auth.getUserOrFail()
-    await kit.emailPasswordManagement.updateProfile({
-      actorId: user.id,
-      currentPassword: cancelCurrentPassword,
-      email: user.email,
-    })
-    session.flash('success', 'The pending address change was canceled.')
-    return response.redirect().toRoute('email_changes.edit')
-  }
-
-  async confirm({ inertia, params, response }: HttpContext) {
-    sendTokenPageHeaders(response)
-    const valid = await kit.emailPasswordManagement.inspectEmailChange({ token: params.token })
-    return inertia.render('auth/confirm_email_change', { token: params.token, valid })
-  }
-
-  async complete({ params, session, response, logger, auth }: HttpContext) {
-    try {
-      await kit.emailPasswordManagement.completeEmailChange({ token: params.token })
-    } catch (error) {
-      if (error instanceof errors.E_ACCOUNT_KIT_INVALID_TOKEN) {
-        session.flash('error', 'This link is invalid, already used, or expired.')
-        return response.redirect().withQs(false).toRoute('session.create')
-      }
-      if (!(error instanceof E_ACCOUNT_KIT_DELIVERY || error instanceof E_ACCOUNT_KIT_POST_COMMIT))
-        throw error
-      logger.error({ event: 'email_change_follow_up_failed' }, 'email change follow-up failed')
-    }
-    if (await auth.use('web').check()) await auth.use('web').forRequest().terminate()
-    session.flash('success', 'Email changed. Sign in with your new address.')
-    return response.redirect().withQs(false).toRoute('session.create')
   }
 }

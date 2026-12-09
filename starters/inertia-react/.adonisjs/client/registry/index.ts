@@ -74,17 +74,29 @@ const routes = {
     tokens: [[0,"verify-email"],[1,"token"]],
     types: placeholder as Registry['email_verifications.update']['types'],
   },
-  'email_changes.confirm': {
+  'email_change_confirmations.edit': {
     methods: ["GET","HEAD"],
     pattern: '/confirm-email/:token',
     tokens: [[0,"confirm-email"],[1,"token"]],
-    types: placeholder as Registry['email_changes.confirm']['types'],
+    types: placeholder as Registry['email_change_confirmations.edit']['types'],
   },
-  'email_changes.complete': {
+  'email_change_confirmations.update': {
     methods: ["POST"],
     pattern: '/confirm-email/:token',
     tokens: [[0,"confirm-email"],[1,"token"]],
-    types: placeholder as Registry['email_changes.complete']['types'],
+    types: placeholder as Registry['email_change_confirmations.update']['types'],
+  },
+  'invitations.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/invitation/:token',
+    tokens: [[0,"invitation"],[1,"token"]],
+    types: placeholder as Registry['invitations.edit']['types'],
+  },
+  'invitations.update': {
+    methods: ["POST"],
+    pattern: '/invitation/:token',
+    tokens: [[0,"invitation"],[1,"token"]],
+    types: placeholder as Registry['invitations.update']['types'],
   },
   'account': {
     methods: ["GET","HEAD"],
@@ -128,11 +140,11 @@ const routes = {
     tokens: [[0,"settings"],[0,"email"]],
     types: placeholder as Registry['email_changes.store']['types'],
   },
-  'email_changes.cancel': {
+  'pending_email_changes.destroy': {
     methods: ["POST"],
     pattern: '/settings/email/cancel',
     tokens: [[0,"settings"],[0,"email"],[0,"cancel"]],
-    types: placeholder as Registry['email_changes.cancel']['types'],
+    types: placeholder as Registry['pending_email_changes.destroy']['types'],
   },
   'passwords.edit': {
     methods: ["GET","HEAD"],
@@ -151,18 +163,6 @@ const routes = {
     pattern: '/logout',
     tokens: [[0,"logout"]],
     types: placeholder as Registry['session.destroy']['types'],
-  },
-  'invitations.edit': {
-    methods: ["GET","HEAD"],
-    pattern: '/invitation/:token',
-    tokens: [[0,"invitation"],[1,"token"]],
-    types: placeholder as Registry['invitations.edit']['types'],
-  },
-  'invitations.update': {
-    methods: ["POST"],
-    pattern: '/invitation/:token',
-    tokens: [[0,"invitation"],[1,"token"]],
-    types: placeholder as Registry['invitations.update']['types'],
   },
   'teams.index': {
     methods: ["GET","HEAD"],
@@ -183,7 +183,7 @@ const routes = {
     types: placeholder as Registry['teams.show']['types'],
   },
   'teams.update': {
-    methods: ["POST"],
+    methods: ["PUT","PATCH"],
     pattern: '/teams/:scopeId',
     tokens: [[0,"teams"],[1,"scopeId"]],
     types: placeholder as Registry['teams.update']['types'],
@@ -212,11 +212,11 @@ const routes = {
     tokens: [[0,"admin"],[0,"deleted-users"]],
     types: placeholder as Registry['deleted_users.index']['types'],
   },
-  'deleted_users.restore': {
+  'user_restorations.store': {
     methods: ["POST"],
     pattern: '/admin/deleted-users/:id/restore',
     tokens: [[0,"admin"],[0,"deleted-users"],[1,"id"],[0,"restore"]],
-    types: placeholder as Registry['deleted_users.restore']['types'],
+    types: placeholder as Registry['user_restorations.store']['types'],
   },
   'masquerade.accounts': {
     methods: ["GET","HEAD"],

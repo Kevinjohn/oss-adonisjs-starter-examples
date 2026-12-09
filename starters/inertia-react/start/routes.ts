@@ -27,29 +27,25 @@ router
   })
   .use([middleware.accountKitBlocker(), middleware.guest()])
 
-// A reset link can belong to this session's account or to someone else using this browser.
-// Inspection never changes the signed-in identity; a successful reset ends the old session.
+// Proof links from account email. They work whether or not someone is signed in here.
 router
-  .get('reset-password/:token', [controllers.PasswordResets, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('reset-password/:token', [controllers.PasswordResets, 'update'])
-  .use(middleware.accountKitBlocker())
+  .group(() => {
+    // A reset link can belong to this session's account or to someone else using this browser.
+    // Inspection never changes the signed-in identity; a successful reset ends the old session.
+    router.get('reset-password/:token', [controllers.PasswordResets, 'edit'])
+    router.post('reset-password/:token', [controllers.PasswordResets, 'update'])
 
-// The link in a verification email works whether or not the user is signed in.
-router
-  .get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('verify-email/:token', [controllers.EmailVerifications, 'update'])
-  .use(middleware.accountKitBlocker())
+    router.get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
+    router.post('verify-email/:token', [controllers.EmailVerifications, 'update'])
 
-// Inspect the address-owner's link without changing this browser's signed-in identity.
-router
-  .get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
+    // Inspect the address-owner's link without changing this browser's signed-in identity.
+    router.get('confirm-email/:token', [controllers.EmailChangeConfirmations, 'edit'])
+    router.post('confirm-email/:token', [controllers.EmailChangeConfirmations, 'update'])
+
+    // Invitation links: create the account and join the team.
+    router.get('invitation/:token', [controllers.Invitations, 'edit'])
+    router.post('invitation/:token', [controllers.Invitations, 'update'])
+  })
   .use(middleware.accountKitBlocker())
 
 // Application pages that need a confirmed address use the verified-account middleware.
@@ -65,59 +61,45 @@ router.on('/dashboard').renderInertia('dashboard', {}).as('dashboard').use(middl
 router
   .group(() => {
     router.post('email-verification', [controllers.EmailVerifications, 'store'])
-    router.get('settings/profile', [controllers.Profile, 'edit'])
-    router.post('settings/profile', [controllers.Profile, 'update'])
-    router.get('settings/email', [controllers.EmailChanges, 'edit'])
-    router.post('settings/email', [controllers.EmailChanges, 'store'])
-    router.post('settings/email/cancel', [controllers.EmailChanges, 'cancel'])
-    router.get('settings/password', [controllers.Passwords, 'edit'])
-    router.post('settings/password', [controllers.Passwords, 'update'])
+    router
+      .group(() => {
+        router.get('profile', [controllers.Profile, 'edit'])
+        router.post('profile', [controllers.Profile, 'update'])
+        router.get('email', [controllers.EmailChanges, 'edit'])
+        router.post('email', [controllers.EmailChanges, 'store'])
+        router.post('email/cancel', [controllers.PendingEmailChanges, 'destroy'])
+        router.get('password', [controllers.Passwords, 'edit'])
+        router.post('password', [controllers.Passwords, 'update'])
+      })
+      .prefix('settings')
   })
   .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
 
 // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
-router
-  .post('logout', [controllers.Session, 'destroy'])
-  .as('session.destroy')
-  .use(middleware.auth({ guards: ['web'] }))
+router.post('logout', [controllers.Session, 'destroy']).use(middleware.auth({ guards: ['web'] }))
 
-// Invitation links: create the account and join the team.
+// Teams send invitation email, so they need a confirmed address. Listing and creating teams
+// manage the signed-in account on the raw guard. `scope` runs after authentication on a single
+// team: it loads the membership of `:scopeId`, or refuses with E_ACCESS_CONTROL_FORBIDDEN (403).
 router
-  .get('invitation/:token', [controllers.Invitations, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('invitation/:token', [controllers.Invitations, 'update'])
-  .use(middleware.accountKitBlocker())
-
-router
-  .group(() => {
-    router.get('teams', [controllers.Teams, 'index']).as('teams.index')
-    router.post('teams', [controllers.Teams, 'store']).as('teams.store')
-  })
-  .use([
-    middleware.accountKitBlocker(),
-    middleware.auth({ guards: ['web'] }),
-    middleware.verifiedAccount(),
-  ])
-
-// Teams send invitation email, so they need a confirmed address. `scope` runs after
-// authentication: it loads the membership of `:scopeId`, or refuses with
-// E_ACCESS_CONTROL_FORBIDDEN (403).
-router
-  .group(() => {
-    router.get('teams/:scopeId', [controllers.Teams, 'show']).as('teams.show')
-    // An operator masquerading with Can edit may rename a team the target can write.
-    router
-      .post('teams/:scopeId', [controllers.Teams, 'update'])
-      .as('teams.update')
-      .use(allowMutation())
-  })
-  .use([middleware.auth(), middleware.verifiedAccount(), middleware.scope()])
+  .resource('teams', controllers.Teams)
+  .only(['index', 'store', 'show', 'update'])
+  .params({ teams: 'scopeId' })
+  .use(
+    ['index', 'store'],
+    [
+      middleware.accountKitBlocker(),
+      middleware.auth({ guards: ['web'] }),
+      middleware.verifiedAccount(),
+    ]
+  )
+  .use(['show', 'update'], [middleware.auth(), middleware.verifiedAccount(), middleware.scope()])
+  // An operator masquerading with Can edit may rename a team the target can write.
+  .use('update', allowMutation())
 
 // Invitations manage the signed-in account and use its raw membership.
 router
   .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
-  .as('team_invitations.store')
   .use([
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
@@ -128,18 +110,14 @@ router
 // Self-deletion manages the native account, including its confirmation form.
 router
   .group(() => {
-    router.get('account/delete', [controllers.AccountDeletion, 'show']).as('account_deletion.show')
-    router
-      .post('account/delete', [controllers.AccountDeletion, 'destroy'])
-      .as('account_deletion.destroy')
+    router.get('account/delete', [controllers.AccountDeletion, 'show'])
+    router.post('account/delete', [controllers.AccountDeletion, 'destroy'])
   })
   .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
 
 router
   .group(() => {
-    router.get('admin/deleted-users', [controllers.DeletedUsers, 'index']).as('deleted_users.index')
-    router
-      .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
-      .as('deleted_users.restore')
+    router.get('admin/deleted-users', [controllers.DeletedUsers, 'index'])
+    router.post('admin/deleted-users/:id/restore', [controllers.UserRestorations, 'store'])
   })
   .use(middleware.auth())

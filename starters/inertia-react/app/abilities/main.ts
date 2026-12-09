@@ -8,4 +8,12 @@
 |
 */
 
-export {}
+import { AuthorizationResponse, Bouncer } from '@adonisjs/bouncer'
+import type User from '#models/user'
+import { isSoftDeleteAdmin } from '#services/soft_delete_admins'
+
+/** Only a soft delete administrator may list and restore deleted accounts. */
+export const manageDeletedUsers = Bouncer.ability((user: User) => {
+  if (isSoftDeleteAdmin(user)) return true
+  return AuthorizationResponse.deny('Only a soft delete administrator can manage deleted accounts')
+})

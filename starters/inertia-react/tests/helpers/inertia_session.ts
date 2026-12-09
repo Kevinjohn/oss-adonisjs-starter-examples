@@ -8,7 +8,7 @@ export class InertiaSession {
   private cookies = new Map<string, string>()
   private version: string | undefined
 
-  async request(path: string, body?: Record<string, unknown>) {
+  async request(path: string, body?: Record<string, unknown>, method = body ? 'POST' : 'GET') {
     const headers = new Headers({
       'accept': 'text/html, application/xhtml+xml',
       'cookie': [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
@@ -20,7 +20,7 @@ export class InertiaSession {
       headers.set('x-xsrf-token', decodeURIComponent(this.cookies.get('XSRF-TOKEN') ?? ''))
     }
     const response = await fetch(new URL(path, origin), {
-      method: body ? 'POST' : 'GET',
+      method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
       redirect: 'manual',

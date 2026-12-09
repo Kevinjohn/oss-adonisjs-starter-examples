@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { errors, passwordChangeRevision } from '@kevinjohn/adonisjs-account-kit'
 import type { HttpContext } from '@adonisjs/core/http'
-import { changePasswordValidator } from '#validators/account'
+import { changePasswordValidator } from '#validators/password'
 
 export default class PasswordsController {
   async edit({ inertia }: HttpContext) {

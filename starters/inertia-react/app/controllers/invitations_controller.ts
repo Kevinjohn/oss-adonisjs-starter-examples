@@ -2,15 +2,16 @@ import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/ad
 import type { HttpContext } from '@adonisjs/core/http'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import { sendTokenPageHeaders } from '#services/token_page_headers'
-import { acceptInvitationValidator } from '#validators/team'
+import { acceptInvitationValidator, invitationLinkValidator } from '#validators/team'
 
 /**
  * The invitation link: choose a password to create the account and join the team. An invalid
  * token on submit is redirected to the sign-in page by the exception handler.
  */
 export default class InvitationsController {
-  async edit({ inertia, params, response }: HttpContext) {
+  async edit({ inertia, request, response }: HttpContext) {
     sendTokenPageHeaders(response)
+    const { params } = await request.validateUsing(invitationLinkValidator)
     const invitation = await kit.invitations.inspect({ token: params.token })
     return inertia.render('auth/accept_invitation', {
       token: params.token,
@@ -18,9 +19,9 @@ export default class InvitationsController {
     })
   }
 
-  async update({ response, request, params, logger, session }: HttpContext) {
+  async update({ response, request, logger, session }: HttpContext) {
     sendTokenPageHeaders(response)
-    const { fullName, password } = await request.validateUsing(acceptInvitationValidator)
+    const { fullName, password, params } = await request.validateUsing(acceptInvitationValidator)
     try {
       await kit.invitations.accept({
         token: params.token,

@@ -4,7 +4,12 @@ import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
-import { invitableRoles, teamValidator } from '#validators/team'
+import {
+  invitableRoles,
+  showTeamValidator,
+  teamValidator,
+  updateTeamValidator,
+} from '#validators/team'
 
 /** Teams the signed-in account belongs to, and one team's page. */
 export default class TeamsController {
@@ -42,7 +47,8 @@ export default class TeamsController {
   }
 
   /** Behind `middleware.scope()`: only members reach it. */
-  async show({ auth, bouncer, inertia, membership, params }: HttpContext) {
+  async show({ auth, bouncer, inertia, membership, request }: HttpContext) {
+    const { params } = await request.validateUsing(showTeamValidator)
     const user = auth.getUserOrFail()
     await bouncer.authorize('team:read')
     const team = await Team.findOrFail(params.scopeId)
@@ -70,9 +76,9 @@ export default class TeamsController {
   }
 
   /** Renaming needs `team:write`: editors and above. */
-  async update({ bouncer, params, request, response, session }: HttpContext) {
+  async update({ bouncer, request, response, session }: HttpContext) {
     await bouncer.authorize('team:write')
-    const { name } = await request.validateUsing(teamValidator)
+    const { name, params } = await request.validateUsing(updateTeamValidator)
     const team = await Team.findOrFail(params.scopeId)
     team.name = name
     await team.save()

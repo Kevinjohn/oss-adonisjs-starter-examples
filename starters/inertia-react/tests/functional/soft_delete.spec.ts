@@ -145,8 +145,12 @@ test.group('soft delete', (group) => {
     await member.login('admin@example.test', password)
     const listed = await member.request('/admin/deleted-users')
     assert.equal(listed.status, 403)
+    // Bouncer answers a refused form submission by redirecting back with the refusal flashed.
     const refused = await member.request(`/admin/deleted-users/${deleted.id}/restore`, {})
-    assert.equal(refused.status, 403)
+    assert.equal(refused.status, 302)
+    const memberDashboard = await member.request('/dashboard')
+    const after = (await memberDashboard.json()) as { flash: { error?: string } }
+    assert.equal(after.flash.error, 'Only a soft delete administrator can manage deleted accounts')
     assert.isNull(await User.find(deleted.id))
 
     const guest = new InertiaSession()

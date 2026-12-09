@@ -2,7 +2,11 @@ import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/ad
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import { sendTokenPageHeaders } from '#services/token_page_headers'
-import { forgotPasswordValidator, resetPasswordValidator } from '#validators/account'
+import {
+  forgotPasswordValidator,
+  passwordResetLinkValidator,
+  resetPasswordValidator,
+} from '#validators/password_reset'
 
 export default class PasswordResetsController {
   async create({ inertia }: HttpContext) {
@@ -27,14 +31,15 @@ export default class PasswordResetsController {
   /**
    * Checks the link without consuming it or changing the current browser session.
    */
-  async edit({ inertia, params, response }: HttpContext) {
+  async edit({ inertia, request, response }: HttpContext) {
     sendTokenPageHeaders(response)
+    const { params } = await request.validateUsing(passwordResetLinkValidator)
     const valid = await kit.passwordReset.inspect({ token: params.token })
     return inertia.render('auth/reset_password', { token: params.token, valid })
   }
 
-  async update({ request, response, session, params, logger, auth }: HttpContext) {
-    const { password } = await request.validateUsing(resetPasswordValidator)
+  async update({ request, response, session, logger, auth }: HttpContext) {
+    const { password, params } = await request.validateUsing(resetPasswordValidator)
     try {
       await kit.passwordReset.reset({ token: params.token, password })
     } catch (error) {

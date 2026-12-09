@@ -2,7 +2,10 @@ import { E_ACCOUNT_KIT_DELIVERY, E_ACCOUNT_KIT_POST_COMMIT } from '@kevinjohn/ad
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
 import type { HttpContext } from '@adonisjs/core/http'
 import { sendTokenPageHeaders } from '#services/token_page_headers'
-import { verifyEmailValidator } from '#validators/account'
+import {
+  emailVerificationLinkValidator,
+  verifyEmailValidator,
+} from '#validators/email_verification'
 
 export default class EmailVerificationsController {
   async store({ auth, response, session }: HttpContext) {
@@ -16,8 +19,9 @@ export default class EmailVerificationsController {
     return response.redirect().back()
   }
 
-  async edit({ inertia, params, response }: HttpContext) {
+  async edit({ inertia, request, response }: HttpContext) {
     sendTokenPageHeaders(response)
+    const { params } = await request.validateUsing(emailVerificationLinkValidator)
     const valid = await kit.emailVerification.inspect({ token: params.token })
     return inertia.render('auth/verify_email', { token: params.token, valid })
   }
@@ -26,8 +30,8 @@ export default class EmailVerificationsController {
    * The address owner sets the account password here, replacing the one chosen at signup, so
    * whoever registered the address cannot keep access. Every session ends, so sign in again.
    */
-  async update({ request, response, session, params, logger, auth }: HttpContext) {
-    const { password } = await request.validateUsing(verifyEmailValidator)
+  async update({ request, response, session, logger, auth }: HttpContext) {
+    const { password, params } = await request.validateUsing(verifyEmailValidator)
     try {
       await kit.emailVerification.complete({ token: params.token, password })
     } catch (error) {

@@ -16,7 +16,7 @@ export default function DeletedUsers({
           {users.map((user) => (
             <li key={user.id}>
               {user.email}, deleted {user.deletedAt}
-              <Form route="deleted_users.restore" routeParams={{ id: user.id }}>
+              <Form route="user_restorations.store" routeParams={{ id: user.id }}>
                 {({ processing }) => (
                   <button type="submit" className="btn btn--primary" disabled={processing}>
                     Restore {user.email}

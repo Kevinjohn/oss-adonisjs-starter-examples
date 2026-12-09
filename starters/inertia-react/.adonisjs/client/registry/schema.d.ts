@@ -90,10 +90,10 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/forgot-password'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/account').forgotPasswordValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/password_reset').forgotPasswordValidator)>>
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/account').forgotPasswordValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/password_reset').forgotPasswordValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -106,20 +106,20 @@ export interface Registry {
       body: {}
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/password_reset').passwordResetLinkValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['edit']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['edit']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'password_resets.update': {
     methods: ["POST"]
     pattern: '/reset-password/:token'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/account').resetPasswordValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/password_reset').resetPasswordValidator)>>
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/account').resetPasswordValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/password_reset').resetPasswordValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/password_resets_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -132,49 +132,75 @@ export interface Registry {
       body: {}
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/email_verification').emailVerificationLinkValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['edit']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['edit']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'email_verifications.update': {
     methods: ["POST"]
     pattern: '/verify-email/:token'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/account').verifyEmailValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/email_verification').verifyEmailValidator)>>
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/account').verifyEmailValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/email_verification').verifyEmailValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verifications_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'email_changes.confirm': {
+  'email_change_confirmations.edit': {
     methods: ["GET","HEAD"]
     pattern: '/confirm-email/:token'
     types: {
       body: {}
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['confirm']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['confirm']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['confirm']>>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/email_change_confirmation').emailChangeConfirmationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'email_changes.complete': {
+  'email_change_confirmations.update': {
     methods: ["POST"]
     pattern: '/confirm-email/:token'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/email_change_confirmation').emailChangeConfirmationValidator)>>
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/email_change_confirmation').emailChangeConfirmationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_change_confirmations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'invitations.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/invitation/:token'
     types: {
       body: {}
       paramsTuple: [ParamValue]
       params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['complete']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['complete']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['complete']>>>
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/team').invitationLinkValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'invitations.update': {
+    methods: ["POST"]
+    pattern: '/invitation/:token'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/team').acceptInvitationValidator)>>
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/team').acceptInvitationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'account': {
@@ -268,17 +294,17 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'email_changes.cancel': {
+  'pending_email_changes.destroy': {
     methods: ["POST"]
     pattern: '/settings/email/cancel'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/email_change').cancelEmailChangeValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/pending_email_change').cancelEmailChangeValidator)>>
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/email_change').cancelEmailChangeValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['cancel']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['cancel']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_changes_controller').default['cancel']>>> | { status: 422; response: { errors: SimpleError[] } }
+      query: ExtractQuery<InferInput<(typeof import('#validators/pending_email_change').cancelEmailChangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pending_email_changes_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pending_email_changes_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/pending_email_changes_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'passwords.edit': {
@@ -298,10 +324,10 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/settings/password'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/account').changePasswordValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/password').changePasswordValidator)>>
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/account').changePasswordValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/password').changePasswordValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/passwords_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/passwords_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/passwords_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -318,32 +344,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/session_controller').default['destroy']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/session_controller').default['destroy']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/session_controller').default['destroy']>>>
-    }
-  }
-  'invitations.edit': {
-    methods: ["GET","HEAD"]
-    pattern: '/invitation/:token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['edit']>>>
-    }
-  }
-  'invitations.update': {
-    methods: ["POST"]
-    pattern: '/invitation/:token'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/team').acceptInvitationValidator)>>
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/team').acceptInvitationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/invitations_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'teams.index': {
@@ -379,20 +379,20 @@ export interface Registry {
       body: {}
       paramsTuple: [ParamValue]
       params: { scopeId: ParamValue }
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/team').showTeamValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['show']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'teams.update': {
-    methods: ["POST"]
+    methods: ["PUT","PATCH"]
     pattern: '/teams/:scopeId'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/team').teamValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/team').updateTeamValidator)>>
       paramsTuple: [ParamValue]
       params: { scopeId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/team').teamValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/team').updateTeamValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/teams_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
@@ -450,17 +450,17 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/deleted_users_controller').default['index']>>>
     }
   }
-  'deleted_users.restore': {
+  'user_restorations.store': {
     methods: ["POST"]
     pattern: '/admin/deleted-users/:id/restore'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/user_restoration').restoreUserValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/deleted_users_controller').default['restore']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/deleted_users_controller').default['restore']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/deleted_users_controller').default['restore']>>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/user_restoration').restoreUserValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/user_restorations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'masquerade.accounts': {
