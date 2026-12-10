@@ -9,7 +9,7 @@ import {
   rmSync,
 } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -104,9 +104,12 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   }
   const source = resolve(options.root, 'apps', options.kit)
   if (!existsSync(join(source, 'package.json'))) throw new SandboxError(`No app at ${source}`)
-  const database = options.database
+  const database: AppTestDatabase =
+    options.database?.DB_CONNECTION === 'postgres'
+      ? options.database
+      : { DB_CONNECTION: options.database?.DB_CONNECTION ?? 'sqlite' }
   if (
-    database?.DB_CONNECTION === 'postgres' &&
+    database.DB_CONNECTION === 'postgres' &&
     (!database.DB_DATABASE?.trim() ||
       !database.DB_TEST_DATABASE?.trim() ||
       database.DB_DATABASE === database.DB_TEST_DATABASE)
@@ -120,16 +123,23 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   const app = mkdtempSync(join(copies, `${options.kit}-`))
 
   const env = createCommandEnvironment({
-    ...database,
     // Lets an old locked Playwright run on a host it does not recognise; CI never sets it.
     PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: process.env.PLAYWRIGHT_HOST_PLATFORM_OVERRIDE,
     PORT: options.port?.toString(),
     APP_URL: options.port === undefined ? undefined : `http://127.0.0.1:${options.port}`,
   })
-  const run = (command: string, args: string[], onOutput?: (chunk: string) => void) => {
+  const run = (
+    command: string,
+    args: string[],
+    settings: {
+      env?: NodeJS.ProcessEnv
+      onOutput?: (chunk: string) => void
+      interactive?: boolean
+    } = {}
+  ) => {
     options.signal?.throwIfAborted()
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd: app, env, onOutput })
+    return options.runner.run(command, args, { cwd: app, env, ...settings })
   }
   const diagnosticsFile = join(app, 'browser-diagnostics.ndjson')
   let vite: BackgroundProcess | undefined
@@ -145,7 +155,12 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     cpSync(source, app, {
       recursive: true,
       verbatimSymlinks: true,
-      filter: (path) => !path.split('/').includes('node_modules'),
+      filter: (path) => {
+        const name = relative(source, path)
+        if (name.split(sep).includes('node_modules')) return false
+        // Keep the checked-in profiles. A developer's private connection settings stay outside the copy.
+        return !/^\.env(?:\.|$)/.test(name) || name === '.env.example' || name === '.env.test'
+      },
     })
     requireOwnWorkspace(app, options.kit)
     if (options.candidates) applyReleaseCandidates(app, options.candidates)
@@ -156,7 +171,14 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     copyFileSync(join(app, '.env.example'), join(app, '.env'))
     await run('pnpm', ['exec', 'node', 'ace', 'generate:key', '--force'])
     await run('pnpm', ['exec', 'node', 'ace', 'codegen'])
-    await run('pnpm', ['exec', 'node', 'ace', 'migration:run', '--force'])
+    // PostgreSQL prep must boot with the same database safety checks as the suite.
+    await run('pnpm', ['exec', 'node', 'ace', 'migration:run', '--force'], {
+      env: {
+        ...env,
+        ...database,
+        NODE_ENV: database.DB_CONNECTION === 'postgres' ? 'test' : undefined,
+      },
+    })
 
     const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
     const browser = Boolean(manifest.devDependencies?.['@japa/browser-client'])
@@ -166,7 +188,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
 
     if (browser && options.installBrowsers) {
       const cli = (options.playwrightCli ?? resolvePlaywrightCliPath)(app)
-      await run('node', [cli, 'install', '--with-deps', 'chromium'])
+      await run('node', [cli, 'install', '--with-deps', 'chromium'], { interactive: true })
     }
     if (browser && options.onBrowserDiagnostics) {
       env.E2E_BROWSER_DIAGNOSTICS = pathToFileURL(
@@ -212,7 +234,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       }
     }
 
-    await run('pnpm', ['test'], options.onTestOutput)
+    await run('pnpm', ['test'], { env: { ...env, ...database }, onOutput: options.onTestOutput })
   } catch (error) {
     failures.push(error)
   } finally {

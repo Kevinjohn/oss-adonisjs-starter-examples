@@ -45,9 +45,9 @@ const list = [...files.values()].sort((a, b) => a.path.localeCompare(b.path))
 console.log(`check:changed: ${list.length} files changed since ${base} (${mergeBase.slice(0, 8)})`)
 
 let active: { pid: number; stop?: Promise<void> } | undefined
-const stop = () => {
+const stop = (signal?: NodeJS.Signals) => {
   if (active) {
-    active.stop ??= stopCommandGroup(active.pid, 4500).catch((error: unknown) => {
+    active.stop ??= stopCommandGroup(active.pid, 4500, signal).catch((error: unknown) => {
       process.exitCode = 1
       console.error(error)
     })
@@ -55,9 +55,16 @@ const stop = () => {
   }
 }
 // Give app runners time to stop any command groups they own before escalating.
-for (const signal of ['SIGINT', 'SIGTERM'])
-  process.once(signal, () => {
-    void Promise.resolve(stop()).finally(() => process.exit(signal === 'SIGINT' ? 130 : 143))
+let interrupted = false
+for (const [signal, status] of [
+  ['SIGHUP', 129],
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+] as const)
+  process.on(signal, () => {
+    if (interrupted) return
+    interrupted = true
+    void Promise.resolve(stop(signal)).finally(() => process.exit(status))
   })
 
 /** Run a command in its own process group, killing the group when it outlives its limit. */
@@ -77,6 +84,9 @@ function run(command: string[], timeoutMs: number) {
       timedOut = true
       void stop()
     }, timeoutMs)
+    child.on('error', (error) => {
+      output += `Could not launch ${command[0]}: ${error.message}\n`
+    })
     child.on('close', (code) => {
       clearTimeout(timer)
       const stopped = active?.stop
@@ -93,6 +103,7 @@ for (const step of planChecks(list, { static: isStatic })) {
     continue
   }
   const result = await run(step.command, step.timeoutMs)
+  if (interrupted) break
   const count = step.tests ? countTests(result.output) : undefined
   const problem = describeStepFailure(step, result)
   if (problem) {
@@ -103,4 +114,4 @@ for (const step of planChecks(list, { static: isStatic })) {
     console.log(`${step.id}: pass${count ? ` (${count} tests)` : ''}`)
   }
 }
-process.exit(failed ? 1 : 0)
+if (!interrupted) process.exit(failed ? 1 : 0)

@@ -6,6 +6,8 @@ import { SandboxError } from './errors.ts'
 export interface CommandOptions {
   cwd: string
   env: NodeJS.ProcessEnv
+  /** Inherits the controlling terminal for prompts. */
+  interactive?: boolean
   /** Receives combined output while retaining the runner's normal logging behavior. */
   onOutput?: (chunk: string) => void
 }
@@ -96,8 +98,12 @@ function signalGroup(pid: number, signal: NodeJS.Signals | 0): boolean {
 }
 
 /** Gives a process group time to shut down before terminating the remaining descendants. */
-export async function stopCommandGroup(pid: number, graceMs = 1000) {
-  if (!signalGroup(pid, 'SIGTERM')) return
+export async function stopCommandGroup(
+  pid: number,
+  graceMs = 1000,
+  signal: NodeJS.Signals = 'SIGTERM'
+) {
+  if (!signalGroup(pid, signal)) return
   const deadline = performance.now() + graceMs
   while (performance.now() < deadline) {
     if (!signalGroup(pid, 0)) return
@@ -114,9 +120,12 @@ export function processRunner(options: {
   stream: boolean
   commandGroups?: boolean
 }): CommandRunner {
-  const running = new Set<ChildProcess>()
-  const track = <Child extends ChildProcess>(child: Child) => {
-    running.add(child)
+  const running = new Map<ChildProcess, boolean>()
+  const track = <Child extends ChildProcess>(
+    child: Child,
+    detached = options.commandGroups ?? false
+  ) => {
+    running.set(child, detached)
     child.once('close', () => running.delete(child))
     child.once('error', () => running.delete(child))
     return child
@@ -124,9 +133,9 @@ export function processRunner(options: {
   return {
     async stopRunning() {
       await Promise.all(
-        [...running].map(async (child) => {
+        [...running].map(async ([child, detached]) => {
           const exited = waitForChildExit(child)
-          if (options.commandGroups && child.pid !== undefined) {
+          if (detached && child.pid !== undefined) {
             await stopCommandGroup(child.pid)
             await Promise.race([exited, delay(1000, undefined, { ref: false })])
           } else if (child.exitCode === null && child.signalCode === null) {
@@ -145,17 +154,19 @@ export function processRunner(options: {
         })
       )
     },
-    run(command, args, { cwd, env, onOutput }) {
+    run(command, args, { cwd, env, onOutput, interactive }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
-        const pipe = options.commandGroups || onOutput !== undefined || !options.stream
+        const detached = !interactive && options.commandGroups
+        const pipe = !interactive && (detached || onOutput !== undefined || !options.stream)
         const child = track(
           spawn(command, args, {
             cwd,
             env,
-            detached: options.commandGroups,
+            detached,
             stdio: pipe ? ['inherit', 'pipe', 'pipe'] : 'inherit',
-          })
+          }),
+          detached ?? false
         )
         const output: Buffer[] = []
         const collect = (destination: NodeJS.WriteStream) => (chunk: Buffer) => {

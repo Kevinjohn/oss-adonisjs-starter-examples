@@ -82,7 +82,8 @@ development container and its data.
 
 To run `pnpm test:app --kit <kit>` against your own server, export the PostgreSQL settings above
 and `DB_TEST_DATABASE` in your shell. Tests require a dedicated database different from the
-exported `DB_DATABASE`. Use a database reserved for test data, because the tests truncate it.
+exported `DB_DATABASE`. App checks migrate and truncate only the dedicated test database.
+The Docker launcher compares the ordinary database's schema and data before and after each check.
 The release and changed-file matrices use SQLite for their disposable app copies.
 
 The guarded-note example on PostgreSQL requires a release of Request Deduplication with

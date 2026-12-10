@@ -8,6 +8,7 @@ export interface FakeCall {
   args: string[]
   cwd: string
   env: NodeJS.ProcessEnv
+  interactive?: boolean
 }
 
 function write(path: string, content: string): void {
@@ -24,7 +25,7 @@ export function fakeRunner(outputs: Record<string, CommandOutput> = {}) {
   const stopped: string[] = []
   const runner: CommandRunner = {
     async run(command, args, options) {
-      calls.push({ command, args, cwd: options.cwd, env: options.env })
+      calls.push({ command, args, ...options })
       const { cwd } = options
       if (args[0] === 'install') {
         write(join(cwd, 'node_modules/.modules.yaml'), 'installed\n')
@@ -39,7 +40,7 @@ export function fakeRunner(outputs: Record<string, CommandOutput> = {}) {
       }
     },
     async read(command, args, options) {
-      calls.push({ command, args, cwd: options.cwd, env: options.env })
+      calls.push({ command, args, ...options })
       return outputs[[command, ...args].join(' ')] ?? { status: 0, stdout: '' }
     },
     async stopRunning() {

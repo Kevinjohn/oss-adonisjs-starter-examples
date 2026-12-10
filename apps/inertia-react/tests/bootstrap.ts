@@ -12,7 +12,7 @@ import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
 import router from '@adonisjs/core/services/router'
 import { errors } from '@kevinjohn/adonisjs-account-kit'
 import kit from '@kevinjohn/adonisjs-account-kit/services/main'
-import { managedGuard } from '#services/account_kit_guard'
+import { managedGuard } from '#config/masquerade'
 import { middleware } from '#start/kernel'
 
 /**

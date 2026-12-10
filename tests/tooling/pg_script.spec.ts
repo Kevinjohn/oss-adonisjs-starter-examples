@@ -10,7 +10,14 @@ const runner = fileURLToPath(new URL('../../bin/pg.sh', import.meta.url))
 
 function managedPostgresFixture(
   cleanup: (callback: () => void) => void,
-  failure: 'missing-id' | 'interrupted-child' | 'blocked-pull' | 'blocked-create'
+  failure:
+    | 'missing-id'
+    | 'interrupted-child'
+    | 'blocked-pull'
+    | 'blocked-create'
+    | 'blocked-start'
+    | 'blocked-readiness'
+    | 'blocked-query'
 ) {
   const directory = temporaryDirectory()
   cleanup(() => rmSync(directory, { recursive: true, force: true }))
@@ -49,6 +56,13 @@ function managedPostgresFixture(
       '    if [[ "$FIXTURE_FAILURE" == blocked-create ]]; then block; fi',
       '    echo owned-postgres',
       '    ;;',
+      '  start)',
+      '    if [[ "$FIXTURE_FAILURE" == blocked-start ]]; then block; fi',
+      '    ;;',
+      '  exec)',
+      '    if [[ "$FIXTURE_FAILURE" == blocked-readiness && "$3" == pg_isready ]]; then block; fi',
+      '    if [[ "$FIXTURE_FAILURE" == blocked-query && "$3" == psql ]]; then block; fi',
+      '    ;;',
       '  container)',
       '    if [[ -f "$FIXTURE_DIR/container" && -f "$FIXTURE_DIR/invocation" &&',
       '          " $* " == *" label=$(cat "$FIXTURE_DIR/invocation") "* ]]; then echo owned-postgres; fi',
@@ -72,7 +86,8 @@ function managedPostgresFixture(
     ].join('\n'),
     { mode: 0o755 }
   )
-  const result = Promise.withResolvers<number | string | null>()
+  const result = Promise.withResolvers<number | string>()
+  let timedOut = false
   const child = execFile(
     'bash',
     [runner, 'test', '--kit', 'api'],
@@ -87,10 +102,19 @@ function managedPostgresFixture(
         FIXTURE_FAILURE: failure,
         FIXTURE_LOG: log,
       },
-      timeout: 8000,
     },
-    (error) => result.resolve(error?.code ?? 0)
+    (error) => {
+      clearTimeout(watchdog)
+      result.resolve(
+        timedOut ? 'timeout' : error ? (error.signal ?? error.code ?? 'unknown failure') : 0
+      )
+    }
   )
+  const watchdog = setTimeout(() => {
+    timedOut = true
+    writeFileSync(join(directory, 'release'), '')
+    child.kill('SIGKILL')
+  }, 8000)
   return {
     result: result.promise,
     interrupt: () => child.kill('SIGTERM'),
@@ -111,7 +135,13 @@ test('removes its Docker container when create fails before returning the id', a
   assert.include(commands, 'rm -fv owned-postgres')
 })
 
-for (const phase of ['blocked-pull', 'blocked-create'] as const) {
+for (const phase of [
+  'blocked-pull',
+  'blocked-create',
+  'blocked-start',
+  'blocked-readiness',
+  'blocked-query',
+] as const) {
   test(`cancels ${phase} without waiting for Docker to return`, async ({ assert, cleanup }) => {
     const { result, interrupt, directory, log, terminated } = managedPostgresFixture(cleanup, phase)
     const blocked = join(directory, 'blocked')
@@ -122,9 +152,7 @@ for (const phase of ['blocked-pull', 'blocked-create'] as const) {
       assert.equal(await Promise.race([result, delay(2500, 'pending', { ref: false })]), 143)
       assert.isTrue(existsSync(terminated), 'Docker child received SIGTERM')
       assert.isFalse(existsSync(join(directory, 'container')))
-      assert.isFalse(
-        readdirSync(directory).some((name) => name.startsWith('starter-postgres-create.'))
-      )
+      assert.isFalse(readdirSync(directory).some((name) => name.startsWith('starter-postgres.')))
 
       const commands = readFileSync(log, 'utf8')
       if (phase === 'blocked-pull') {
@@ -132,7 +160,9 @@ for (const phase of ['blocked-pull', 'blocked-create'] as const) {
         assert.notMatch(commands, /^create /m)
       } else {
         assert.match(commands, /^create --pull=never /m)
-        assert.match(commands, /container ls -aq .*io\.starter-examples\.postgres\.invocation=/)
+        if (phase === 'blocked-create') {
+          assert.match(commands, /container ls -aq .*io\.starter-examples\.postgres\.invocation=/)
+        }
         assert.include(commands, 'rm -fv owned-postgres')
       }
     } finally {

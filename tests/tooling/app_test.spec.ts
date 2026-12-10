@@ -140,8 +140,8 @@ test.group('test:app', (group) => {
     })
   }
 
-  test('passes PostgreSQL settings to development and test subprocesses', async ({ assert }) => {
-    writeApp(world.sandboxRoot, {}, {}, 'api')
+  test('passes PostgreSQL credentials only to test migrations and tests', async ({ assert }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' }, {}, 'api')
     const fake = fakeRunner()
     const database = {
       DB_CONNECTION: 'postgres',
@@ -155,16 +155,21 @@ test.group('test:app', (group) => {
     const options = {
       root: world.sandboxRoot,
       kit: 'api',
-      installBrowsers: false,
+      installBrowsers: true,
       waitForUrl: async () => {},
+      playwrightCli: () => '/playwright/cli.js',
       log: () => {},
     }
     await testApp({ ...options, database, runner: fake.runner })
-    for (const command of ['migration:run', 'test']) {
-      const call = fake.calls.find(({ args }) => args.includes(command))
-      assert.exists(call)
-      assert.include(call?.env, database)
+    const migration = fake.calls.find(({ args }) => args.includes('migration:run'))
+    const suite = fake.calls.find(({ args }) => args[0] === 'test')
+    assert.include(migration?.env, { ...database, NODE_ENV: 'test' })
+    assert.include(suite?.env, database)
+    for (const { env } of fake.calls.filter((call) => call !== migration && call !== suite)) {
+      for (const key of Object.keys(database)) assert.notProperty(env, key)
     }
+    const browserInstall = fake.calls.find(({ args }) => args.includes('--with-deps'))
+    assert.isTrue(browserInstall?.interactive)
 
     const unsafe = fakeRunner()
     await assert.rejects(
@@ -195,7 +200,9 @@ test.group('test:app', (group) => {
         waitForUrl: async () => {},
         log: () => {},
       })
-      for (const call of fake.calls) assert.notProperty(call.env, 'DB_CONNECTION')
+      for (const call of fake.calls) {
+        assert.notEqual(call.env.DB_CONNECTION, 'postgres')
+      }
     } finally {
       if (original === undefined) delete process.env.DB_CONNECTION
       else process.env.DB_CONNECTION = original
@@ -643,7 +650,16 @@ test.group('test:app', (group) => {
   })
 
   test('runs only the checked-in app and does not mutate its source', async ({ assert }) => {
-    writeApp(world.sandboxRoot, {}, { 'app.ts': 'export const app = true\n' }, 'api')
+    writeApp(
+      world.sandboxRoot,
+      {},
+      {
+        'app.ts': 'export const app = true\n',
+        '.env.local': 'DB_CONNECTION=postgres\nDB_DATABASE=development\n',
+        '.env.test': 'SESSION_DRIVER=memory\n',
+      },
+      'api'
+    )
     const source = join(world.sandboxRoot, 'apps/api')
     const before = snapshot(source)
     const fake = fakeRunner()
@@ -651,7 +667,14 @@ test.group('test:app', (group) => {
       root: world.sandboxRoot,
       kit: 'api',
       installBrowsers: false,
-      runner: fake.runner,
+      runner: {
+        ...fake.runner,
+        async run(command, args, options) {
+          assert.isFalse(existsSync(join(options.cwd, '.env.local')))
+          assert.isTrue(existsSync(join(options.cwd, '.env.test')))
+          await fake.runner.run(command, args, options)
+        },
+      },
       waitForUrl: async () => {},
       log: () => {},
     })

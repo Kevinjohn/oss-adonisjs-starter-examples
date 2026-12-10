@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
 

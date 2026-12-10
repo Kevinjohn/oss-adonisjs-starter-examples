@@ -3,8 +3,12 @@
 ## Unreleased
 
 - Add PostgreSQL 16 configuration and CI coverage for all four examples while retaining SQLite as
-  the default. Add `pnpm test:pg` for Docker-backed app checks. PostgreSQL coverage for the
-  guarded-note example depends on a PostgreSQL-capable Request Deduplication release.
+  the default. Add `pnpm test:pg` for Docker-backed app checks that migrate and truncate only
+  dedicated test databases. The guarded-note example remains on SQLite with the current Request
+  Deduplication 0.10.0 pin.
+- Keep Account Kit user providers visible to `account-kit:setup`. Configure each example's
+  Masquerade store on the database connection selected at boot.
+- Enforce password-confirmation timestamp ordering in the three browser apps on both databases.
 
 ## v0.24.0
 

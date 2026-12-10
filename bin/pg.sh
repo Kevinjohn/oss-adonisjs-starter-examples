@@ -20,22 +20,14 @@ case "$command" in
 esac
 [[ "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || fail 'PG_CONTAINER_NAME is not a valid Docker container name'
 
-docker info --format '{{.ServerVersion}}' >/dev/null
-if [[ "$command" == stop ]]; then
-  id="$(docker container ls -a --no-trunc --filter "label=$label=$root" \
-    --filter "label=io.starter-examples.postgres.mode=start" --format '{{.ID}} {{.Names}}' |
-    awk -v name="$name" '$2 == name { print $1 }')"
-  if [[ -n "$id" ]]; then docker rm -fv "$id" >/dev/null; fi
-  exit
-fi
-[[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || fail 'DB_PORT must be an integer from 1 to 65535'
+[[ "$command" == stop || ( "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ) ]] || fail 'DB_PORT must be an integer from 1 to 65535'
 
 if [[ "$command" == test ]]; then
   node -e 'process.exit(process.versions.node.startsWith("24.") ? 0 : 1)' || fail 'Use Node 24: nvm use'
 fi
 
 kits=(api hypermedia inertia-react inertia-vue)
-app_args=()
+install_browsers=''
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --kit)
@@ -45,14 +37,14 @@ while [[ $# -gt 0 ]]; do
         *) fail "Unknown kit $2" ;;
       esac
       shift 2 ;;
-    --install-browsers) app_args+=("$1"); shift ;;
+    --install-browsers) install_browsers="$1"; shift ;;
     *) fail "$usage" ;;
   esac
 done
 
 id=''
 child=''
-create_output=''
+scratch=''
 pending_status=''
 changing_child=false
 
@@ -89,7 +81,11 @@ stop_child() {
 
 wait_for_child() {
   local status=0
-  wait "$child" || status=$?
+  if [[ "${1:-}" == foreground ]]; then
+    fg %+ || status=$?
+  else
+    wait "$child" || status=$?
+  fi
   changing_child=true
   stop_child
   changing_child=false
@@ -97,19 +93,36 @@ wait_for_child() {
   return "$status"
 }
 
+run_bounded() {
+  local limit="$1" deadline
+  shift
+  start_child "$@"
+  deadline=$((SECONDS + limit))
+  while kill -0 "$child" 2>/dev/null; do
+    if (( SECONDS >= deadline )); then
+      changing_child=true
+      stop_child
+      changing_child=false
+      if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
+      echo "Command did not finish within ${limit}s: $*" >&2
+      return 124
+    fi
+    sleep 0.1
+  done
+  wait_for_child
+}
+
 # shellcheck disable=SC2329
 remove_container() {
   if [[ -n "$id" ]]; then
-    docker rm -fv "$id" >/dev/null
+    run_bounded 10 docker rm -fv "$id" >/dev/null
   else
-    local ids candidate
-    ids="$(docker container ls -aq --no-trunc --filter "label=$label=$root" \
-      --filter "label=$invocation_label=$invocation_id")" || return 1
-    if [[ -n "$ids" ]]; then
-      while IFS= read -r candidate; do
-        docker rm -fv "$candidate" >/dev/null || return 1
-      done <<<"$ids"
-    fi
+    local candidate
+    run_bounded 10 docker container ls -aq --no-trunc --filter "label=$label=$root" \
+      --filter "label=$invocation_label=$invocation_id" >"$scratch/container_ids" || return 1
+    while IFS= read -r candidate; do
+      run_bounded 10 docker rm -fv "$candidate" >/dev/null || return 1
+    done <"$scratch/container_ids"
   fi
 }
 
@@ -119,13 +132,15 @@ cleanup() {
   trap - EXIT
   trap '' HUP INT TERM
   if [[ -n "$child" ]]; then stop_child; fi
-  if [[ -n "$create_output" ]] && ! rm -f -- "$create_output"; then
-    echo "Could not remove PostgreSQL create output for invocation $invocation_id" >&2
-    if [[ "$result" -eq 0 ]]; then result=1; fi
-  fi
-  if ! remove_container; then
-    echo "Could not remove PostgreSQL container for invocation $invocation_id" >&2
-    if [[ "$result" -eq 0 ]]; then result=1; fi
+  if [[ -n "$scratch" ]]; then
+    if ! remove_container; then
+      echo "Could not remove PostgreSQL container for invocation $invocation_id" >&2
+      if [[ "$result" -eq 0 ]]; then result=1; fi
+    fi
+    if ! rm -rf -- "$scratch"; then
+      echo "Could not remove PostgreSQL launcher files for invocation $invocation_id" >&2
+      if [[ "$result" -eq 0 ]]; then result=1; fi
+    fi
   fi
   exit "$result"
 }
@@ -134,51 +149,54 @@ trap 'interrupt 129' HUP
 trap 'interrupt 130' INT
 trap 'interrupt 143' TERM
 set -m
-if ! docker image inspect "$image" >/dev/null 2>&1; then
+run_bounded 10 docker info --format '{{.ServerVersion}}' >/dev/null
+if [[ "$command" == stop ]]; then
+  # The stop command removes only a matching development container owned by this worktree.
+  scratch="$(mktemp -d "${TMPDIR:-/tmp}/starter-postgres.XXXXXX")"
+  run_bounded 10 docker container ls -a --no-trunc --filter "label=$label=$root" \
+    --filter "label=io.starter-examples.postgres.mode=start" --format '{{.ID}} {{.Names}}' >"$scratch/containers"
+  id="$(awk -v name="$name" '$2 == name { print $1 }' "$scratch/containers")"
+  exit
+fi
+if ! run_bounded 10 docker image inspect "$image" >/dev/null 2>&1; then
   start_child docker image pull "$image"
   wait_for_child
 fi
 
-# Pulls remain cancellable, and local creation has a deadline of its own.
-create_output="$(mktemp "${TMPDIR:-/tmp}/starter-postgres-create.XXXXXX")"
-start_child docker create --pull=never --name "$name" --label "$label=$root" \
+scratch="$(mktemp -d "${TMPDIR:-/tmp}/starter-postgres.XXXXXX")"
+run_bounded 30 docker create --pull=never --name "$name" --label "$label=$root" \
   --label "io.starter-examples.postgres.mode=$command" --label "$invocation_label=$invocation_id" \
   --publish "127.0.0.1:$port:5432" --env POSTGRES_USER=starter --env POSTGRES_PASSWORD=starter \
-  "$image" >"$create_output"
-deadline=$((SECONDS + 30))
-while kill -0 "$child" 2>/dev/null; do
-  if (( SECONDS >= deadline )); then fail "Docker did not finish creating $name within 30 seconds"; fi
-  sleep 0.1
-done
-wait_for_child
-IFS= read -r id <"$create_output" || fail "Docker did not return a container ID for $name"
+  "$image" >"$scratch/create_output"
+IFS= read -r id <"$scratch/create_output" || fail "Docker did not return a container ID for $name"
 [[ -n "$id" ]] || fail "Docker did not return a container ID for $name"
-rm -f -- "$create_output"
-create_output=''
-docker start "$id" >/dev/null
+run_bounded 30 docker start "$id" >/dev/null
 
 ready=0
-for ((attempt=0; attempt<60; attempt++)); do
+deadline=$((SECONDS + 30))
+while (( SECONDS < deadline )); do
   # The image's initialization server listens on a Unix socket only.
-  if docker exec "$id" pg_isready -h 127.0.0.1 -t 1 -U starter -d postgres >/dev/null 2>&1; then
+  if run_bounded 2 docker exec "$id" pg_isready -h 127.0.0.1 -t 1 -U starter -d postgres >/dev/null 2>&1; then
     ready=1
     break
   fi
   sleep 0.5
 done
 if [[ "$ready" -eq 0 ]]; then
-  docker logs "$id" >&2
+  run_bounded 10 docker logs "$id" >&2 || :
   fail 'PostgreSQL 16 did not become ready'
 fi
 
 for kit in "${kits[@]}"; do
   database="starter_${kit//-/_}"
-  docker exec "$id" createdb -U starter "$database"
-  docker exec "$id" createdb -U starter "${database}_test"
+  run_bounded 10 docker exec "$id" createdb -U starter "$database"
+  run_bounded 10 docker exec "$id" createdb -U starter "${database}_test"
 done
 
 if [[ "$command" == start ]]; then
   echo "PostgreSQL 16 is listening at 127.0.0.1:$port"
+  rm -rf -- "$scratch"
+  scratch=''
   trap - EXIT
   exit
 fi
@@ -189,13 +207,21 @@ result=0
 for kit in "${kits[@]}"; do
   export DB_DATABASE="starter_${kit//-/_}"
   export DB_TEST_DATABASE="${DB_DATABASE}_test"
-  # The suite's real truncation must never touch data in the ordinary development database.
-  docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -c \
+  # The ordinary database has pending app migrations and an existing row. Compare its
+  # schema and data, including any migration history, across the real app check.
+  run_bounded 10 docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -c \
     "CREATE TABLE starter_isolation_check (marker text PRIMARY KEY); INSERT INTO starter_isolation_check VALUES ('development');" >/dev/null
-  start_child pnpm test:app --kit "$kit" "${app_args[@]}"
-  if wait_for_child; then :; else result=$?; fi
-  marker="$(docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -Atc \
-    'SELECT marker FROM starter_isolation_check')"
-  [[ "$marker" == development ]] || fail "$kit tests changed the development database"
+  run_bounded 10 docker exec "$id" pg_dump -U starter -d "$DB_DATABASE" >"$scratch/before"
+  start_child pnpm test:app --kit "$kit" ${install_browsers:+"$install_browsers"}
+  # Playwright's sudo prompt needs the foreground process group on an interactive terminal.
+  app_mode=''
+  if [[ -n "$install_browsers" && -t 0 ]]; then app_mode=foreground; fi
+  if wait_for_child "$app_mode"; then :; else result=$?; fi
+  run_bounded 10 docker exec "$id" pg_dump -U starter -d "$DB_DATABASE" >"$scratch/after"
+  # pg_dump versions with restricted mode emit a randomly generated key in each dump.
+  sed '/^\\restrict /d; /^\\unrestrict /d' "$scratch/before" >"$scratch/before.sql"
+  sed '/^\\restrict /d; /^\\unrestrict /d' "$scratch/after" >"$scratch/after.sql"
+  cmp -s "$scratch/before.sql" "$scratch/after.sql" || fail "$kit checks changed the development database"
+  echo "$kit: verified ordinary database isolation"
 done
 exit "$result"

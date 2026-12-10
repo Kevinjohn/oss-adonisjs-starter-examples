@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import SecureNotesController from '#controllers/secure_notes_controller'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -115,10 +115,18 @@ test.group('secure note confirmation', (group) => {
     // Start the expiry check with the persisted draft after tampering with the previous form.
     await page.reload()
     assert.equal(await confirmation.inputValue(), draft.confirmation_id)
-    await db
-      .from('password_confirmations')
-      .where('id', draft.confirmation_id)
-      .update({ expires_at: 1 })
+    const confirmation = () => db.from('password_confirmations').where('id', draft.confirmation_id)
+    for (const timestamps of [
+      { verified_at: 2, issued_at: 2, expires_at: 2 },
+      { verified_at: 2, issued_at: 1, expires_at: 3 },
+      { verified_at: 2, issued_at: 2, expires_at: 3, consumed_at: 1 },
+    ]) {
+      await assert.rejects(
+        () => confirmation().update(timestamps),
+        /password_confirmation.*chronology/i
+      )
+    }
+    await confirmation().update({ verified_at: 1, issued_at: 1, expires_at: 2 })
     const [submission] = await Promise.all([
       page.waitForRequest(
         (request) =>

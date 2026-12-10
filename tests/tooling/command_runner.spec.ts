@@ -1,4 +1,6 @@
 import { test } from '@japa/runner'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -200,3 +202,54 @@ test.group('process runner', () => {
     assert.isFalse(existsSync(finishedFile))
   })
 })
+
+test('interactive installations can prompt through the controlling terminal', async ({
+  assert,
+  cleanup,
+}) => {
+  const cwd = temporaryDirectory()
+  cleanup(() => rmSync(cwd, { force: true, recursive: true }))
+  const fixture = join(cwd, 'prompt.mts')
+  writeFileSync(
+    fixture,
+    `
+    import { processRunner } from ${JSON.stringify(new URL('../../src/command_runner.ts', import.meta.url).href)}
+    await processRunner({ stream: true, commandGroups: true }).run(
+      process.execPath,
+      ['-e', ${JSON.stringify(`
+        const { openSync, readSync, writeSync } = require('node:fs')
+        const tty = openSync('/dev/tty', 'r+')
+        writeSync(tty, 'Fixture prompt: ')
+        const input = Buffer.alloc(20)
+        const length = readSync(tty, input)
+        if (input.toString('utf8', 0, length).trim() !== 'continue') process.exit(3)
+        console.log('Fixture prompt received the answer')
+      `)}],
+      { cwd: process.cwd(), env: process.env, interactive: true }
+    )
+  `
+  )
+  const child = spawn('script', ['-qec', `"${process.execPath}" "${fixture}"`, '/dev/null'], {
+    cwd,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  let output = ''
+  let replied = false
+  child.stdout.on('data', (chunk: Buffer) => {
+    output += chunk.toString()
+    if (!replied && output.includes('Fixture prompt: ')) {
+      replied = true
+      child.stdin.end('continue\n')
+    }
+  })
+  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
+  try {
+    assert.deepEqual(await once(child, 'close'), [0, null], output)
+    assert.include(output, 'Fixture prompt received the answer')
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) child.kill()
+  }
+}).skip(
+  process.platform !== 'linux' || spawnSync('script', ['--version']).status !== 0,
+  'Requires util-linux script'
+)

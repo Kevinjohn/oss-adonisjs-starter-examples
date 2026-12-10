@@ -1,11 +1,16 @@
 // Both guards exist so the test harness can switch auth strategy; an application keeps one.
 import { defineConfig } from '@adonisjs/auth'
 import { sessionGuard, sessionUserProvider } from '@adonisjs/auth/session'
-import { tokensGuard } from '@adonisjs/auth/access_tokens'
+import { tokensGuard, tokensUserProvider } from '@adonisjs/auth/access_tokens'
 import type { InferAuthenticators, InferAuthEvents, Authenticators } from '@adonisjs/auth/types'
 
 import { effectiveAccessTokensGuard } from '@kevinjohn/adonisjs-masquerade/auth'
-import { accessTokenUserProvider } from '#services/masquerade_user_provider'
+
+/** Reuse this exact provider instance in the raw token guard and Account Kit authority. */
+export const accessTokenUserProvider = tokensUserProvider({
+  model: () => import('#models/user'),
+  tokens: 'accessTokens',
+})
 
 const apiGuard = tokensGuard({ provider: accessTokenUserProvider })
 

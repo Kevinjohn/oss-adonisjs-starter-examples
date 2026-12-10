@@ -2,7 +2,7 @@ import { HttpContext } from '@adonisjs/core/http'
 import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
 import User from '#models/user'
 import type { MasqueradeFormFlash } from '#services/masquerade_form_service'
-import { isMasqueradeOperator, masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { isMasqueradeOperator, masqueradeOperatorEmails } from '#config/operators'
 
 /** The operator's own page, on the raw `web` guard: start and stop forms. */
 export default class MasqueradeAccountsController {

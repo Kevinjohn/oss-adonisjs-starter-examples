@@ -1,6 +1,8 @@
 # Request deduplication
 
-The guarded-note example requires the default SQLite connection. Request Deduplication 0.10.0 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
+The guarded-note example in all four apps requires the default SQLite connection with the current
+Request Deduplication 0.10.0 pin. A published PostgreSQL-compatible release is needed before
+switching this recipe to PostgreSQL.
 
 The starter apps use `@kevinjohn/adonisjs-request-deduplication` to make a create-note command safe to retry. The client supplies a `commandId` and a `requestKey`; the server scopes both to the raw authenticated account, reserves a receipt, and commits the note and completed receipt in one transaction. Repeating the same request returns the original result without inserting another note.
 

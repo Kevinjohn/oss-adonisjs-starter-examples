@@ -2,7 +2,12 @@ import { defineConfig } from '@adonisjs/auth'
 import { accountKitSessionGuard } from '@kevinjohn/adonisjs-account-kit/auth'
 import type { InferAuthenticators, InferAuthEvents, Authenticators } from '@adonisjs/auth/types'
 import { effectiveSessionGuard } from '@kevinjohn/adonisjs-masquerade/auth'
-import { userProvider } from '#services/masquerade_user_provider'
+import { sessionUserProvider } from '@adonisjs/auth/session'
+
+/** Reuse this exact provider instance in the raw session guard and native authority. */
+export const userProvider = sessionUserProvider({
+  model: () => import('#models/user'),
+})
 
 const webGuard = accountKitSessionGuard({ provider: userProvider })
 const authConfig = defineConfig({
