@@ -75,7 +75,7 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByRole('button', { name: 'Confirm email' }).click()
     await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
     const registeredOwner = await User.findByOrFail('email', email)
-    assert.isNotNull(registeredOwner.emailVerifiedAt)
+    await db.assertMissing('users', { email, email_verified_at: null })
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
@@ -140,8 +140,7 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.getByRole('button', { name: 'Delete my account' }).click()
       await teammatePage.getByRole('heading', { name: 'Welcome back' }).waitFor()
       await db.assertMissing('users', { email: teammateEmail, deleted_at: null })
-      const deletedTeammate = await User.onlyTrashed().where('email', teammateEmail).first()
-      assert.isNotNull(deletedTeammate)
+      await db.assertHas('users', { email: teammateEmail }, 1)
 
       const adminContext = await browser.newContext({ baseURL: process.env.APP_URL })
       try {

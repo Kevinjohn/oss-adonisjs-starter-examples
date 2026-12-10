@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { notifyOverrides } from '#config/account_kit'
@@ -72,8 +71,8 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByLabel('Confirm password').fill(password)
     await page.getByRole('button', { name: 'Confirm email' }).click()
     await page.getByRole('heading', { name: 'Welcome back' }).waitFor()
-    const verifiedAccount = await User.findByOrFail('email', email)
-    assert.isNotNull(verifiedAccount.emailVerifiedAt)
+    await db.assertHas('users', { email }, 1)
+    await db.assertMissing('users', { email, email_verified_at: null })
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)

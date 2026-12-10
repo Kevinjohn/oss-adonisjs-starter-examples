@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { accountKitNotifications } from '#services/account_kit_notifications'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
@@ -60,8 +59,8 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByLabel('Confirm password').fill(password)
     await page.getByRole('button', { name: 'Confirm email' }).click()
     await page.getByRole('heading', { name: 'Sign in' }).waitFor()
-    const account = await User.findByOrFail('email', email)
-    assert.isNotNull(account.emailVerifiedAt)
+    await db.assertHas('users', { email }, 1)
+    await db.assertMissing('users', { email, email_verified_at: null })
 
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)
@@ -132,7 +131,7 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.getByRole('button', { name: 'Delete my account' }).click()
       await teammatePage.getByRole('heading', { name: 'Sign in' }).waitFor()
       await db.assertMissing('users', { email: teammateEmail, deleted_at: null })
-      assert.isNotNull(await User.onlyTrashed().where('email', teammateEmail).first())
+      await db.assertHas('users', { email: teammateEmail }, 1)
 
       const adminContext = await browser.newContext({ baseURL: process.env.APP_URL })
       try {
