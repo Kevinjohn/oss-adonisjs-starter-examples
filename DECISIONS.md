@@ -45,3 +45,12 @@
 6. **RTE-8 — Keep proof verification behind route middleware.** The starter’s proof routes leave
    token shape checks to their validators and Account Kit. A router matcher would reject malformed
    tokens before the account blocker and the proof recovery response could run.
+
+7. **TST-10 — Run `db:backup` in a child process during the API lifecycle marathon test.** In
+   `apps/api/tests/functional/api_lifecycle_marathon.spec.ts`, `db:backup` (`create`, `verify`,
+   `restore-prepare`) runs in a child process with `SQLITE_BACKUP_DIRECTORY` pointing at a
+   temporary scratch directory rather than through `ace.create()`. The command writes to the
+   backup directory read from configuration when the application starts, and the package's test
+   fake cannot change that directory without faking `create` itself. Other Ace commands in the
+   test that need no boot-time environment override (`admission:grant-invitation`) run in-process
+   with `ace.create()`.
