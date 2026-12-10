@@ -1,29 +1,23 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
-const TABLE = 'request_receipts'
-const KEY_COLUMNS = ['scope_id', 'command_id', 'operation', 'request_key'] as const
-const POSTGRES_COLLATION = 'pg_catalog."C"'
-const DEFAULT_COLLATION = '"default"'
-
 export default class extends BaseSchema {
-  protected tableName = TABLE
-
   async up() {
     if (this.db.dialect.name !== 'postgres') return
 
-    for (const column of KEY_COLUMNS) {
-      this.schema.raw(`ALTER TABLE ?? ALTER COLUMN ?? TYPE text COLLATE ${POSTGRES_COLLATION}`, [
-        this.tableName,
-        column,
-      ])
-    }
+    this.schema.raw(`
+      ALTER TABLE request_receipts
+        ALTER COLUMN scope_id TYPE text COLLATE pg_catalog."C",
+        ALTER COLUMN command_id TYPE text COLLATE pg_catalog."C",
+        ALTER COLUMN operation TYPE text COLLATE pg_catalog."C",
+        ALTER COLUMN request_key TYPE text COLLATE pg_catalog."C"
+    `)
   }
 
   async down() {
     if (this.db.dialect.name !== 'postgres') return
 
     // PostgreSQL can trim excess trailing spaces while assigning to varchar(255).
-    this.schema.raw('LOCK TABLE ?? IN ACCESS EXCLUSIVE MODE', [this.tableName])
+    this.schema.raw('LOCK TABLE request_receipts IN ACCESS EXCLUSIVE MODE')
     this.schema.raw(`
       DO $$
       BEGIN
@@ -41,11 +35,12 @@ export default class extends BaseSchema {
       END
       $$
     `)
-    for (const column of KEY_COLUMNS) {
-      this.schema.raw(
-        `ALTER TABLE ?? ALTER COLUMN ?? TYPE varchar(255) COLLATE ${DEFAULT_COLLATION}`,
-        [this.tableName, column]
-      )
-    }
+    this.schema.raw(`
+      ALTER TABLE request_receipts
+        ALTER COLUMN scope_id TYPE varchar(255) COLLATE pg_catalog."default",
+        ALTER COLUMN command_id TYPE varchar(255) COLLATE pg_catalog."default",
+        ALTER COLUMN operation TYPE varchar(255) COLLATE pg_catalog."default",
+        ALTER COLUMN request_key TYPE varchar(255) COLLATE pg_catalog."default"
+    `)
   }
 }
