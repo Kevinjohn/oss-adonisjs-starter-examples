@@ -103,7 +103,8 @@ test.group('secure note confirmation', (group) => {
     assert.deepEqual(await db.from('pending_secure_notes'), [draft])
     assert.lengthOf(await db.from('password_confirmations'), 1)
 
-    await page.locator('input[name="confirmationId"]').evaluate((input) => {
+    const confirmation = page.locator('input[name="confirmationId"]')
+    await confirmation.evaluate((input) => {
       const field = input as { setAttribute(name: string, value: string): void }
       field.setAttribute('value', '')
     })
@@ -111,11 +112,21 @@ test.group('secure note confirmation', (group) => {
     await page.getByText('Confirm your password again before saving.', { exact: true }).waitFor()
     assert.deepEqual(await db.from('pending_secure_notes'), [draft])
 
+    // Start the expiry check with the persisted draft after tampering with the previous form.
+    await page.reload()
+    assert.equal(await confirmation.inputValue(), draft.confirmation_id)
     await db
       .from('password_confirmations')
       .where('id', draft.confirmation_id)
       .update({ expires_at: 1 })
-    await save.click()
+    const [submission] = await Promise.all([
+      page.waitForRequest(
+        (request) =>
+          new URL(request.url()).pathname === '/settings/secure-note' && request.method() === 'POST'
+      ),
+      save.click(),
+    ])
+    assert.include(submission.postData() ?? '', draft.confirmation_id)
     await page
       .getByText('Confirmation expired or was already used. Confirm your password again.', {
         exact: false,
