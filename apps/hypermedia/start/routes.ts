@@ -29,23 +29,22 @@ router
   })
   .use([middleware.browserWriteOrigin(), middleware.accountKitBlocker(), middleware.guest()])
 
+// Proof links from account email. They work whether or not someone is signed in here.
 router
-  .get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('verify-email/:token', [controllers.EmailVerifications, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
-router
-  .get('reset-password/:token', [controllers.PasswordResets, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('reset-password/:token', [controllers.PasswordResets, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
-router
-  .get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
+  .group(() => {
+    router.get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
+    router.post('verify-email/:token', [controllers.EmailVerifications, 'update'])
+
+    router.get('reset-password/:token', [controllers.PasswordResets, 'edit'])
+    router.post('reset-password/:token', [controllers.PasswordResets, 'update'])
+
+    router.get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
+    router.post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
+
+    // Invitation links: create the account and join the team.
+    router.get('invitation/:token', [controllers.Invitations, 'edit'])
+    router.post('invitation/:token', [controllers.Invitations, 'update'])
+  })
   .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router.get('dashboard', [controllers.Dashboard, 'show']).as('dashboard').use(middleware.auth())
@@ -77,14 +76,6 @@ router
   .post('logout', [controllers.Session, 'destroy'])
   .as('session.destroy')
   .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])
-
-// Invitation links: create the account and join the team.
-router
-  .get('invitation/:token', [controllers.Invitations, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('invitation/:token', [controllers.Invitations, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
   .group(() => {

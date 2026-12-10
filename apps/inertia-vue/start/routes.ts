@@ -30,29 +30,26 @@ router
   })
   .use([middleware.browserWriteOrigin(), middleware.accountKitBlocker(), middleware.guest()])
 
-// A reset link can belong to this session's account or to someone else using this browser.
-// Inspection never changes the signed-in identity; a successful reset ends the old session.
+// Proof links from account email. They work whether or not someone is signed in here.
 router
-  .get('reset-password/:token', [controllers.PasswordResets, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('reset-password/:token', [controllers.PasswordResets, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
+  .group(() => {
+    // A reset link can belong to this session's account or to someone else using this browser.
+    // Inspection never changes the signed-in identity; a successful reset ends the old session.
+    router.get('reset-password/:token', [controllers.PasswordResets, 'edit'])
+    router.post('reset-password/:token', [controllers.PasswordResets, 'update'])
 
-// The link in a verification email works whether or not the user is signed in.
-router
-  .get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('verify-email/:token', [controllers.EmailVerifications, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
+    // The link in a verification email works whether or not the user is signed in.
+    router.get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
+    router.post('verify-email/:token', [controllers.EmailVerifications, 'update'])
 
-// Inspect the address-owner's link without changing this browser's signed-in identity.
-router
-  .get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
+    // Inspect the address-owner's link without changing this browser's signed-in identity.
+    router.get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
+    router.post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
+
+    // Invitation links: create the account and join the team.
+    router.get('invitation/:token', [controllers.Invitations, 'edit'])
+    router.post('invitation/:token', [controllers.Invitations, 'update'])
+  })
   .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
@@ -86,14 +83,6 @@ router
   .post('logout', [controllers.Session, 'destroy'])
   .as('session.destroy')
   .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])
-
-// Invitation links: create the account and join the team.
-router
-  .get('invitation/:token', [controllers.Invitations, 'edit'])
-  .use(middleware.accountKitBlocker())
-router
-  .post('invitation/:token', [controllers.Invitations, 'update'])
-  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
   .group(() => {
