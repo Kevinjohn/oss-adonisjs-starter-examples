@@ -51,8 +51,7 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByLabel('Confirm password').fill(password)
     await page.getByRole('button', { name: 'Create account' }).click()
     await page.getByRole('heading', { name: 'Your account' }).waitFor()
-    let account = await User.findByOrFail('email', email)
-    assert.isNull(account.emailVerifiedAt)
+    await db.assertHas('users', { email, email_verified_at: null, deleted_at: null })
 
     const verificationToken = accountKitNotifications.tokenFor('accountActivationProvision', email)
     await page.goto(`/verify-email/${encodeURIComponent(verificationToken)}`)
@@ -61,7 +60,7 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByLabel('Confirm password').fill(password)
     await page.getByRole('button', { name: 'Confirm email' }).click()
     await page.getByRole('heading', { name: 'Sign in' }).waitFor()
-    account = await User.findByOrFail('email', email)
+    const account = await User.findByOrFail('email', email)
     assert.isNotNull(account.emailVerifiedAt)
 
     await page.getByLabel('Email').fill(email)
@@ -132,7 +131,7 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.goto('/account/delete')
       await teammatePage.getByRole('button', { name: 'Delete my account' }).click()
       await teammatePage.getByRole('heading', { name: 'Sign in' }).waitFor()
-      assert.isNull(await User.findBy('email', teammateEmail))
+      await db.assertMissing('users', { email: teammateEmail, deleted_at: null })
       assert.isNotNull(await User.onlyTrashed().where('email', teammateEmail).first())
 
       const adminContext = await browser.newContext({ baseURL: process.env.APP_URL })
@@ -153,9 +152,8 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.getByLabel('Password').fill(password)
       await teammatePage.getByRole('button', { name: 'Sign in' }).click()
       await teammatePage.getByRole('heading', { name: 'Your account' }).waitFor()
-      assert.isNotNull(await User.findBy('email', teammateEmail))
-      const restoredOwner = await User.findByOrFail('email', email)
-      assert.equal(restoredOwner.email, email)
+      await db.assertHas('users', { email: teammateEmail, deleted_at: null })
+      await db.assertHas('users', { email, deleted_at: null })
     } finally {
       await teammateContext.close()
     }

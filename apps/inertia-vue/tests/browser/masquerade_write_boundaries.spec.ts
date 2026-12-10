@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -113,10 +112,8 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       })
       await assertRefused(viewRename, 'view_only')
       await assertSensitiveWritesBlocked()
-      const targetAfterView = await User.findOrFail(target.id)
-      const operatorAfterView = await User.findOrFail(operator.id)
-      assert.isNull(targetAfterView.fullName)
-      assert.isNull(operatorAfterView.fullName)
+      await db.assertHas('users', { id: target.id, full_name: null, deleted_at: null })
+      await db.assertHas('users', { id: operator.id, full_name: null, deleted_at: null })
       await db.assertHas('teams', { id: teamId, name: 'Target private team' })
 
       await operatorPage.goto('/masquerade/accounts')
@@ -137,12 +134,14 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       await operatorPage.getByRole('heading', { name: 'Target renamed team' }).waitFor()
 
       await assertSensitiveWritesBlocked()
-      const targetAfterEdit = await User.findOrFail(target.id)
-      const operatorAfterEdit = await User.findOrFail(operator.id)
-      assert.isNull(targetAfterEdit.fullName)
-      assert.isNull(operatorAfterEdit.fullName)
-      assert.equal(targetAfterEdit.email, 'target@example.test')
-      assert.isNull(targetAfterEdit.unverifiedEmail)
+      await db.assertHas('users', {
+        id: target.id,
+        full_name: null,
+        email: 'target@example.test',
+        unverified_email: null,
+        deleted_at: null,
+      })
+      await db.assertHas('users', { id: operator.id, full_name: null, deleted_at: null })
       await db.assertHas('teams', { id: teamId, name: 'Target renamed team' })
       await db.assertEmpty('secure_notes')
       await db.assertEmpty('pending_secure_notes')

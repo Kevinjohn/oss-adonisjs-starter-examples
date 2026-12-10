@@ -1,6 +1,5 @@
 import { createServer } from 'node:http'
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
@@ -13,6 +12,7 @@ test.group('cross-origin browser writes', (group) => {
   test('loopback forms and fetches obey CSRF and origin checks with the live session', async ({
     browser,
     assert,
+    db,
   }) => {
     const user = await UserFactory.merge({ email: 'cross-origin@example.test', password }).create()
     const context = await browser.newContext({ baseURL: origin })
@@ -61,10 +61,6 @@ test.group('cross-origin browser writes', (group) => {
     })
 
     try {
-      const countTeams = async () => {
-        const rows = await db.from('teams').count('* as total')
-        return rows[0].total
-      }
       const page = await context.visit('/login')
       await page.getByLabel('Email').fill(user.email)
       await page.getByLabel('Password', { exact: true }).fill(password)
@@ -91,7 +87,7 @@ test.group('cross-origin browser writes', (group) => {
       await page.getByLabel('Team name').fill('Same-origin control')
       await page.getByRole('button', { name: 'Create team' }).click()
       await page.getByRole('heading', { name: 'Same-origin control' }).waitFor()
-      assert.equal(await countTeams(), 1)
+      await db.assertCount('teams', 1)
 
       const assertCrossOriginSessionPost = async (response: {
         request(): { allHeaders(): Promise<Record<string, string>> }
@@ -153,7 +149,7 @@ test.group('cross-origin browser writes', (group) => {
       const tokenFetchResult = await tokenFetchResponse
       assert.equal(tokenFetchResult.status(), 403)
       // Shield accepts the valid token before Origin Guard rejects this credentialed fetch.
-      assert.equal(await countTeams(), 1)
+      await db.assertCount('teams', 1)
     } finally {
       await context.close()
       if (attacker.listening) {

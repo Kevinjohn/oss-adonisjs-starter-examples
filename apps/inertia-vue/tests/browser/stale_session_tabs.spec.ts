@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
@@ -18,6 +17,7 @@ test.group('stale browser tabs after password change', (group) => {
   test('old tabs fail closed on protected reads and an Inertia profile write', async ({
     browser,
     assert,
+    db,
   }) => {
     const email = 'stale-tabs@example.test'
     const user = await UserFactory.merge({ email, password: oldPassword }).create()
@@ -75,13 +75,11 @@ test.group('stale browser tabs after password change', (group) => {
 
       await secondOldTab.getByRole('heading', { name: 'Welcome back' }).waitFor()
       assert.equal(await secondOldTab.getByText(email, { exact: false }).count(), 0)
-      const staleAccount = await User.findOrFail(user.id)
-      assert.isNull(staleAccount.fullName)
+      await db.assertHas('users', { id: user.id, full_name: null, deleted_at: null })
 
       await currentTab.goto('/settings/profile')
       await currentTab.getByText(email, { exact: false }).waitFor()
-      const renewedAccount = await User.findOrFail(user.id)
-      assert.isNull(renewedAccount.fullName)
+      await db.assertHas('users', { id: user.id, full_name: null, deleted_at: null })
     } finally {
       bothRequests.resolve()
       await oldContext.close()

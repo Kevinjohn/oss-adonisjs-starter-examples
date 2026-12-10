@@ -139,7 +139,7 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.goto('/account/delete')
       await teammatePage.getByRole('button', { name: 'Delete my account' }).click()
       await teammatePage.getByRole('heading', { name: 'Welcome back' }).waitFor()
-      assert.isNull(await User.findBy('email', teammateEmail))
+      await db.assertMissing('users', { email: teammateEmail, deleted_at: null })
       const deletedTeammate = await User.onlyTrashed().where('email', teammateEmail).first()
       assert.isNotNull(deletedTeammate)
 
@@ -161,10 +161,8 @@ test.group('full account lifecycle marathon', (group) => {
       await teammatePage.getByLabel('Password').fill(password)
       await teammatePage.getByRole('button', { name: 'Sign in' }).click()
       await teammatePage.getByRole('heading', { name: 'Your dashboard is ready' }).waitFor()
-      const restoredTeammate = await User.findBy('email', teammateEmail)
-      assert.isNotNull(restoredTeammate)
-      const stillRegisteredOwner = await User.findByOrFail('email', email)
-      assert.equal(stillRegisteredOwner.id, registeredOwner.id)
+      await db.assertHas('users', { email: teammateEmail, deleted_at: null })
+      await db.assertHas('users', { id: registeredOwner.id, email, deleted_at: null })
     } finally {
       await teammateContext.close()
     }

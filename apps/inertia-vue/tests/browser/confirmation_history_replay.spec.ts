@@ -31,7 +31,10 @@ test.group('confirmation browser history replay', (group) => {
     await page.getByRole('button', { name: 'Confirm password' }).click()
     await page.getByText('Confirmed note: Action A', { exact: true }).waitFor()
     const [firstDraft] = await database.from('pending_secure_notes')
-    assert.equal(firstDraft.body, 'Action A')
+    await db.assertHas('pending_secure_notes', {
+      confirmation_id: firstDraft.confirmation_id,
+      body: 'Action A',
+    })
 
     await page.goto('/dashboard')
     const secondTab = await page.context().newPage()
@@ -42,7 +45,10 @@ test.group('confirmation browser history replay', (group) => {
       await secondTab.getByRole('button', { name: 'Confirm password' }).click()
       await secondTab.getByText('Confirmed note: Action B', { exact: true }).waitFor()
       const [laterDraft] = await database.from('pending_secure_notes')
-      assert.equal(laterDraft.body, 'Action B')
+      await db.assertHas('pending_secure_notes', {
+        confirmation_id: laterDraft.confirmation_id,
+        body: 'Action B',
+      })
       assert.notEqual(laterDraft.confirmation_id, firstDraft.confirmation_id)
 
       await page.goBack({ waitUntil: 'commit' })

@@ -17,6 +17,7 @@ test.group('browser security torture journeys', (group) => {
   test('a password change revokes both live tabs in a separate browser context', async ({
     browser,
     assert,
+    db,
   }) => {
     const user = await UserFactory.merge({
       email: 'sessions@example.test',
@@ -65,8 +66,7 @@ test.group('browser security torture journeys', (group) => {
       const rejectedWrite = await writeResponse
       assert.equal(rejectedWrite.status(), 302)
       await staleWriteTab.getByRole('heading', { name: 'Sign in' }).waitFor()
-      const unchangedUser = await User.findByOrFail('id', user.id)
-      assert.equal(unchangedUser.fullName, null)
+      await db.assertHas('users', { id: user.id, full_name: null, deleted_at: null })
 
       const navigation = await firstTab.goto('/account')
       assert.equal(new URL(firstTab.url()).pathname, '/login')

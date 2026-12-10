@@ -1,7 +1,6 @@
 import { createServer } from 'node:http'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
-import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
@@ -14,6 +13,7 @@ test.group('cross-origin browser writes', (group) => {
   test('a different loopback origin cannot write with the real session and CSRF token', async ({
     browser,
     assert,
+    db,
   }) => {
     const user = await UserFactory.merge({
       fullName: 'Original Name',
@@ -125,8 +125,7 @@ test.group('cross-origin browser writes', (group) => {
       const refusedFetch = await fetchResponse
       assert.equal(refusedFetch.status(), 403)
       assert.deepEqual(fetchResult, { type: 'opaque', status: 0 })
-      const unchanged = await User.findOrFail(user.id)
-      assert.equal(unchanged.fullName, 'Original Name')
+      await db.assertHas('users', { id: user.id, full_name: 'Original Name', deleted_at: null })
     } finally {
       await new Promise<void>((resolve, reject) =>
         attacker.close((error) => (error ? reject(error) : resolve()))

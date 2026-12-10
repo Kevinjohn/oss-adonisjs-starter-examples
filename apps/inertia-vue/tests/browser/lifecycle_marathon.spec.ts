@@ -24,6 +24,7 @@ test.group('full account lifecycle marathon', (group) => {
     visit,
     assert,
     cleanup,
+    db,
   }) => {
     const email = 'marathon-operator@example.test'
     const teammateEmail = 'marathon-teammate@example.test'
@@ -121,7 +122,7 @@ test.group('full account lifecycle marathon', (group) => {
     await page.getByRole('button', { name: 'Delete my account' }).click()
     const refusedOwnerDelete = await ownerDelete
     assert.equal(refusedOwnerDelete.status(), 409)
-    assert.isNotNull(await User.findBy('email', email))
+    await db.assertHas('users', { email, deleted_at: null })
 
     await page.goto('/settings/secure-note')
     await page.getByLabel('New note').fill('Verified marathon note')
@@ -148,7 +149,7 @@ test.group('full account lifecycle marathon', (group) => {
     await teammatePage.goto('/account/delete')
     await teammatePage.getByRole('button', { name: 'Delete my account' }).click()
     await teammatePage.getByRole('heading', { name: 'Welcome back' }).waitFor()
-    assert.isNull(await User.findBy('email', teammateEmail))
+    await db.assertMissing('users', { email: teammateEmail, deleted_at: null })
 
     const adminContext = await browser.newContext({ baseURL: process.env.APP_URL })
     try {
@@ -169,6 +170,6 @@ test.group('full account lifecycle marathon', (group) => {
     await teammatePage.getByLabel('Password').fill(password)
     await teammatePage.getByRole('button', { name: 'Sign in' }).click()
     await teammatePage.getByRole('heading', { name: 'Your dashboard is ready' }).waitFor()
-    assert.isNotNull(await User.findBy('email', teammateEmail))
+    await db.assertHas('users', { email: teammateEmail, deleted_at: null })
   })
 })
