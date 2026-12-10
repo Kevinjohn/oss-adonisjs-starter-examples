@@ -10,6 +10,7 @@ import database from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import accessControl from '#config/access_control'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import env from '#start/env'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import { notifications } from '#services/account_kit_notifications'
@@ -31,11 +32,11 @@ test.group('API lifecycle marathon', (group) => {
   }) => {
     const suffix = randomUUID()
     const email = `marathon-${suffix}@example.test`
-    const operator = await User.create({
+    const operator = await UserFactory.merge({
       email: `operator-${suffix}@example.test`,
       password: 'OperatorPass123!',
       emailVerifiedAt: DateTime.utc(),
-    })
+    }).create()
     await grantAdmittedOwner(operator)
     operator.isSoftDeleteAdmin = true
     await operator.save()
