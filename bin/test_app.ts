@@ -35,8 +35,8 @@ runCli(async () => {
         DB_DATABASE: process.env.DB_DATABASE,
         DB_TEST_DATABASE: process.env.DB_TEST_DATABASE,
       }
-  process.on('SIGINT', stop)
-  process.on('SIGTERM', stop)
+  const interrupts = ['SIGHUP', 'SIGINT', 'SIGTERM'] as const
+  for (const signal of interrupts) process.on(signal, stop)
   try {
     await testApp({
       root: SANDBOX_ROOT,
@@ -53,7 +53,6 @@ runCli(async () => {
     })
     return true
   } finally {
-    process.off('SIGINT', stop)
-    process.off('SIGTERM', stop)
+    for (const signal of interrupts) process.off(signal, stop)
   }
 })

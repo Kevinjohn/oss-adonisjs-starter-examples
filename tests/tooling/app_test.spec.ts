@@ -1,10 +1,11 @@
 import { test } from '@japa/runner'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type RequestListener, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
-import { join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { testApp, waitForUrl } from '../../src/app_test.ts'
 import { processRunner } from '../../src/command_runner.ts'
 import { exactly } from '../helpers/exact_message.ts'
@@ -271,6 +272,90 @@ test.group('test:app', (group) => {
     assert.deepEqual(fake.stopped, fake.started)
     assert.isFalse(existsSync(fake.calls[0].cwd))
   })
+
+  test('stops the app command and removes its copy after a CLI hangup', async ({ assert }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    const stopped = join(world.directory, 'stopped')
+    const release = join(world.directory, 'release')
+    const released = join(world.directory, 'released')
+    const fakePnpm = join(world.sandboxRoot, 'commands', 'pnpm')
+    cpSync(new URL('../../src/', import.meta.url), join(world.sandboxRoot, 'src'), {
+      recursive: true,
+    })
+    writeFiles(world.sandboxRoot, {
+      'package.json': '{"type":"module"}\n',
+      'tsconfig.json': '{"compilerOptions":{"rewriteRelativeImportExtensions":true}}\n',
+      'bin/test_app.ts': readFileSync(new URL('../../bin/test_app.ts', import.meta.url)),
+      'commands/pnpm': [
+        '#!/usr/bin/env node',
+        "import { existsSync, writeFileSync } from 'node:fs'",
+        `process.once('SIGTERM', () => { writeFileSync(${JSON.stringify(stopped)}, ''); process.exit(0) })`,
+        `setInterval(() => {
+          if (!existsSync(${JSON.stringify(release)})) return
+          writeFileSync(${JSON.stringify(released)}, '')
+          process.exit(0)
+        }, 20)`,
+        'setTimeout(() => process.exit(1), 8000)',
+        "console.log('Fixture app command is ready')",
+      ].join('\n'),
+    })
+    chmodSync(fakePnpm, 0o755)
+    const child = spawn(
+      process.execPath,
+      [
+        '--import',
+        import.meta.resolve('@poppinss/ts-exec'),
+        'bin/test_app.ts',
+        '--kit',
+        'api',
+        '--sqlite',
+      ],
+      {
+        cwd: world.sandboxRoot,
+        env: {
+          ...process.env,
+          PATH: [dirname(fakePnpm), dirname(process.execPath), process.env.PATH].join(delimiter),
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    )
+    const ready = Promise.withResolvers<void>()
+    let output = ''
+    let errors = ''
+    child.stdout.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      if (output.includes('Fixture app command is ready')) ready.resolve()
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      errors += chunk.toString('utf8')
+    })
+    const closed = once(child, 'close')
+    try {
+      await Promise.race([
+        ready.promise,
+        closed.then(() => {
+          throw new Error(
+            `App check exited before the fixture command was ready\n${output}${errors}`
+          )
+        }),
+      ])
+      assert.isTrue(child.kill('SIGHUP'))
+      assert.deepEqual(await closed, [1, null])
+      assert.isTrue(existsSync(stopped), 'The running command received SIGTERM')
+      assert.deepEqual(readdirSync(join(world.sandboxRoot, 'tmp/test-app')), [])
+    } finally {
+      writeFileSync(release, '')
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
+      await closed
+      for (
+        let attempt = 0;
+        attempt < 50 && !existsSync(stopped) && !existsSync(released);
+        attempt++
+      ) {
+        await delay(20)
+      }
+    }
+  }).skip(process.platform === 'win32', 'SIGHUP requires a POSIX host')
 
   test('keeps overlapping copies private and removes only owned files', async ({ assert }) => {
     writeApp(world.sandboxRoot)
