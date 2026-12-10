@@ -42,7 +42,10 @@ const createNote: Operation<{ body: string }, undefined, { noteId: number }> = {
     if (!user) throw new Error('User no longer exists')
   },
   work: async ({ trx, actorId, payload }) => {
-    const [noteId] = await trx.table('notes').insert({ user_id: actorId, body: payload.body })
+    const [{ id: noteId }] = await trx
+      .table('notes')
+      .insert({ user_id: actorId, body: payload.body })
+      .returning('id')
     return { noteId }
   },
 }
