@@ -60,8 +60,8 @@ importers:
         specifier: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.0/kevinjohn-adonisjs-origin-guard-0.8.0.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.0/kevinjohn-adonisjs-origin-guard-0.8.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))
       '@kevinjohn/adonisjs-request-deduplication':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.10.0/kevinjohn-adonisjs-request-deduplication-0.10.0.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.10.0/kevinjohn-adonisjs-request-deduplication-0.10.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.0/kevinjohn-adonisjs-request-deduplication-0.11.0.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.0/kevinjohn-adonisjs-request-deduplication-0.11.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)
       '@kevinjohn/adonisjs-sqlite-backup':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.0/kevinjohn-adonisjs-sqlite-backup-0.11.0.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.0/kevinjohn-adonisjs-sqlite-backup-0.11.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(better-sqlite3@13.0.3)
@@ -811,16 +811,19 @@ packages:
       '@adonisjs/assembler':
         optional: true
 
-  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.10.0/kevinjohn-adonisjs-request-deduplication-0.10.0.tgz':
-    resolution: {integrity: sha512-PDNU4q30RVTW7EuHPPL1g1twSl4/UeA/8uk04DT8KRKes0TC4MH8u4LO6MDf6qRAody4QaesxHX07eIHyYeISw==, tarball: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.10.0/kevinjohn-adonisjs-request-deduplication-0.10.0.tgz}
-    version: 0.10.0
+  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.0/kevinjohn-adonisjs-request-deduplication-0.11.0.tgz':
+    resolution: {integrity: sha512-qyNRG8FPymvRswB3wOkytgi+GVDBIYBeXvy4t43erEECw0McNSWk9EKgAdpFQGm1jATp7jL1YBAdUDOCFYpbyA==, tarball: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.0/kevinjohn-adonisjs-request-deduplication-0.11.0.tgz}
+    version: 0.11.0
     engines: {node: '>=24.0.0'}
     peerDependencies:
-      '@adonisjs/assembler': ^8.6.0
+      '@adonisjs/assembler': ^8.0.0
       '@adonisjs/core': ^7.0.0
       '@adonisjs/lucid': ^22.0.0
+      typescript: ^5.9.3 || ^6.0.3
     peerDependenciesMeta:
       '@adonisjs/assembler':
+        optional: true
+      typescript:
         optional: true
 
   '@kevinjohn/adonisjs-sqlite-backup@https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.0/kevinjohn-adonisjs-sqlite-backup-0.11.0.tgz':
@@ -3345,12 +3348,13 @@ snapshots:
     optionalDependencies:
       '@adonisjs/assembler': 8.6.0(typescript@6.0.3)
 
-  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.10.0/kevinjohn-adonisjs-request-deduplication-0.10.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))':
+  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.0/kevinjohn-adonisjs-request-deduplication-0.11.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
     optionalDependencies:
       '@adonisjs/assembler': 8.6.0(typescript@6.0.3)
+      typescript: 6.0.3
 
   '@kevinjohn/adonisjs-sqlite-backup@https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/releases/download/v0.11.0/kevinjohn-adonisjs-sqlite-backup-0.11.0.tgz(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.4.2(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@adonisjs/core@7.6.0(@adonisjs/assembler@8.6.0(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.0.3)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(better-sqlite3@13.0.3)':
     dependencies:

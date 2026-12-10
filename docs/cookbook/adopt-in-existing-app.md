@@ -22,7 +22,7 @@ pnpm add \
   https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.17.3/kevinjohn-adonisjs-account-kit-0.17.3.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.3/kevinjohn-adonisjs-access-control-0.10.3.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.3/kevinjohn-adonisjs-masquerade-0.13.3.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.12.2/kevinjohn-adonisjs-confirm-action-with-password-0.12.2.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.0/kevinjohn-adonisjs-confirm-action-with-password-0.13.0.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.0/kevinjohn-adonisjs-lucid-soft-delete-0.9.0.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.0/kevinjohn-adonisjs-origin-guard-0.8.0.tgz
 node ace configure @kevinjohn/adonisjs-account-kit

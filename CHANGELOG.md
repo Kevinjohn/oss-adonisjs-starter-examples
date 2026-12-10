@@ -4,8 +4,10 @@
 
 - Add PostgreSQL 16 configuration and CI coverage for all four examples while retaining SQLite as
   the default. Add `pnpm test:pg` for Docker-backed app checks that migrate and truncate only
-  dedicated test databases. The guarded-note example remains on SQLite with the current Request
-  Deduplication 0.10.0 pin.
+  dedicated test databases.
+- Pin Request Deduplication 0.11.0 in all four apps so the guarded-note example runs on SQLite
+  and PostgreSQL. Pin Confirm Action with Password 0.13.0 in the three browser apps and the
+  downloadable Inertia React starter.
 - Keep Account Kit user providers visible to `account-kit:setup`. Configure each example's
   Masquerade store on the database connection selected at boot.
 - Enforce password-confirmation timestamp ordering in the three browser apps on both databases.

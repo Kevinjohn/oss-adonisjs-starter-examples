@@ -86,8 +86,7 @@ exported `DB_DATABASE`. App checks migrate and truncate only the dedicated test 
 The Docker launcher compares the ordinary database's schema and data before and after each check.
 The release and changed-file matrices use SQLite for their disposable app copies.
 
-The guarded-note example on PostgreSQL requires a release of Request Deduplication with
-PostgreSQL support. The current `0.10.0` pin supports SQLite only.
+The guarded-note example runs on SQLite and PostgreSQL with Request Deduplication 0.11.0.
 
 ## Verify a release candidate
 

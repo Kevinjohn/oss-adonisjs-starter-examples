@@ -11,7 +11,7 @@ See the cookbook for [public origin validation](../../docs/cookbook/public-origi
 [replay-safe notes](../../docs/cookbook/duplicate-request-guard.md) and
 [checked reading-list labels](../../docs/cookbook/checked-columns.md). Use an Account Kit bearer token for the note and reading-list requests.
 
-Use SQLite for the guarded-note example with the current Request Deduplication 0.10.0 pin.
+The guarded-note example runs on SQLite and PostgreSQL.
 
 See [Recover a row from an API starter backup](../../docs/cookbook/sqlite-backup.md) to verify a SQLite backup and read a seeded account from a staged restore.
 

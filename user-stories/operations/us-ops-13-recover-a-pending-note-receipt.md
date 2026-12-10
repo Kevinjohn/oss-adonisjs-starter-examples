@@ -4,10 +4,10 @@ As an API operator, I want to remove one confirmed orphaned pending note receipt
 original bearer request can finish.
 
 **Status:** Operator.
-**Access:** API operator with a migrated SQLite database and control of affected traffic and jobs.
+**Access:** API operator with a migrated SQLite or PostgreSQL database and control of affected traffic and jobs.
 **Entry:** From `apps/api`, open `node ace repl` after confirming the orphan.
 **Documentation:** [Request deduplication cookbook](../../docs/cookbook/duplicate-request-guard.md#recover-an-orphaned-pending-receipt).
-**Source:** [Request Deduplication 0.10.0](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.10.0/src/receipts.ts), [notes controller](../../apps/api/app/controllers/notes_controller.ts).
+**Source:** [Request Deduplication 0.11.0](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.0/src/receipts.ts), [notes controller](../../apps/api/app/controllers/notes_controller.ts).
 **Coverage:** [API notes integration test](../../apps/api/tests/functional/notes.spec.ts).
 
 ## Acceptance criteria
@@ -16,8 +16,9 @@ original bearer request can finish.
   external effects. Leave the receipt in place whenever another execution could duplicate an effect.
 - Pass the stored `request_receipts.id` UUID to `recoverPendingReceipt` on a standalone
   Lucid connection. Recovery removes only the selected pending receipt and returns `true`.
-- On `false`, check the receipt state. If recovery throws, resolve the reported error before
-  retrying the note request.
+- On `false`, check the receipt state. If more than one eligible row shares the UUID, recovery
+  rolls back and raises `E_RECEIPT_SCHEMA`. Resolve any reported error before retrying the note
+  request.
 - Once recovery is confirmed, the admitted bearer client can resend the original payload and
   identifiers. A successful response contains the new note ID, and a replay returns the same ID.
 
@@ -38,14 +39,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Ace REPL passes receipt UUID and db.connection()"] --> B["requestDeduplicator.recoverPendingReceipt owns a SQLite transaction"]
-    B --> C["Obtain writer lock and delete only a matching pending row"]
-    C --> D{"Row removed?"}
-    D -->|No| E["Returns false"]
-    D -->|Yes| F["Returns true after commit"]
+    A["Ace REPL passes receipt UUID and db.connection()"] --> B["recoverPendingReceipt opens its own transaction"]
+    B --> C["Delete matching pending rows and count the affected rows"]
+    C --> D{"How many rows matched?"}
+    D -->|None| E["Returns false"]
+    D -->|One| F["Returns true after commit"]
+    D -->|Multiple| J["Roll back and raise E_RECEIPT_SCHEMA"]
     F --> G["Bearer request reaches NotesController.store and executes notes.create"]
     G --> H["Commit the note and completed receipt, then return HTTP 201"]
     H --> I["Matching replay returns the stored note ID"]
 ```
 
-**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.10.0/src/receipts.ts), [API note routes](../../apps/api/start/notes_routes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).
+**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.0/src/receipts.ts), [API note routes](../../apps/api/start/notes_routes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).
