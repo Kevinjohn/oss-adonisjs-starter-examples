@@ -40,12 +40,12 @@ test.group('API lifecycle marathon', (group) => {
     operator.isSoftDeleteAdmin = true
     await operator.save()
     const operatorLogin = await client
-      .post('/api/v1/auth/login')
+      .visit('auth.access_tokens.store')
       .json({ email: operator.email, password: 'OperatorPass123!' })
     operatorLogin.assertStatus(200)
     const operatorToken = responseBody<{ data: { token: string } }>(operatorLogin).data.token
 
-    const registration = await client.post('/api/v1/auth/signup').json({
+    const registration = await client.visit('auth.new_account.store').json({
       fullName: 'Marathon Member',
       email,
       password,
@@ -57,28 +57,27 @@ test.group('API lifecycle marathon', (group) => {
     )
     assert.isDefined(verificationNotice)
     const verificationToken = tokenFrom(verificationNotice!.value)
-    const verificationPath = `/api/v1/auth/email-verification/${encodeURIComponent(verificationToken)}`
-    const verification = await client.post(verificationPath).json({
-      password,
-      passwordConfirmation: password,
-    })
+    const verification = await client
+      .visit('auth.email_verifications.complete', { token: verificationToken })
+      .json({
+        password,
+        passwordConfirmation: password,
+      })
     verification.assertStatus(200)
     assert.equal(responseBody<{ result: string }>(verification).result, 'verified')
     const member = await User.findByOrFail('email', email)
     assert.isNotNull(member.emailVerifiedAt)
-    const initialLogin = await client.post('/api/v1/auth/login').json({ email, password })
+    const initialLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     initialLogin.assertStatus(200)
     const signupToken = responseBody<{ data: { token: string } }>(initialLogin).data.token
-    const initialGate = await client.get('/api/v1/reports').bearerToken(signupToken)
+    const initialGate = await client.visit('reports.index').bearerToken(signupToken)
     initialGate.assertStatus(403)
     assert.equal(
       responseBody<{ errors: Array<{ code: string }> }>(initialGate).errors[0].code,
       'E_ACCOUNT_KIT_ADMISSION_REQUIRED'
     )
 
-    const requested = await client
-      .post('/api/v1/account/admission/request')
-      .bearerToken(signupToken)
+    const requested = await client.visit('account.admissions.request').bearerToken(signupToken)
     requested.assertStatus(200)
     assert.isString(responseBody<{ requestedAt: string }>(requested).requestedAt)
     const invitationEvidence = await promisify(execFile)(
@@ -89,24 +88,24 @@ test.group('API lifecycle marathon', (group) => {
     assert.include(invitationEvidence.stdout, '"result":"granted"')
 
     const approved = await client
-      .post(`/api/v1/account/admissions/${member.id}/approve`)
+      .visit('account.admissions.approve', { id: member.id })
       .bearerToken(operatorToken)
     approved.assertStatus(200)
     assert.containsSubset(approved.body(), {
       approval: { status: 'approved', actorId: operator.id },
     })
-    const admittedLogin = await client.post('/api/v1/auth/login').json({ email, password })
+    const admittedLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     admittedLogin.assertStatus(200)
     const admittedToken = responseBody<{ data: { token: string } }>(admittedLogin).data.token
-    const admittedGate = await client.get('/api/v1/reports').bearerToken(admittedToken)
+    const admittedGate = await client.visit('reports.index').bearerToken(admittedToken)
     admittedGate.assertStatus(200)
 
     const revoked = await client
-      .post(`/api/v1/account/admissions/${member.id}/revoke`)
+      .visit('account.admissions.revoke', { id: member.id })
       .bearerToken(operatorToken)
     revoked.assertStatus(200)
     assert.equal(responseBody<{ approval: { status: string } }>(revoked).approval.status, 'revoked')
-    const revokedGate = await client.get('/api/v1/reports').bearerToken(admittedToken)
+    const revokedGate = await client.visit('reports.index').bearerToken(admittedToken)
     revokedGate.assertStatus(403)
     assert.equal(
       responseBody<{ decision: { requirements: { approval: { status: string } } } }>(revokedGate)
@@ -115,31 +114,31 @@ test.group('API lifecycle marathon', (group) => {
     )
 
     const reapproved = await client
-      .post(`/api/v1/account/admissions/${member.id}/approve`)
+      .visit('account.admissions.approve', { id: member.id })
       .bearerToken(operatorToken)
     reapproved.assertStatus(200)
-    const login = await client.post('/api/v1/auth/login').json({ email, password })
+    const login = await client.visit('auth.access_tokens.store').json({ email, password })
     login.assertStatus(200)
     const bearer = responseBody<{ data: { token: string } }>(login).data.token
-    const modeResponse = await client.get('/masquerade').bearerToken(bearer)
+    const modeResponse = await client.visit('masquerade.status').bearerToken(bearer)
     modeResponse.assertStatus(200)
     const mode = responseBody<{ contextToken: string }>(modeResponse)
 
     const createdTeam = await client
-      .post('/api/v1/teams')
+      .visit('business.teams.store')
       .bearerToken(bearer)
       .header('X-Masquerade-Context', mode.contextToken)
       .json({ name: 'Lifecycle team' })
     createdTeam.assertStatus(201)
     const scopeId = String(responseBody<{ id: number }>(createdTeam).id)
     const team = await client
-      .get(`/api/v1/teams/${scopeId}`)
+      .visit('business.teams.show', { scopeId })
       .bearerToken(bearer)
       .header('X-Masquerade-Context', mode.contextToken)
     team.assertStatus(200)
     assert.equal(responseBody<{ name: string }>(team).name, 'Lifecycle team')
     const renamed = await client
-      .patch(`/api/v1/teams/${scopeId}`)
+      .visit('business.teams.update', { scopeId })
       .bearerToken(bearer)
       .header('X-Masquerade-Context', mode.contextToken)
       .json({ name: 'Lifecycle team updated' })
@@ -150,9 +149,9 @@ test.group('API lifecycle marathon', (group) => {
       commandId: `marathon-${suffix}`,
       requestKey: `replay-${suffix}`,
     }
-    const firstWrite = await client.post('/api/v1/notes').bearerToken(bearer).json(noteInput)
+    const firstWrite = await client.visit('notes.store').bearerToken(bearer).json(noteInput)
     firstWrite.assertStatus(201)
-    const replay = await client.post('/api/v1/notes').bearerToken(bearer).json(noteInput)
+    const replay = await client.visit('notes.store').bearerToken(bearer).json(noteInput)
     replay.assertStatus(201)
     assert.isFalse(responseBody<{ replayed: boolean }>(firstWrite).replayed)
     assert.deepEqual(replay.body(), {
@@ -175,21 +174,21 @@ test.group('API lifecycle marathon', (group) => {
       scopeId,
       toUserId: operator.id,
     })
-    const deleted = await client.delete('/api/v1/account').bearerToken(bearer)
+    const deleted = await client.visit('account.account_deletion.destroy').bearerToken(bearer)
     deleted.assertStatus(204)
     assert.isNull(await User.find(member.id))
-    const refusedLogin = await client.post('/api/v1/auth/login').json({ email, password })
+    const refusedLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     refusedLogin.assertStatus(401)
     const restored = await client
-      .post(`/api/v1/admin/deleted-users/${member.id}/restore`)
+      .visit('deleted_users.deleted_users.restore', { id: member.id })
       .bearerToken(operatorToken)
     restored.assertStatus(200)
     const restoredUser = await User.findOrFail(member.id)
     assert.equal(restoredUser.email, email)
-    const restoredLogin = await client.post('/api/v1/auth/login').json({ email, password })
+    const restoredLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     restoredLogin.assertStatus(200)
     const restoredBearer = responseBody<{ data: { token: string } }>(restoredLogin).data.token
-    const restoredAccess = await client.get('/api/v1/reports').bearerToken(restoredBearer)
+    const restoredAccess = await client.visit('reports.index').bearerToken(restoredBearer)
     restoredAccess.assertStatus(403)
     assert.equal(
       responseBody<{ errors: Array<{ code: string }> }>(restoredAccess).errors[0].code,
@@ -202,13 +201,13 @@ test.group('API lifecycle marathon', (group) => {
     )
     assert.include(restoredInvitationEvidence.stdout, '"result":"granted"')
     const restoredApproval = await client
-      .post(`/api/v1/account/admissions/${member.id}/approve`)
+      .visit('account.admissions.approve', { id: member.id })
       .bearerToken(operatorToken)
     restoredApproval.assertStatus(200)
-    const freshLogin = await client.post('/api/v1/auth/login').json({ email, password })
+    const freshLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     freshLogin.assertStatus(200)
     const freshBearer = responseBody<{ data: { token: string } }>(freshLogin).data.token
-    const restoredAdmission = await client.get('/api/v1/reports').bearerToken(freshBearer)
+    const restoredAdmission = await client.visit('reports.index').bearerToken(freshBearer)
     restoredAdmission.assertStatus(200)
 
     const scratch = await mkdtemp(join(tmpdir(), 'api-lifecycle-marathon-'))
