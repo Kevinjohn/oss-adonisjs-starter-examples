@@ -1,7 +1,12 @@
 import { execFile } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { test } from '@japa/runner'
+import database from '@adonisjs/lucid/services/db'
+import WidenReceiptKeys from '#database/migrations/1810000005000_widen_request_receipt_postgres_keys'
+import env from '#start/env'
+import { truncateDatabase } from '#tests/helpers/database'
 
 const run = promisify(execFile)
 const appRoot = fileURLToPath(new URL('../..', import.meta.url))
@@ -33,11 +38,64 @@ test('refuses PostgreSQL test env when it names the ordinary database', async ({
     (error: unknown) => error as NodeJS.ErrnoException & { stderr?: string; stdout?: string }
   )
 
-  assert.isDefined(failure, 'The unsafe PostgreSQL test environment unexpectedly loaded')
-  assert.include(
-    `${failure.stdout ?? ''}${failure.stderr ?? ''}`,
-    'DB_TEST_DATABASE must differ from ordinary DB_DATABASE'
-  )
-  assert.notInclude(`${failure.stdout ?? ''}${failure.stderr ?? ''}`, 'ECONNREFUSED')
-  assert.notInclude(`${failure.stdout ?? ''}${failure.stderr ?? ''}`, 'relation')
+  if (!failure) throw new Error('The unsafe PostgreSQL test environment unexpectedly loaded')
+  const output = `${failure.stdout ?? ''}${failure.stderr ?? ''}`
+  assert.include(output, 'DB_TEST_DATABASE must differ from ordinary DB_DATABASE')
+  assert.notInclude(output, 'ECONNREFUSED')
+  assert.notInclude(output, 'relation')
 })
+
+test('keeps wide receipt columns through a rollback dry run', async ({ assert, cleanup }) => {
+  cleanup(await truncateDatabase())
+  const client = database.connection()
+  const widen = new WidenReceiptKeys(client, 'request_receipts', true)
+  const wideningStatements = await widen.execUp()
+  if (!Array.isArray(wideningStatements)) throw new Error('The forward dry run did not return SQL')
+  assert.include(wideningStatements.join(' '), 'TYPE text COLLATE')
+  const rollback = new WidenReceiptKeys(client, 'request_receipts', true)
+  const statements = await rollback.execDown()
+  if (!Array.isArray(statements)) throw new Error('The rollback dry run did not return SQL')
+  assert.include(statements.join(' '), 'TYPE varchar(255)')
+  const { rows } = (await client.rawQuery(
+    `SELECT data_type FROM information_schema.columns
+     WHERE table_schema = current_schema()
+       AND table_name = 'request_receipts' AND column_name = 'request_key'`
+  )) as { rows: { data_type: string }[] }
+  assert.equal(rows[0]?.data_type, 'text')
+}).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The receipt migration is PostgreSQL-only')
+
+test('refuses to narrow a receipt key with excess trailing spaces', async ({ assert, cleanup }) => {
+  cleanup(await truncateDatabase())
+  const client = database.connection()
+  const transaction = await client.transaction()
+  const id = randomUUID()
+  const requestKey = `${'a'.repeat(255)} `
+  const now = new Date().toISOString()
+  try {
+    await transaction.table('request_receipts').insert({
+      id,
+      scope_id: 'scope',
+      command_id: 'command',
+      operation: 'operation',
+      request_key: requestKey,
+      payload_hash: 'a'.repeat(64),
+      state: 'pending',
+      result: null,
+      created_at: now,
+      updated_at: now,
+    })
+    const rollback = await transaction.transaction()
+    try {
+      await assert.rejects(
+        () => new WidenReceiptKeys(rollback, 'request_receipts', false).execDown(),
+        /Request receipt keys exceed 255 characters/
+      )
+    } finally {
+      await rollback.rollback()
+    }
+    const row = await transaction.from('request_receipts').where('id', id).firstOrFail()
+    assert.equal(row.request_key, requestKey)
+  } finally {
+    await transaction.rollback()
+  }
+}).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The receipt migration is PostgreSQL-only')

@@ -21,12 +21,13 @@ async function removeSoftDeleteFaultInjection() {
 
 test.group('account kit with soft delete', (group) => {
   group.each.setup(async () => {
-    // A prior interrupted run can leave test-owned PostgreSQL DDL in a reused database.
-    await removeSoftDeleteFaultInjection()
     const cleanup = await truncateDatabase()
     return async () => {
-      await removeSoftDeleteFaultInjection()
-      await cleanup()
+      try {
+        await removeSoftDeleteFaultInjection()
+      } finally {
+        await cleanup()
+      }
     }
   })
 

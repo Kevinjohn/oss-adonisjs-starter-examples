@@ -35,8 +35,8 @@ runCli(async () => {
         DB_DATABASE: process.env.DB_DATABASE,
         DB_TEST_DATABASE: process.env.DB_TEST_DATABASE,
       }
-  process.once('SIGINT', stop)
-  process.once('SIGTERM', stop)
+  process.on('SIGINT', stop)
+  process.on('SIGTERM', stop)
   try {
     await testApp({
       root: SANDBOX_ROOT,

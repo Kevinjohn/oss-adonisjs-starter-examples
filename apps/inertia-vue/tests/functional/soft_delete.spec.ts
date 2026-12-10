@@ -25,13 +25,14 @@ async function removeSoftDeleteFaultInjection() {
 
 test.group('soft delete', (group) => {
   group.each.setup(async () => {
-    // Remove leftovers before truncation when a previous run was interrupted.
-    await removeSoftDeleteFaultInjection()
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
     return async () => {
-      await removeSoftDeleteFaultInjection()
-      await cleanup()
+      try {
+        await removeSoftDeleteFaultInjection()
+      } finally {
+        await cleanup()
+      }
     }
   })
 

@@ -48,11 +48,11 @@ async function removeInterruptedSoftDeleteFaultInjection() {
     await database.rawQuery(`
       DO $$
       BEGIN
-        IF to_regclass('public.users') IS NOT NULL THEN
-          EXECUTE 'DROP TRIGGER IF EXISTS reject_soft_delete_revision ON public.users';
+        IF to_regclass('users') IS NOT NULL THEN
+          EXECUTE 'DROP TRIGGER IF EXISTS reject_soft_delete_revision ON users';
         END IF;
-        IF to_regprocedure('public.reject_soft_delete_revision()') IS NOT NULL THEN
-          DROP FUNCTION public.reject_soft_delete_revision();
+        IF to_regprocedure('reject_soft_delete_revision()') IS NOT NULL THEN
+          DROP FUNCTION reject_soft_delete_revision();
         END IF;
       END
       $$
