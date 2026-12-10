@@ -15,8 +15,13 @@ import { truncateDatabase } from '#tests/helpers/database'
 test.group('SQLite backup', (group) => {
   group.each.setup(truncateDatabase)
 
-  test('does not register SQLite backup commands for PostgreSQL', async ({ assert }) => {
-    assert.isUndefined(await ace.find('db:backup'))
+  test('does not register SQLite backup commands for PostgreSQL', async ({ assert, cleanup }) => {
+    const directory = await mkdtemp(join(tmpdir(), 'api-disabled-sqlite-backup-'))
+    cleanup(() => rm(directory, { recursive: true, force: true }))
+    await assert.rejects(
+      () => ace.exec('db:backup', ['list', '--directory', directory]),
+      /Command "db:backup" is not defined/
+    )
   }).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The app uses SQLite backup tools')
 
   test('verifies a backup and reads the original account from a staged restore', async ({
