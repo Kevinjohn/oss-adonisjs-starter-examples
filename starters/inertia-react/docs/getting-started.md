@@ -54,7 +54,8 @@ separate from the development database, mailbox and server.
 - Move the database out of `tmp/`. `config/database.ts` keeps SQLite in `tmp/db.sqlite3`, which in
   a compiled app is `build/tmp/`: the build does not create it and the next build replaces it.
   Point the connection at a persistent path, or use another database, before the first migration.
-- Set `APP_URL` to the public HTTPS origin. Account links are built from it.
+- Set `APP_URL` to the public HTTPS origin that receives browser traffic. Account links are built
+  from it, and Origin Guard checks browser writes against it.
 - Keep `SESSION_DRIVER=database`. Account Kit needs a server-side session store it can revoke.
 - Schedule `node ace masquerade:prune` to expire old masquerade modes. The starter uses
   `retention: 'host-managed'`, so that command leaves audit events in the database. Set and

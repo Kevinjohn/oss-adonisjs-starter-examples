@@ -70,6 +70,22 @@ test.group('process runner', () => {
     }
   })
 
+  test('delivers stdout and stderr to a check that collects its summary', async ({ assert }) => {
+    const cwd = temporaryDirectory()
+    const chunks: string[] = []
+    try {
+      await processRunner({ stream: false }).run(
+        process.execPath,
+        ['-e', "console.log('Tests  1 passed (1)'); console.error('diagnostic')"],
+        { cwd, env: process.env, onOutput: (chunk) => chunks.push(chunk) }
+      )
+      assert.include(chunks.join(''), 'Tests  1 passed (1)')
+      assert.include(chunks.join(''), 'diagnostic')
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  })
+
   test('stops a command still running for an interrupted caller', async ({ assert }) => {
     const cwd = temporaryDirectory()
     try {

@@ -1,7 +1,8 @@
 import { assert } from '@japa/assert'
 import app from '@adonisjs/core/services/app'
 import type { Config } from '@japa/runner/types'
-import { browserClient } from '@japa/browser-client'
+import { browserClient, decoratorsCollection } from '@japa/browser-client'
+import vite from '@adonisjs/vite/services/main'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
@@ -17,6 +18,12 @@ import db from '@adonisjs/lucid/services/db'
  * Configure Japa plugins in the plugins array.
  * Learn more - https://japa.dev/docs/runner-config#plugins-optional
  */
+const browserDiagnostics = process.env.E2E_BROWSER_DIAGNOSTICS
+if (browserDiagnostics) {
+  const { recordBrowserDiagnostics } = await import(browserDiagnostics)
+  recordBrowserDiagnostics(decoratorsCollection)
+}
+
 export const plugins: Config['plugins'] = [
   assert(),
   pluginAdonisJS(app),
@@ -36,6 +43,11 @@ export const plugins: Config['plugins'] = [
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
     async () => {
+      if (process.env.E2E_PRODUCTION_ASSETS) {
+        await vite.stopDevServer()
+        vite.manifest()
+      }
+
       const connectionName = db.config.connection
       if (connectionName !== 'sqlite') throw new Error('The example test database must use SQLite')
       const sqliteConfig = db.config.connections[connectionName]

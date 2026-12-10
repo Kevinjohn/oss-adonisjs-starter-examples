@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { createBrowserContext } from '#tests/helpers/browser_context'
 import { DateTime } from 'luxon'
 import { createHash, randomBytes } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
@@ -279,7 +280,10 @@ test.group('native password reset journeys', (group) => {
     })
     const originalHash = (await db.from('users').select('password').where('id', user.id).first())!
       .password
-    const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+    const context = await createBrowserContext(browser, {
+      baseURL: origin,
+      javaScriptEnabled: false,
+    })
     try {
       const requester = await context.visit('/forgot-password')
       await requester.getByLabel('Email').fill(user.email)

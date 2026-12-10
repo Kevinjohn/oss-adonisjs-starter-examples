@@ -256,6 +256,56 @@ test.group('test:app', (group) => {
     assert.deepEqual(fake.started, [])
   })
 
+  test('installs RC tarballs and uses generated browser assets only in the private copy', async ({
+    assert,
+  }) => {
+    const packageName = '@kevinjohn/adonisjs-origin-guard'
+    const archive = join(world.directory, 'candidate.tgz')
+    const source = join(world.sandboxRoot, 'apps/inertia-react')
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
+    const manifestPath = join(source, 'package.json')
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+    manifest.dependencies = { [packageName]: 'https://example.test/pinned.tgz' }
+    writeFileSync(manifestPath, JSON.stringify(manifest))
+    const before = snapshot(source)
+    const fake = fakeRunner()
+    await testApp({
+      root: world.sandboxRoot,
+      kit: 'inertia-react',
+      installBrowsers: false,
+      productionAssets: true,
+      candidates: new Map([[packageName, archive]]),
+      runner: {
+        ...fake.runner,
+        async run(command, args, options) {
+          if (args[0] === 'install') {
+            const installed = JSON.parse(readFileSync(join(options.cwd, 'package.json'), 'utf8'))
+            assert.equal(installed.dependencies[packageName], `file:${archive}`)
+            assert.deepEqual(args, ['install', '--no-frozen-lockfile'])
+          }
+          if (args[0] === 'build') {
+            writeFiles(join(options.cwd, 'build/public/assets'), {
+              '.vite/manifest.json': '{}',
+              'main.js': 'compiled output',
+            })
+          }
+          if (args[0] === 'test') {
+            assert.equal(options.env.E2E_PRODUCTION_ASSETS, '1')
+            assert.equal(
+              readFileSync(join(options.cwd, 'public/assets/main.js'), 'utf8'),
+              'compiled output'
+            )
+          }
+          await fake.runner.run(command, args, options)
+        },
+      },
+      waitForUrl,
+      log: () => {},
+    })
+    assert.deepEqual(fake.started, [])
+    assert.equal(snapshot(source), before)
+  })
+
   test('stops Vite and deletes the copy after a failing step', async ({ assert }) => {
     writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
     const fake = fakeRunner()

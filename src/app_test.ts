@@ -11,15 +11,17 @@ import {
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
   type BackgroundProcess,
   type CommandRunner,
   createCommandEnvironment,
 } from './command_runner.ts'
 import { SandboxError } from './errors.ts'
+import { readBrowserDiagnostics } from './e2e_metrics.ts'
 import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
+import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
 
 export interface AppTestOptions {
   root: string
@@ -28,7 +30,12 @@ export interface AppTestOptions {
   runner: CommandRunner
   /** Resolves when the owned endpoint answers, rejects after the timeout. */
   waitForUrl: typeof waitForUrl
+  port?: number
   vitePort?: number
+  productionAssets?: boolean
+  candidates?: ReleaseCandidates
+  onTestOutput?: (chunk: string) => void
+  onBrowserDiagnostics?: (report: ReturnType<typeof readBrowserDiagnostics>) => void
   /** Path of the Playwright CLI that the app's `@japa/browser-client` uses. */
   playwrightCli?: (appDirectory: string) => string
   log: (line: string) => void
@@ -90,11 +97,14 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   const env = createCommandEnvironment({
     // Lets an old locked Playwright run on a host it does not recognise; CI never sets it.
     PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: process.env.PLAYWRIGHT_HOST_PLATFORM_OVERRIDE,
+    PORT: options.port?.toString(),
+    APP_URL: options.port === undefined ? undefined : `http://127.0.0.1:${options.port}`,
   })
-  const run = (command: string, args: string[]) => {
+  const run = (command: string, args: string[], onOutput?: (chunk: string) => void) => {
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd: app, env })
+    return options.runner.run(command, args, { cwd: app, env, onOutput })
   }
+  const diagnosticsFile = join(app, 'browser-diagnostics.ndjson')
   let vite: BackgroundProcess | undefined
   const failures: unknown[] = []
   try {
@@ -104,22 +114,42 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       filter: (path) => !path.split('/').includes('node_modules'),
     })
     requireOwnWorkspace(app, options.kit)
-    await run('pnpm', ['install', '--frozen-lockfile'])
+    if (options.candidates) applyReleaseCandidates(app, options.candidates)
+    await run('pnpm', [
+      'install',
+      options.candidates ? '--no-frozen-lockfile' : '--frozen-lockfile',
+    ])
     copyFileSync(join(app, '.env.example'), join(app, '.env'))
     await run('pnpm', ['exec', 'node', 'ace', 'generate:key', '--force'])
     await run('pnpm', ['exec', 'node', 'ace', 'codegen'])
     await run('pnpm', ['exec', 'node', 'ace', 'migration:run', '--force'])
 
     const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
+    const browser = Boolean(manifest.devDependencies?.['@japa/browser-client'])
     for (const script of ['format:check', 'lint', 'typecheck', 'build']) {
       if (manifest.scripts?.[script]) await run('pnpm', [script])
     }
 
-    if (manifest.devDependencies?.['@japa/browser-client']) {
-      if (options.installBrowsers) {
-        const cli = (options.playwrightCli ?? resolvePlaywrightCliPath)(app)
-        await run('node', [cli, 'install', '--with-deps', 'chromium'])
+    if (browser && options.installBrowsers) {
+      const cli = (options.playwrightCli ?? resolvePlaywrightCliPath)(app)
+      await run('node', [cli, 'install', '--with-deps', 'chromium'])
+    }
+    if (browser && options.onBrowserDiagnostics) {
+      env.E2E_BROWSER_DIAGNOSTICS = pathToFileURL(
+        join(options.root, 'src/browser_diagnostics.mjs')
+      ).href
+      env.E2E_BROWSER_METRICS_FILE = diagnosticsFile
+    }
+    if (browser && options.productionAssets) {
+      const assets = 'public/assets'
+      const built = join(app, 'build', assets)
+      if (!existsSync(join(built, '.vite/manifest.json'))) {
+        throw new SandboxError(`The ${options.kit} build did not produce a Vite manifest`)
       }
+      rmSync(join(app, assets), { recursive: true, force: true })
+      cpSync(built, join(app, assets), { recursive: true })
+      env.E2E_PRODUCTION_ASSETS = '1'
+    } else if (browser) {
       const port = options.vitePort ?? 5173
       // A response from another listener on this port cannot satisfy this run's probe.
       const readinessPath = `/@starter-runner/${randomUUID()}`
@@ -144,7 +174,12 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       }
     }
 
-    await run('pnpm', ['test'])
+    await run('pnpm', ['test'], options.onTestOutput)
+  } catch (error) {
+    failures.push(error)
+  }
+  try {
+    options.onBrowserDiagnostics?.(readBrowserDiagnostics(diagnosticsFile))
   } catch (error) {
     failures.push(error)
   }

@@ -42,6 +42,11 @@ Package READMEs:
 [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard). The rest of this guide
 then wires them together the way the starter does.
 
+`node ace configure @kevinjohn/adonisjs-origin-guard` registers Origin Guard's server middleware,
+which refuses every write whose `Origin` is `null`. Native proof forms send `Origin: null`, so the
+starter removes that entry from `server.use` and checks writes with its own `browserWriteOrigin`
+named middleware instead. See [Validate the public origin](public-origin.md).
+
 ## Guided setup or application-owned wiring
 
 Account Kit offers two ways in:
@@ -206,7 +211,7 @@ The router stack runs in this order:
 5. `#middleware/share_masquerade_status_middleware` (browser apps)
 6. `#middleware/initialize_bouncer_middleware`
 
-Inertia React and Inertia Vue run `shield_middleware` before authentication:
+Inertia React and Inertia Vue run Shield before authentication:
 
 <!-- prettier-ignore-start -->
 
@@ -227,7 +232,7 @@ router.use([
 
 <!-- prettier-ignore-end -->
 
-Hypermedia runs it after the masquerade status is shared, just before Bouncer:
+Hypermedia runs Shield after sharing masquerade status, just before Bouncer:
 
 <!-- prettier-ignore-start -->
 

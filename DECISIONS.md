@@ -42,9 +42,10 @@
    managed session. The `User` model composes `withAuthFinder`; calling `User.verifyCredentials`
    in the controller would bypass Account Kit's sign-in.
 
-6. **RTE-8 — Keep proof verification behind route middleware.** The starter’s proof routes leave
-   token shape checks to their validators and Account Kit. A router matcher would reject malformed
-   tokens before the account blocker and the proof recovery response could run.
+6. **RTE-8 — Keep proof verification behind route middleware.** The proof routes of the starter
+   and of the Hypermedia, Inertia React and Inertia Vue examples leave token shape checks to their
+   validators and Account Kit. A router matcher would reject malformed tokens before the account
+   blocker and the proof recovery response could run.
 
 7. **TST-10 — Run `db:backup` in a child process during the API lifecycle marathon test.** In
    `apps/api/tests/functional/api_lifecycle_marathon.spec.ts`, `db:backup` (`create`, `verify`,

@@ -12,4 +12,8 @@ router
       .post('/settings/secure-note', [controllers.SecureNotes, 'update'])
       .as('secure_notes.update')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])

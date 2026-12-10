@@ -1,6 +1,7 @@
 /* eslint-disable @unicorn/no-await-expression-member -- Each browser action is asserted beside the state it produces. */
 
 import { test } from '@japa/runner'
+import { createBrowserContext } from '#tests/helpers/browser_context'
 import { DateTime } from 'luxon'
 import { createHash, randomBytes } from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
@@ -212,7 +213,10 @@ test.group('native account journeys', (group) => {
     browser,
     assert,
   }) => {
-    const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+    const context = await createBrowserContext(browser, {
+      baseURL: origin,
+      javaScriptEnabled: false,
+    })
     const throttled = 'Too many attempts. Wait a few minutes and try again.'
     try {
       const page = await context.visit('/forgot-password')
@@ -244,7 +248,10 @@ test.group('native account journeys', (group) => {
     visit,
     assert,
   }) => {
-    const context = await browser.newContext({ baseURL: origin, javaScriptEnabled: false })
+    const context = await createBrowserContext(browser, {
+      baseURL: origin,
+      javaScriptEnabled: false,
+    })
     const errorMessage = 'The email or password is incorrect. Check your details and try again.'
     const resetMessage = 'If an account exists for that address, we have sent a reset link.'
 

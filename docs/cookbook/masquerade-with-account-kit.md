@@ -22,18 +22,18 @@ Register this named middleware in the kernel so route groups can apply the Accou
 
 <!-- source: apps/hypermedia/start/routes.ts -->
 ```ts
-router
-  .group(() => {
-    router.post('email-verification', [controllers.EmailVerifications, 'store'])
-    router.get('settings/profile', [controllers.Profile, 'edit'])
-    router.post('settings/profile', [controllers.Profile, 'update'])
-    router.get('settings/password', [controllers.Passwords, 'edit'])
-    router.post('settings/password', [controllers.Passwords, 'update'])
-    router.get('settings/email', [controllers.EmailChanges, 'edit'])
-    router.post('settings/email', [controllers.EmailChanges, 'store'])
-    router.post('settings/email/cancel', [controllers.EmailChanges, 'cancel'])
-  })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+    router
+      .group(() => {
+        router.post('email-verification', [controllers.EmailVerifications, 'store'])
+        router.get('settings/profile', [controllers.Profile, 'edit'])
+        router.post('settings/profile', [controllers.Profile, 'update'])
+        router.get('settings/password', [controllers.Passwords, 'edit'])
+        router.post('settings/password', [controllers.Passwords, 'update'])
+        router.get('settings/email', [controllers.EmailChanges, 'edit'])
+        router.post('settings/email', [controllers.EmailChanges, 'store'])
+        router.post('settings/email/cancel', [controllers.EmailChanges, 'cancel'])
+      })
+      .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
 ```
 
 <!-- prettier-ignore-end -->
@@ -46,11 +46,11 @@ Apply the blocker and raw `web` authentication to account settings and other Acc
 
 <!-- source: apps/hypermedia/start/routes.ts -->
 ```ts
-// Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
-router
-  .post('logout', [controllers.Session, 'destroy'])
-  .as('session.destroy')
-  .use(middleware.auth({ guards: ['web'] }))
+    // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
+    router
+      .post('logout', [controllers.Session, 'destroy'])
+      .as('session.destroy')
+      .use([middleware.auth({ guards: ['web'] })])
 ```
 
 <!-- prettier-ignore-end -->

@@ -57,6 +57,30 @@ pnpm test:app --kit api
 `pnpm test:starter` creates an app from the committed starter with `create-adonisjs`, then runs its
 migrations, package checks, type check, lint, build and tests in a temporary folder.
 
+## Verify a release candidate
+
+```sh
+pnpm test:e2e:all
+pnpm test:e2e:all --fail-fast --install-browsers
+pnpm test:rc --packages-dir /path/to/package-checkouts
+```
+
+The matrix runs all four examples and the downloadable starter. Browser tests use the Vite assets
+from each kit's production build and an isolated test database. The final table reports test cases,
+elapsed time, and Chromium console, page and network errors. The default runs all kits even if one
+fails. Use `--fail-fast` to stop after the first failing kit or `--install-browsers` to provision
+Chromium. The `HTTP 4xx` column counts browser reports of refused requests separately from
+runtime errors. To run one kit, use `pnpm test:app --kit inertia-react --production-assets`.
+Run the matrices sequentially on the same host because the starter's functional suite uses
+port 3334.
+
+Before using `test:rc`, build each `oss-adonisjs-*` dependency checkout with `pnpm build`. The runner
+finds the checkout names from the apps' pinned release URLs, packs the existing build outputs once,
+and substitutes those tarballs for matching packages in all disposable apps and the scaffolded
+starter. It resolves candidate dependencies there using pnpm. The checked-in manifests and
+lockfiles stay intact. If local versions are incompatible, the matrix identifies which consumers
+fail and at which step.
+
 ## Key integration details
 
 - **API masquerade context.** See [API team requests](#api-team-requests) for bearer-token team routes.

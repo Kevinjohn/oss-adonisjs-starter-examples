@@ -5,7 +5,8 @@ import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { browserClient } from '@japa/browser-client'
+import { browserClient, decoratorsCollection } from '@japa/browser-client'
+import vite from '@adonisjs/vite/services/main'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
 import router from '@adonisjs/core/services/router'
@@ -22,6 +23,12 @@ import { middleware } from '#start/kernel'
  * Configure Japa plugins in the plugins array.
  * Learn more - https://japa.dev/docs/runner-config#plugins-optional
  */
+const browserDiagnostics = process.env.E2E_BROWSER_DIAGNOSTICS
+if (browserDiagnostics) {
+  const { recordBrowserDiagnostics } = await import(browserDiagnostics)
+  recordBrowserDiagnostics(decoratorsCollection)
+}
+
 export const plugins: Config['plugins'] = [
   assert(),
   pluginAdonisJS(app),
@@ -41,6 +48,11 @@ export const plugins: Config['plugins'] = [
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
     async () => {
+      if (process.env.E2E_PRODUCTION_ASSETS) {
+        await vite.stopDevServer()
+        vite.manifest()
+      }
+
       // Keep destructive test truncation away from the application's development database.
       const connectionName = db.config.connection
       if (connectionName !== 'sqlite') {

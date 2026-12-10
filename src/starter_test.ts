@@ -15,11 +15,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { type CommandRunner, createCommandEnvironment } from './command_runner.ts'
 import { SandboxError } from './errors.ts'
+import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
 
 /** The one maintained starter template, relative to the repository root. */
 export const STARTER = 'starters/inertia-react'
 
 const SETUP_CHOICES = new URL('./starter_setup_choices.json', import.meta.url)
+const TOOLING_MANIFEST = new URL('../package.json', import.meta.url)
 
 // Account Kit 0.17.3's preview cannot inspect the starter's UserSchema composition with
 // Lucid Soft Delete. The doctors and the scaffolded app's build and tests verify the live wiring.
@@ -50,6 +52,8 @@ export interface StarterTestOptions {
   runner: CommandRunner
   /** Path of the `create-adonisjs` command-line script. */
   createAdonisjs?: string
+  candidates?: ReleaseCandidates
+  onTestOutput?: (chunk: string) => void
   log: (line: string) => void
 }
 
@@ -57,6 +61,7 @@ export interface StarterTestOptions {
 interface StarterCommandOptions {
   cwd?: string
   env?: NodeJS.ProcessEnv
+  onOutput?: (chunk: string) => void
 }
 
 function resolveCreateAdonisjs(root: string): string {
@@ -122,7 +127,11 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   const run = (command: string, args: string[], where: StarterCommandOptions = {}) => {
     assertRunning()
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd: where.cwd ?? app, env: where.env ?? env })
+    return options.runner.run(command, args, {
+      cwd: where.cwd ?? app,
+      env: where.env ?? env,
+      onOutput: where.onOutput,
+    })
   }
   const read = (command: string, args: string[], where: StarterCommandOptions = {}) => {
     assertRunning()
@@ -146,6 +155,16 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   process.once('SIGINT', onSignal)
   process.once('SIGTERM', onSignal)
   try {
+    // Corepack needs a project pin even before create-adonisjs has downloaded the starter.
+    // The child installer sees the pin in the ancestor directory for the unpinned template.
+    const { packageManager } = JSON.parse(readFileSync(TOOLING_MANIFEST, 'utf8'))
+    writeFileSync(join(work, 'package.json'), JSON.stringify({ packageManager }))
+
+    if (options.source && options.candidates) {
+      throw new SandboxError(
+        'The release-candidate smoke test requires the local committed starter'
+      )
+    }
     let source = options.source
     if (!source) {
       const status = await read(
@@ -165,6 +184,15 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
         ['archive', '--format=tar.gz', '--prefix=inertia-react/', '-o', archive, `HEAD:${STARTER}`],
         { cwd: options.root }
       )
+      if (options.candidates) {
+        await run('tar', ['-xzf', archive, '-C', work], { cwd: work })
+        applyReleaseCandidates(join(work, 'inertia-react'), options.candidates)
+        // BSD tar can emit AppleDouble metadata files, which the generator reads as source.
+        await run('tar', ['-czf', archive, '-C', work, 'inertia-react'], {
+          cwd: work,
+          env: { ...env, COPYFILE_DISABLE: '1' },
+        })
+      }
       server = await serveFile(archive, 'inertia-react.tar.gz')
       source = server.url
     }
@@ -177,6 +205,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
         cwd: work,
         env: {
           ...env,
+          ...(options.candidates ? { pnpm_config_frozen_lockfile: 'false' } : {}),
           ...(process.env.GIGET_AUTH ? { GIGET_AUTH: process.env.GIGET_AUTH } : {}),
         },
       }
@@ -195,6 +224,13 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
       .filter((path) => committed.get(path) !== regenerated.get(path))
       .sort()
     if (stale.length > 0) {
+      for (const path of stale) {
+        const before = committed.get(path)?.split('\n') ?? []
+        const after = regenerated.get(path)?.split('\n') ?? []
+        const first = before.findIndex((line, index) => after[index] !== line)
+        const line = first < 0 ? before.length : first
+        options.log(`${path}:${line + 1}\n- ${before[line] ?? ''}\n+ ${after[line] ?? ''}`)
+      }
       throw new SandboxError(
         `${STARTER}/.adonisjs is out of date (${stale.join(', ')}). Run node ace codegen in ${STARTER} and commit the result.`
       )
@@ -252,7 +288,8 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     }
     options.log(`account-kit:setup checked ${pillars.authentication} for ${pillars.user}`)
 
-    for (const script of ['typecheck', 'lint', 'build', 'test']) await run('pnpm', [script])
+    for (const script of ['typecheck', 'lint', 'build']) await run('pnpm', [script])
+    await run('pnpm', ['test'], { onOutput: options.onTestOutput })
   } finally {
     process.off('SIGINT', onSignal)
     process.off('SIGTERM', onSignal)

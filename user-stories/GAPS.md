@@ -24,4 +24,10 @@ No other mismatch between a current capability and an explicit accepted product 
 
 ## Remaining unverified details
 
-- Command output text and exit codes other than those quoted in [US-OPS-09](operations/us-ops-09-run-package-commands.md) and [US-OPS-10](operations/us-ops-10-run-admission-commands.md) are not recorded; no command was run.
+- The catalogue records command output and exit codes where the operator stories quote them. The verification matrix reports the current command results.
+
+## Browser journey boundaries
+
+- Password changes revoke other sign-ins. The browser examples expose no separate sign-out-everywhere control.
+- Secure-note save is the sole example action that spends a step-up confirmation. The browser journeys test binding to distinct drafts of that action and rejection of a spent confirmation after history navigation.
+- The browser team forms assign roles through invitations. The linked journeys follow the owner and an invited editor so they can exercise deletion and restore without breaking the sole-owner constraint.
