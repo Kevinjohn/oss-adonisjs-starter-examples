@@ -7,15 +7,30 @@ import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
 import { cookie, createTeam, dashboard, revision } from '#tests/helpers/soft_delete'
+import { captureDatabaseErrors } from '#tests/helpers/database_error_capture'
 
 // Lucid Soft Delete's example spec, on Account Kit's test database.
 const password = 'SoftDeletePass123!'
+const faultMessage = 'soft delete credential revocation refused'
+
+async function removeSoftDeleteFaultInjection() {
+  if (database.connection().dialect.name === 'postgres') {
+    await database.rawQuery(
+      'DROP TRIGGER IF EXISTS reject_soft_delete ON account_sessions; DROP FUNCTION IF EXISTS reject_soft_delete()'
+    )
+  } else {
+    await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete')
+  }
+}
 
 test.group('soft delete', (group) => {
   group.each.setup(async () => {
+    // Remove leftovers before truncation when a previous run was interrupted.
+    await removeSoftDeleteFaultInjection()
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
     return async () => {
+      await removeSoftDeleteFaultInjection()
       await cleanup()
     }
   })
@@ -136,15 +151,14 @@ test.group('soft delete', (group) => {
           BEGIN SELECT RAISE(ABORT, 'soft delete credential revocation refused'); END
         `
     )
+    const errors = captureDatabaseErrors()
     try {
       const failed = await session.request('/account/delete', {})
       assert.equal(failed.status, 500)
+      assert.isTrue(errors.errors.some((message) => message.includes(faultMessage)))
     } finally {
-      await database.rawQuery(
-        postgres
-          ? 'DROP TRIGGER reject_soft_delete ON account_sessions; DROP FUNCTION reject_soft_delete()'
-          : 'DROP TRIGGER reject_soft_delete'
-      )
+      errors.restore()
+      await removeSoftDeleteFaultInjection()
     }
 
     assert.isNotNull(await User.find(member.id))

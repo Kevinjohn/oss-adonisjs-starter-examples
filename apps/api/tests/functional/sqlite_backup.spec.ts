@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { setImmediate } from 'node:timers/promises'
 import { promisify } from 'node:util'
 import { test } from '@japa/runner'
+import ace from '@adonisjs/core/services/ace'
 import { BackupArchive, errors } from '@kevinjohn/adonisjs-sqlite-backup'
 import User from '#models/user'
 import env from '#start/env'
@@ -13,6 +14,10 @@ import { truncateDatabase } from '#tests/helpers/database'
 
 test.group('SQLite backup', (group) => {
   group.each.setup(truncateDatabase)
+
+  test('does not register SQLite backup commands for PostgreSQL', async ({ assert }) => {
+    assert.isUndefined(await ace.find('db:backup'))
+  }).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The app uses SQLite backup tools')
 
   test('verifies a backup and reads the original account from a staged restore', async ({
     assert,

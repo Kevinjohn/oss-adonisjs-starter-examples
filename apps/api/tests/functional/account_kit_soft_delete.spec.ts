@@ -3,12 +3,32 @@ import { test } from '@japa/runner'
 import { authenticate, loginRequest, signIn } from '#tests/helpers/account_credentials'
 import { credentialRevision, setupMember } from '#tests/helpers/account_kit_soft_delete'
 import { truncateDatabase } from '#tests/helpers/database'
+import { captureApplicationLogs } from '#tests/helpers/log_capture'
 import { isSessionStrategy } from '#tests/helpers/strategy'
 
 const password = 'CombinedPass123!'
+const faultMessage = 'soft delete credential revision refused'
+
+async function removeSoftDeleteFaultInjection() {
+  if (database.connection().dialect.name === 'postgres') {
+    await database.rawQuery(
+      'DROP TRIGGER IF EXISTS reject_soft_delete_revision ON users; DROP FUNCTION IF EXISTS reject_soft_delete_revision()'
+    )
+  } else {
+    await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete_revision')
+  }
+}
 
 test.group('account kit with soft delete', (group) => {
-  group.each.setup(truncateDatabase)
+  group.each.setup(async () => {
+    // A prior interrupted run can leave test-owned PostgreSQL DDL in a reused database.
+    await removeSoftDeleteFaultInjection()
+    const cleanup = await truncateDatabase()
+    return async () => {
+      await removeSoftDeleteFaultInjection()
+      await cleanup()
+    }
+  })
 
   test('restoring an account leaves its earlier credentials revoked', async ({
     client,
@@ -145,19 +165,17 @@ test.group('account kit with soft delete', (group) => {
           BEGIN SELECT RAISE(ABORT, 'soft delete credential revision refused'); END
         `
     )
+    const logs = captureApplicationLogs()
     try {
       const failed = await authenticate(
         client.visit('account.account_deletion.destroy'),
         credential
       )
       failed.assertStatus(500)
-      assert.include(JSON.stringify(failed.body()), 'soft delete credential revision refused')
+      assert.include(logs.messages.join(''), faultMessage)
     } finally {
-      await database.rawQuery(
-        postgres
-          ? 'DROP TRIGGER reject_soft_delete_revision ON users; DROP FUNCTION reject_soft_delete_revision()'
-          : 'DROP TRIGGER reject_soft_delete_revision'
-      )
+      logs.restore()
+      await removeSoftDeleteFaultInjection()
     }
 
     await db.assertModelExists(member)

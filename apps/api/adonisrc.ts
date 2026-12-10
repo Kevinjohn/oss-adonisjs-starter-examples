@@ -3,6 +3,19 @@ import { defineConfig } from '@adonisjs/core/app'
 import { generateRegistry } from '@tuyau/core/hooks'
 import { indexPolicies } from '@adonisjs/bouncer'
 import { defineCommands } from '@kevinjohn/adonisjs-account-admission/define_commands'
+import { EnvLoader, EnvParser } from '@adonisjs/core/env'
+
+// Ace also loads this file for setup commands before the app environment can be validated.
+async function usesSqliteForBackup() {
+  if (process.env.DB_CONNECTION !== undefined) return process.env.DB_CONNECTION === 'sqlite'
+  const root = new URL('./', import.meta.url)
+  for (const { contents } of await new EnvLoader(root).load()) {
+    const { DB_CONNECTION: connection } = await new EnvParser(contents, root).parse()
+    if (connection !== undefined) return connection === 'sqlite'
+  }
+  return true
+}
+const usesSqlite = await usesSqliteForBackup()
 
 export default defineConfig({
   /*
@@ -35,7 +48,7 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@adonisjs/bouncer/commands'),
-    () => import('@kevinjohn/adonisjs-sqlite-backup/commands'),
+    ...(usesSqlite ? [() => import('@kevinjohn/adonisjs-sqlite-backup/commands')] : []),
   ],
 
   /*
@@ -58,7 +71,9 @@ export default defineConfig({
     () => import('@adonisjs/session/session_provider'),
     () => import('@adonisjs/shield/shield_provider'),
     () => import('@adonisjs/lucid/database_provider'),
-    () => import('@kevinjohn/adonisjs-sqlite-backup/sqlite_backup_provider'),
+    ...(usesSqlite
+      ? [() => import('@kevinjohn/adonisjs-sqlite-backup/sqlite_backup_provider')]
+      : []),
     () => import('@adonisjs/cors/cors_provider'),
     () => import('@adonisjs/auth/auth_provider'),
     () => import('@adonisjs/ally/ally_provider'),

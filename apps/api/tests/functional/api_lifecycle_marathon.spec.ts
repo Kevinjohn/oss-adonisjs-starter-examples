@@ -215,43 +215,45 @@ test.group('API lifecycle marathon', (group) => {
     const restoredAdmission = await client.visit('reports.index').bearerToken(freshBearer)
     restoredAdmission.assertStatus(200)
 
-    const scratch = await mkdtemp(join(tmpdir(), 'api-lifecycle-marathon-'))
-    cleanup(() => rm(scratch, { recursive: true, force: true }))
-    const backupDirectory = join(scratch, 'backups')
-    const target = join(scratch, 'restored.sqlite3')
-    // `create` writes to the directory the `sqlite.backup` singleton read from config at boot, so
-    // only a child process can point it at this scratch directory.
-    const backup = (...args: string[]) =>
-      promisify(execFile)(process.execPath, ['ace', 'db:backup', ...args], {
-        env: {
-          ...process.env,
-          NODE_ENV: 'test',
-          DB_CONNECTION: 'sqlite',
-          SQLITE_BACKUP_DIRECTORY: backupDirectory,
-        },
-      })
-    await backup('create')
-    const verified = await backup('verify')
-    assert.match(verified.stdout, /Bundle .* verified/)
-    await backup('restore-prepare', '--target', target)
-    const staged = new DatabaseSync(target, { readOnly: true })
-    try {
-      const backupUser = staged
-        .prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL')
-        .get(member.id) as { email: string } | undefined
-      assert.deepEqual(backupUser, { email })
-      const backupTeam = staged
-        .prepare('SELECT name FROM teams WHERE id = ?')
-        .get(Number(scopeId)) as { name: string } | undefined
-      assert.deepEqual(backupTeam, { name: 'Lifecycle team updated' })
-      const backupNote = staged
-        .prepare('SELECT body FROM notes WHERE user_id = ?')
-        .get(member.id) as { body: string } | undefined
-      assert.deepEqual(backupNote, { body: noteInput.body })
-      const integrity = staged.prepare('PRAGMA integrity_check').get() as Record<string, string>
-      assert.deepEqual(integrity, { integrity_check: 'ok' })
-    } finally {
-      staged.close()
+    if (env.get('DB_CONNECTION', 'sqlite') === 'sqlite') {
+      const scratch = await mkdtemp(join(tmpdir(), 'api-lifecycle-marathon-'))
+      cleanup(() => rm(scratch, { recursive: true, force: true }))
+      const backupDirectory = join(scratch, 'backups')
+      const target = join(scratch, 'restored.sqlite3')
+      // `create` writes to the directory the `sqlite.backup` singleton read from config at boot,
+      // so only a child process can point it at this scratch directory.
+      const backup = (...args: string[]) =>
+        promisify(execFile)(process.execPath, ['ace', 'db:backup', ...args], {
+          env: {
+            ...process.env,
+            NODE_ENV: 'test',
+            DB_CONNECTION: 'sqlite',
+            SQLITE_BACKUP_DIRECTORY: backupDirectory,
+          },
+        })
+      await backup('create')
+      const verified = await backup('verify')
+      assert.match(verified.stdout, /Bundle .* verified/)
+      await backup('restore-prepare', '--target', target)
+      const staged = new DatabaseSync(target, { readOnly: true })
+      try {
+        const backupUser = staged
+          .prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL')
+          .get(member.id) as { email: string } | undefined
+        assert.deepEqual(backupUser, { email })
+        const backupTeam = staged
+          .prepare('SELECT name FROM teams WHERE id = ?')
+          .get(Number(scopeId)) as { name: string } | undefined
+        assert.deepEqual(backupTeam, { name: 'Lifecycle team updated' })
+        const backupNote = staged
+          .prepare('SELECT body FROM notes WHERE user_id = ?')
+          .get(member.id) as { body: string } | undefined
+        assert.deepEqual(backupNote, { body: noteInput.body })
+        const integrity = staged.prepare('PRAGMA integrity_check').get() as Record<string, string>
+        assert.deepEqual(integrity, { integrity_check: 'ok' })
+      } finally {
+        staged.close()
+      }
     }
-  }).skip(env.get('DB_CONNECTION') !== 'sqlite', 'The API lifecycle backup requires SQLite')
+  })
 })

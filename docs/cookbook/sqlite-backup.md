@@ -28,7 +28,7 @@ restored.close()
 JS
 ```
 
-The starter reads the backup directory from its environment when it uses SQLite. Leaving it unset disables backups. For another restore, choose a new target filename outside the bundle directory.
+The starter reads the backup directory from its environment when it uses SQLite. Leaving it unset disables backups. When PostgreSQL is selected, the app does not load the SQLite backup commands or service. For another restore, choose a new target filename outside the bundle directory.
 
 <!-- prettier-ignore-start -->
 

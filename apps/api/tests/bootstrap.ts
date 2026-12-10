@@ -5,6 +5,7 @@ import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import database from '@adonisjs/lucid/services/db'
 import { authApiClient } from '@adonisjs/auth/plugins/api_client'
 import { sessionApiClient } from '@adonisjs/session/plugins/api_client'
 import type { Registry } from '../.adonisjs/client/registry/schema.d.ts'
@@ -37,8 +38,28 @@ export const plugins: Config['plugins'] = [
  * The teardown functions are executed after all the tests
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [],
+  setup: [removeInterruptedSoftDeleteFaultInjection],
   teardown: [],
+}
+
+/** Clear only this app's named fault-injection DDL before any test mutates the reused database. */
+async function removeInterruptedSoftDeleteFaultInjection() {
+  if (database.connection().dialect.name === 'postgres') {
+    await database.rawQuery(`
+      DO $$
+      BEGIN
+        IF to_regclass('public.users') IS NOT NULL THEN
+          EXECUTE 'DROP TRIGGER IF EXISTS reject_soft_delete_revision ON public.users';
+        END IF;
+        IF to_regprocedure('public.reject_soft_delete_revision()') IS NOT NULL THEN
+          DROP FUNCTION public.reject_soft_delete_revision();
+        END IF;
+      END
+      $$
+    `)
+    return
+  }
+  await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete_revision')
 }
 
 /**
