@@ -115,18 +115,19 @@ test.group('secure note confirmation', (group) => {
     // Start the expiry check with the persisted draft after tampering with the previous form.
     await page.reload()
     assert.equal(await confirmation.inputValue(), draft.confirmation_id)
-    const confirmation = () => db.from('password_confirmations').where('id', draft.confirmation_id)
+    const confirmationRow = () =>
+      db.from('password_confirmations').where('id', draft.confirmation_id)
     for (const timestamps of [
       { verified_at: 2, issued_at: 2, expires_at: 2 },
       { verified_at: 2, issued_at: 1, expires_at: 3 },
       { verified_at: 2, issued_at: 2, expires_at: 3, consumed_at: 1 },
     ]) {
       await assert.rejects(
-        () => confirmation().update(timestamps),
+        () => confirmationRow().update(timestamps),
         /password_confirmation.*chronology/i
       )
     }
-    await confirmation().update({ verified_at: 1, issued_at: 1, expires_at: 2 })
+    await confirmationRow().update({ verified_at: 1, issued_at: 1, expires_at: 2 })
     const [submission] = await Promise.all([
       page.waitForRequest(
         (request) =>
