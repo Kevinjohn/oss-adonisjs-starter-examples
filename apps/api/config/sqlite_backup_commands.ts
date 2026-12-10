@@ -1,3 +1,4 @@
+import app from '@adonisjs/core/services/app'
 import { EnvLoader, EnvParser } from '@adonisjs/core/env'
 import type { CommandMetaData } from '@adonisjs/core/types/ace'
 
@@ -5,7 +6,7 @@ import type { CommandMetaData } from '@adonisjs/core/types/ace'
 async function usesSqliteForBackup() {
   const override = process.env.DB_CONNECTION
   if (override !== undefined) return !override || override === 'sqlite'
-  const root = new URL('../', import.meta.url)
+  const root = app.appRoot
   for (const { contents } of await new EnvLoader(root).load()) {
     const { DB_CONNECTION: connection } = await new EnvParser(contents, root).parse()
     if (connection !== undefined) return !connection || connection === 'sqlite'

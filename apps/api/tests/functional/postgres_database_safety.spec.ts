@@ -41,9 +41,10 @@ test('refuses PostgreSQL test startup when it names the ordinary database', asyn
   assert.notInclude(output, 'relation')
 })
 
-test.group('PostgreSQL receipt key migration', () => {
-  test('keeps wide receipt columns through a rollback dry run', async ({ assert, cleanup }) => {
-    cleanup(await truncateDatabase())
+test.group('PostgreSQL receipt key migration', (group) => {
+  group.each.setup(truncateDatabase)
+
+  test('keeps wide receipt columns through a rollback dry run', async ({ assert }) => {
     const client = database.connection()
     const widen = new WidenReceiptKeys(client, 'request_receipts', true)
     const wideningStatements = await widen.execUp()
@@ -65,11 +66,7 @@ test.group('PostgreSQL receipt key migration', () => {
     'The receipt migration is PostgreSQL-only'
   )
 
-  test('refuses to narrow a receipt key with excess trailing spaces', async ({
-    assert,
-    cleanup,
-  }) => {
-    cleanup(await truncateDatabase())
+  test('refuses to narrow a receipt key with excess trailing spaces', async ({ assert }) => {
     const client = database.connection()
     const transaction = await client.transaction()
     const id = randomUUID()
