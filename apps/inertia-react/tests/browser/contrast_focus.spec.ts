@@ -64,6 +64,7 @@ test.group('rendered contrast and keyboard focus', (group) => {
     test(`${theme} status labels meet small-text contrast on their rendered surfaces`, async ({
       browser,
       assert,
+      cleanup,
     }) => {
       const context = await browser.newContext({ baseURL: origin, reducedMotion: 'reduce' })
       const notFoundPath = '/contrast-check-missing-page'
@@ -78,6 +79,9 @@ test.group('rendered contrast and keyboard focus', (group) => {
           handler.renderStatusPages = previous
         }
       }
+      cleanup(() => {
+        HttpExceptionHandler.prototype.renderErrorAsHTML = originalRender
+      })
       try {
         await context.addCookies([{ name: 'app_theme', value: theme, url: origin }])
         const page = await context.visit('/')
@@ -94,7 +98,6 @@ test.group('rendered contrast and keyboard focus', (group) => {
         const colors = await renderedStyles(notFound)
         assert.isAtLeast(contrast(colors.foreground, colors.background), 4.5, '404 inline color')
       } finally {
-        HttpExceptionHandler.prototype.renderErrorAsHTML = originalRender
         await context.close()
       }
     })

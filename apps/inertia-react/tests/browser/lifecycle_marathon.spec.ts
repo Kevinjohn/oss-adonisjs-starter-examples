@@ -13,11 +13,7 @@ test.group('full account lifecycle marathon', (group) => {
   group.each.setup(async () => {
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
-    const activationProvision = notifyOverrides.accountActivationProvision
-    const invitationProvision = notifyOverrides.invitationProvision
     return async () => {
-      notifyOverrides.accountActivationProvision = activationProvision
-      notifyOverrides.invitationProvision = invitationProvision
       masqueradeOperatorEmails.clear()
       await cleanup()
     }
@@ -27,6 +23,7 @@ test.group('full account lifecycle marathon', (group) => {
     browser,
     visit,
     assert,
+    cleanup,
     db,
   }) => {
     const email = 'marathon-owner@example.test'
@@ -48,12 +45,20 @@ test.group('full account lifecycle marathon', (group) => {
 
     let verificationUrl: string | undefined
     let invitationUrl: string | undefined
+    const activationProvision = notifyOverrides.accountActivationProvision
     notifyOverrides.accountActivationProvision = async (_user, url) => {
       verificationUrl = url
     }
+    cleanup(() => {
+      notifyOverrides.accountActivationProvision = activationProvision
+    })
+    const invitationProvision = notifyOverrides.invitationProvision
     notifyOverrides.invitationProvision = async (_invitation, url) => {
       invitationUrl = url
     }
+    cleanup(() => {
+      notifyOverrides.invitationProvision = invitationProvision
+    })
 
     const page = await visit('/signup')
     await page.getByLabel('Full name').fill('Marathon Owner')
