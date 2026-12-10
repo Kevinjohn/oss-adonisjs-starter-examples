@@ -12,10 +12,10 @@ export default class extends BaseSchema {
     if (this.db.dialect.name !== 'postgres') return
 
     for (const column of KEY_COLUMNS) {
-      this.schema.raw(
-        `ALTER TABLE ?? ALTER COLUMN ?? TYPE text COLLATE ${POSTGRES_COLLATION}`,
-        [this.tableName, column]
-      )
+      this.schema.raw(`ALTER TABLE ?? ALTER COLUMN ?? TYPE text COLLATE ${POSTGRES_COLLATION}`, [
+        this.tableName,
+        column,
+      ])
     }
   }
 

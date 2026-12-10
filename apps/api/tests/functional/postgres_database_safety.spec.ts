@@ -62,7 +62,10 @@ test('keeps wide receipt columns through a rollback dry run', async ({ assert, c
        AND table_name = 'request_receipts' AND column_name = 'request_key'`
   )) as { rows: { data_type: string }[] }
   assert.equal(rows[0]?.data_type, 'text')
-}).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The receipt migration is PostgreSQL-only')
+}).skip(
+  env.get('DB_CONNECTION', 'sqlite') !== 'postgres',
+  'The receipt migration is PostgreSQL-only'
+)
 
 test('refuses to narrow a receipt key with excess trailing spaces', async ({ assert, cleanup }) => {
   cleanup(await truncateDatabase())
@@ -98,4 +101,7 @@ test('refuses to narrow a receipt key with excess trailing spaces', async ({ ass
   } finally {
     await transaction.rollback()
   }
-}).skip(env.get('DB_CONNECTION', 'sqlite') !== 'postgres', 'The receipt migration is PostgreSQL-only')
+}).skip(
+  env.get('DB_CONNECTION', 'sqlite') !== 'postgres',
+  'The receipt migration is PostgreSQL-only'
+)
