@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process'
+import type { Readable } from 'node:stream'
 import { setTimeout as delay } from 'node:timers/promises'
 import { SandboxError } from './errors.ts'
 
@@ -112,6 +113,39 @@ export async function stopCommandGroup(
   signalGroup(pid, 'SIGKILL')
 }
 
+/** Give the installer its own foreground job without creating a new terminal session. */
+function startTerminalCommand(
+  command: string,
+  args: string[],
+  cwd: string,
+  env: NodeJS.ProcessEnv
+) {
+  const script = [
+    'set -m',
+    '"$@" <&0 3>&- &',
+    'printf "%s\\n" "$!" >&3',
+    'exec 3>&-',
+    'fg %+ >/dev/null',
+  ].join('\n')
+  const child = spawn('bash', ['-c', script, 'browser-installer', command, ...args], {
+    cwd,
+    env,
+    stdio: ['inherit', 'inherit', 'inherit', 'pipe'],
+  })
+  const descriptor = child.stdio[3] as Readable
+  const group = new Promise<number | undefined>((resolve) => {
+    let output = ''
+    descriptor.setEncoding('utf8')
+    descriptor.on('data', (chunk: string) => (output += chunk))
+    descriptor.once('end', () =>
+      resolve(/^[1-9]\d*$/.test(output.trim()) ? Number(output) : undefined)
+    )
+    descriptor.once('error', () => resolve(undefined))
+    child.once('error', () => resolve(undefined))
+  })
+  return { child, group }
+}
+
 /**
  * The real runner. With `stream`, output goes to this process's output as it arrives; otherwise it
  * is collected and shown only when the command fails.
@@ -120,12 +154,12 @@ export function processRunner(options: {
   stream: boolean
   commandGroups?: boolean
 }): CommandRunner {
-  const running = new Map<ChildProcess, boolean>()
+  const running = new Map<ChildProcess, number | Promise<number | undefined> | undefined>()
   const track = <Child extends ChildProcess>(
     child: Child,
-    detached = options.commandGroups ?? false
+    group: number | Promise<number | undefined> | undefined
   ) => {
-    running.set(child, detached)
+    running.set(child, group)
     child.once('close', () => running.delete(child))
     child.once('error', () => running.delete(child))
     return child
@@ -133,10 +167,11 @@ export function processRunner(options: {
   return {
     async stopRunning() {
       await Promise.all(
-        [...running].map(async ([child, detached]) => {
+        [...running].map(async ([child, group]) => {
           const exited = waitForChildExit(child)
-          if (detached && child.pid !== undefined) {
-            await stopCommandGroup(child.pid)
+          const groupId = await group
+          if (groupId !== undefined) {
+            await stopCommandGroup(groupId)
             await Promise.race([exited, delay(1000, undefined, { ref: false })])
           } else if (child.exitCode === null && child.signalCode === null) {
             // Other callers retain direct-child signaling and their existing TTY behavior.
@@ -157,17 +192,24 @@ export function processRunner(options: {
     run(command, args, { cwd, env, onOutput, interactive }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
-        const detached = !interactive && options.commandGroups
+        const terminal = interactive && process.platform !== 'win32' && process.stdin.isTTY
+        const detached = interactive
+          ? process.platform !== 'win32' && !terminal
+          : options.commandGroups
         const pipe = !interactive && (detached || onOutput !== undefined || !options.stream)
-        const child = track(
-          spawn(command, args, {
+        let child: ChildProcess
+        if (terminal) {
+          const job = startTerminalCommand(command, args, cwd, env)
+          child = track(job.child, job.group)
+        } else {
+          const subprocess = spawn(command, args, {
             cwd,
             env,
             detached,
             stdio: pipe ? ['inherit', 'pipe', 'pipe'] : 'inherit',
-          }),
-          detached ?? false
-        )
+          })
+          child = track(subprocess, detached ? subprocess.pid : undefined)
+        }
         const output: Buffer[] = []
         const collect = (destination: NodeJS.WriteStream) => (chunk: Buffer) => {
           if (!options.stream) output.push(chunk)
@@ -189,14 +231,13 @@ export function processRunner(options: {
     },
     read(command, args, { cwd, env }) {
       return new Promise((resolve, reject) => {
-        const child = track(
-          spawn(command, args, {
-            cwd,
-            env,
-            detached: options.commandGroups,
-            stdio: ['ignore', 'pipe', 'pipe'],
-          })
-        )
+        const subprocess = spawn(command, args, {
+          cwd,
+          env,
+          detached: options.commandGroups,
+          stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        const child = track(subprocess, options.commandGroups ? subprocess.pid : undefined)
         const stdout: Buffer[] = []
         child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
         child.stderr.on('data', (chunk: Buffer) => {

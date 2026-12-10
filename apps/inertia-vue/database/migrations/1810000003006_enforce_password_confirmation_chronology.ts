@@ -23,9 +23,11 @@ export default class extends BaseSchema {
     const valid = Object.values(checks)
       .map((expression) => `(${expression})`)
       .join(' AND ')
-    if (await this.db.from(this.tableName).whereRaw(`NOT (${valid})`).first()) {
-      throw new Error('Existing rows violate password confirmation chronology')
-    }
+    this.defer(async (db) => {
+      if (await db.from(this.tableName).whereRaw(`NOT (${valid})`).first()) {
+        throw new Error('Existing rows violate password confirmation chronology')
+      }
+    })
     const triggerCheck = valid.replace(/\b(expires|verified|issued|consumed)_at\b/g, 'NEW.$&')
     for (const event of ['INSERT', 'UPDATE']) {
       this.schema.raw(`

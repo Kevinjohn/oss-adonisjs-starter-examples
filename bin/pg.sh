@@ -44,6 +44,7 @@ done
 
 id=''
 child=''
+child_is_group=true
 scratch=''
 pending_status=''
 changing_child=false
@@ -66,28 +67,43 @@ start_child() {
   if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
 }
 
+start_foreground_child() {
+  changing_child=true
+  child_is_group=false
+  set +m
+  "$@" <&0 &
+  child=$!
+  set -m
+  changing_child=false
+  if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
+}
+
 stop_child() {
-  local attempt
-  if kill -TERM -- "-$child" 2>/dev/null; then
+  local attempt target="$child"
+  if [[ "$child_is_group" == true ]]; then target="-$child"; fi
+  if kill -TERM -- "$target" 2>/dev/null; then
     for ((attempt=0; attempt<50; attempt++)); do
-      if ! kill -0 -- "-$child" 2>/dev/null; then break; fi
+      if ! kill -0 -- "$target" 2>/dev/null; then break; fi
       sleep 0.1
     done
-    if (( attempt == 50 )); then kill -KILL -- "-$child" 2>/dev/null || :; fi
+    if (( attempt == 50 )); then kill -KILL -- "$target" 2>/dev/null || :; fi
   fi
   wait "$child" 2>/dev/null || :
   child=''
+  child_is_group=true
 }
 
 wait_for_child() {
   local status=0
-  if [[ "${1:-}" == foreground ]]; then
-    fg %+ || status=$?
-  else
-    wait "$child" || status=$?
-  fi
+  wait "$child" || status=$?
   changing_child=true
-  stop_child
+  if [[ "$child_is_group" == true ]]; then
+    stop_child
+  else
+    # The foreground supervisor reaps its own subprocesses and wait already reaped it.
+    child=''
+    child_is_group=true
+  fi
   changing_child=false
   if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
   return "$status"
@@ -213,11 +229,14 @@ for kit in "${kits[@]}"; do
   run_bounded 10 docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -c \
     "CREATE TABLE starter_isolation_check (marker text PRIMARY KEY); INSERT INTO starter_isolation_check VALUES ('development');" >/dev/null
   run_bounded 10 docker exec "$id" pg_dump -U starter -d "$DB_DATABASE" >"$scratch/before"
-  start_child pnpm test:app --kit "$kit" ${install_browsers:+"$install_browsers"}
-  # Playwright's sudo prompt needs the foreground process group on an interactive terminal.
-  app_mode=''
-  if [[ -n "$install_browsers" && -t 0 ]]; then app_mode=foreground; fi
-  if wait_for_child "$app_mode"; then :; else result=$?; fi
+  if [[ -n "$install_browsers" && -t 0 ]]; then
+    # Keep the terminal foreground group and signal only the Node supervisor we launched.
+    start_foreground_child node --import=@poppinss/ts-exec --enable-source-maps bin/test_app.ts \
+      --kit "$kit" "$install_browsers"
+  else
+    start_child pnpm test:app --kit "$kit" ${install_browsers:+"$install_browsers"}
+  fi
+  if wait_for_child; then :; else result=$?; fi
   run_bounded 10 docker exec "$id" pg_dump -U starter -d "$DB_DATABASE" >"$scratch/after"
   # pg_dump versions with restricted mode emit a randomly generated key in each dump.
   sed '/^\\restrict /d; /^\\unrestrict /d' "$scratch/before" >"$scratch/before.sql"

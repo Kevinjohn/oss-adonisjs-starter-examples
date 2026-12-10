@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -19,6 +19,7 @@ function managedPostgresFixture(
     | 'blocked-readiness'
     | 'blocked-query'
     | 'deferred-create-signal'
+    | 'terminal'
 ) {
   const directory = temporaryDirectory()
   cleanup(() => rmSync(directory, { recursive: true, force: true }))
@@ -108,11 +109,42 @@ function managedPostgresFixture(
       )
     )
   }
+  const args = [launcher, 'test', '--kit', 'api']
+  if (failure === 'terminal') {
+    args.push('--install-browsers')
+    writeFileSync(
+      join(bin, 'node'),
+      [
+        '#!/bin/bash',
+        `if [[ "$1" == -e ]]; then exec "${process.execPath}" "$@"; fi`,
+        `exec "${process.execPath}" "$FIXTURE_DIR/terminal.cjs" "$@"`,
+      ].join('\n'),
+      { mode: 0o755 }
+    )
+    writeFileSync(
+      join(directory, 'terminal.cjs'),
+      [
+        "const { openSync, readSync, writeFileSync } = require('node:fs')",
+        "const { join } = require('node:path')",
+        "if (!process.argv.includes('--install-browsers')) process.exit(1)",
+        'const fixture = process.env.FIXTURE_DIR',
+        "process.once('SIGTERM', () => { writeFileSync(join(fixture, 'terminated'), ''); process.exit(0) })",
+        "const tty = openSync('/dev/tty', 'r+'); console.log('Fixture browser prompt: ')",
+        'const input = Buffer.alloc(20); const count = readSync(tty, input)',
+        "if (input.toString('utf8', 0, count).trim() !== 'continue') process.exit(2)",
+        "writeFileSync(join(fixture, 'blocked'), '')",
+        'setTimeout(() => process.exit(3), 6000)',
+      ].join('\n')
+    )
+  }
+  const terminalCommand =
+    'exec bash -c \'printf %s "$$" >"$FIXTURE_DIR/launcher.pid"; exec bash "$@"\' bash ' +
+    args.map((arg) => JSON.stringify(arg)).join(' ')
   const result = Promise.withResolvers<number | string>()
   let timedOut = false
   const child = execFile(
-    'bash',
-    [launcher, 'test', '--kit', 'api'],
+    failure === 'terminal' ? 'script' : 'bash',
+    failure === 'terminal' ? ['-qec', terminalCommand, '/dev/null'] : args,
     {
       env: {
         ...process.env,
@@ -141,6 +173,7 @@ function managedPostgresFixture(
     result: result.promise,
     interrupt: () => child.kill('SIGTERM'),
     directory,
+    answer: () => child.stdin?.write('continue\n'),
     log,
     terminated,
   }
@@ -214,3 +247,26 @@ test('cleans up after an interruption deferred until Docker child registration',
   assert.isFalse(existsSync(join(directory, 'container')))
   assert.include(readFileSync(log, 'utf8'), 'rm -fv owned-postgres')
 })
+
+for (const [signal, status] of [
+  ['SIGHUP', 129],
+  ['SIGTERM', 143],
+] as const) {
+  test(`cancels the launcher from a controlling terminal after ${signal}`, async ({
+    assert,
+    cleanup,
+  }) => {
+    const { result, directory, answer, terminated } = managedPostgresFixture(cleanup, 'terminal')
+    const blocked = join(directory, 'blocked')
+    answer()
+    for (let attempt = 0; attempt < 125 && !existsSync(blocked); attempt++) await delay(20)
+    assert.isTrue(existsSync(blocked), 'The app installer read its controlling terminal')
+    process.kill(Number(readFileSync(join(directory, 'launcher.pid'), 'utf8')), signal)
+    assert.equal(await Promise.race([result, delay(2500, 'pending', { ref: false })]), status)
+    assert.isTrue(existsSync(terminated), 'The inherited foreground app was signalled')
+    assert.isFalse(existsSync(join(directory, 'container')))
+  }).skip(
+    process.platform !== 'linux' || spawnSync('script', ['--version']).status !== 0,
+    'Requires util-linux script'
+  )
+}

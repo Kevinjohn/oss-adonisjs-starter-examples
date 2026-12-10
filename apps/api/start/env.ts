@@ -10,10 +10,15 @@
 */
 
 import { Env } from '@adonisjs/core/env'
+import { resolveDatabaseConnection } from '#config/backup_profile'
 
 export const ordinaryDatabaseFromLaunch = process.env.DB_DATABASE
 
-const env = await Env.create(new URL('../', import.meta.url), {
+const root = new URL('../', import.meta.url)
+// Ace and Lucid use the same selector even when dotenv files complete out of precedence order.
+process.env.DB_CONNECTION = await resolveDatabaseConnection(root)
+
+const env = await Env.create(root, {
   // Node
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),

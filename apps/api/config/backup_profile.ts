@@ -1,4 +1,3 @@
-import app from '@adonisjs/core/services/app'
 import { EnvLoader } from '@adonisjs/core/env'
 import { readFile } from 'node:fs/promises'
 import { parseEnv } from 'node:util'
@@ -18,21 +17,19 @@ function interpolate(
   })
 }
 
-// Ace also loads this file for setup commands before the app environment can be validated.
-export default {
-  async usesSqlite() {
-    const override = process.env.DB_CONNECTION
-    if (override !== undefined) return !override || override === 'sqlite'
-    const root = app.appRoot
-    for (const { contents } of await new EnvLoader(root).load()) {
-      const values = parseEnv(contents)
-      if (values.DB_CONNECTION === undefined) continue
-      const selector = interpolate(values.DB_CONNECTION, values)
-      const connection = selector.startsWith('file:')
-        ? await readFile(new URL(selector.slice('file:'.length), root), 'utf8')
-        : selector
-      return !connection || connection === 'sqlite'
-    }
-    return true
-  },
+/** Resolve the dialect before boot or Ace discovery, without evaluating unrelated values. */
+export async function resolveDatabaseConnection(root: URL): Promise<string> {
+  const override = process.env.DB_CONNECTION
+  if (override !== undefined) return override || 'sqlite'
+
+  for (const { contents } of await new EnvLoader(root).load()) {
+    const values = parseEnv(contents)
+    if (values.DB_CONNECTION === undefined) continue
+    const selector = interpolate(values.DB_CONNECTION, values)
+    const connection = selector.startsWith('file:')
+      ? await readFile(new URL(selector.slice('file:'.length), root), 'utf8')
+      : selector
+    return connection || 'sqlite'
+  }
+  return 'sqlite'
 }

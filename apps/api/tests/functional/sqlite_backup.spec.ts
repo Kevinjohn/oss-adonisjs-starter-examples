@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
-import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { setImmediate } from 'node:timers/promises'
 import { promisify } from 'node:util'
@@ -101,19 +101,11 @@ test('Ace setup resolves only the backup dialect selector', async ({ assert, cle
   const root = app.makePath('')
   const fixture = await mkdtemp(join(tmpdir(), 'api-backup-profile-'))
   cleanup(() => rm(fixture, { recursive: true, force: true }))
-  for (const file of [
-    'package.json',
-    'tsconfig.json',
-    'ace.js',
-    'bin/console.ts',
-    'adonisrc.ts',
-    'config/backup_profile.ts',
-    'start/sqlite_backup_commands.ts',
-  ]) {
-    const destination = join(fixture, file)
-    await mkdir(dirname(destination), { recursive: true })
-    await cp(resolve(root, file), destination)
-  }
+  await cp(root, fixture, {
+    recursive: true,
+    filter: (path) =>
+      !['node_modules', 'tmp', 'build'].includes(relative(root, path).split(sep)[0]),
+  })
   await symlink(resolve(root, 'node_modules'), join(fixture, 'node_modules'), 'junction')
 
   const childEnv = { ...process.env }
@@ -121,10 +113,14 @@ test('Ace setup resolves only the backup dialect selector', async ({ assert, cle
   delete childEnv.NODE_ENV
   delete childEnv.ENV_PATH
   delete childEnv.APP_KEY
-  const run = (args: string[], overrides = {}) =>
+  const run = async (args: string[], overrides = {}) =>
     promisify(execFile)(process.execPath, ['ace', ...args], {
       cwd: fixture,
       env: { ...childEnv, ...overrides },
+    }).catch((error: NodeJS.ErrnoException & { stdout?: string; stderr?: string }) => {
+      throw new Error([error.message, error.stdout, error.stderr].filter(Boolean).join('\n'), {
+        cause: error,
+      })
     })
 
   await writeFile(join(fixture, '.env'), 'APP_KEY=\nPAYMENT_TOKEN=file:missing-at-setup.txt\n')
@@ -143,4 +139,46 @@ test('Ace setup resolves only the backup dialect selector', async ({ assert, cle
   assert.notInclude(localList.stdout, 'db:backup')
   const shellList = await run(['list'], { DB_CONNECTION: 'sqlite' })
   assert.include(shellList.stdout, 'db:backup')
+
+  const commands = join(fixture, 'commands')
+  await mkdir(commands, { recursive: true })
+  await writeFile(
+    join(commands, 'probe_database.ts'),
+    `
+    import { BaseCommand } from '@adonisjs/core/ace'
+    import app from '@adonisjs/core/services/app'
+    export default class extends BaseCommand {
+      static commandName = 'probe:database'
+      static options = { startApp: true }
+      async run() {
+        const { default: db } = await import('@adonisjs/lucid/services/db')
+        console.log('DATABASE:', db.connection().dialect.name)
+        console.log('BACKUP:', app.container.hasBinding('sqlite.backup'))
+      }
+    }
+  `
+  )
+
+  // Boot can read the remaining environment once deployment inputs are available.
+  await writeFile(join(fixture, '.env.local'), 'DB_CONNECTION=file:driver.txt\n')
+  const example = await readFile(join(fixture, '.env.example'), 'utf8')
+  const fixtureEnv = example.replace(
+    'APP_KEY=',
+    'APP_KEY=test-backup-profile-key-for-local-fixture-only'
+  )
+  for (const [base, local, dialect] of [
+    ['sqlite', 'postgres', 'postgres'],
+    ['postgres', 'sqlite', 'better-sqlite3'],
+  ]) {
+    await writeFile(
+      join(fixture, '.env'),
+      fixtureEnv.replace('DB_CONNECTION=sqlite', `DB_CONNECTION=${base}`)
+    )
+    await writeFile(join(fixture, 'driver.txt'), local)
+    const listed = await run(['list'])
+    const booted = await run(['probe:database'])
+    assert.equal(listed.stdout.includes('db:backup'), local === 'sqlite')
+    assert.include(booted.stdout, `DATABASE: ${dialect}`)
+    assert.include(booted.stdout, `BACKUP: ${local === 'sqlite'}`)
+  }
 })
