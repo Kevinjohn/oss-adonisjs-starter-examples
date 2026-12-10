@@ -35,7 +35,7 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-masquerade/commands'),
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@adonisjs/bouncer/commands'),
-    () => import('#config/sqlite_backup_commands'),
+    () => import('#start/sqlite_backup_commands'),
   ],
 
   /*
