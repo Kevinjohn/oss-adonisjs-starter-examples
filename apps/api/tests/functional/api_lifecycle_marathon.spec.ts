@@ -177,15 +177,14 @@ test.group('API lifecycle marathon', (group) => {
     })
     const deleted = await client.visit('account.account_deletion.destroy').bearerToken(bearer)
     deleted.assertStatus(204)
-    assert.isNull(await User.find(member.id))
+    await db.assertMissing('users', { id: member.id, deleted_at: null })
     const refusedLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     refusedLogin.assertStatus(401)
     const restored = await client
       .visit('deleted_users.deleted_users.restore', { id: member.id })
       .bearerToken(operatorToken)
     restored.assertStatus(200)
-    const restoredUser = await User.findOrFail(member.id)
-    assert.equal(restoredUser.email, email)
+    await db.assertHas('users', { id: member.id, email, deleted_at: null }, 1)
     const restoredLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     restoredLogin.assertStatus(200)
     const restoredBearer = responseBody<{ data: { token: string } }>(restoredLogin).data.token
