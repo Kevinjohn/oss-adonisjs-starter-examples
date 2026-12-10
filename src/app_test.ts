@@ -238,6 +238,9 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   } catch (error) {
     failures.push(error)
   }
+  if (options.signal?.aborted && !failures.includes(options.signal.reason)) {
+    failures.push(options.signal.reason)
+  }
   if (failures.length > 1) throw new AggregateError(failures, 'App check and cleanup failed')
   if (failures.length === 1) throw failures[0]
 }

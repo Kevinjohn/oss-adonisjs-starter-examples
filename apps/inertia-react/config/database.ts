@@ -1,5 +1,5 @@
 import app from '@adonisjs/core/services/app'
-import env from '#start/env'
+import env, { ordinaryDatabaseFromLaunch } from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
 import { lstatSync, statSync } from 'node:fs'
 
@@ -21,7 +21,28 @@ if (testFile) {
     }
   }
 }
-const postgresDatabase = testing ? env.get('DB_TEST_DATABASE') : env.get('DB_DATABASE')
+function isValidDatabaseName(name: string | undefined): name is string {
+  return (
+    !!name?.trim() &&
+    !name.includes('\0') &&
+    Buffer.byteLength(name, 'utf8') <= 63 &&
+    Buffer.from(name, 'utf8').toString('utf8') === name
+  )
+}
+const testDatabase = env.get('DB_TEST_DATABASE')
+if (testing && env.get('DB_CONNECTION', 'sqlite') === 'postgres') {
+  if (!isValidDatabaseName(ordinaryDatabaseFromLaunch)) {
+    throw new Error('PostgreSQL tests require an exported, nonblank ordinary DB_DATABASE')
+  }
+  if (!isValidDatabaseName(testDatabase)) {
+    throw new Error('PostgreSQL tests require an explicit, valid DB_TEST_DATABASE')
+  }
+  if (testDatabase === ordinaryDatabaseFromLaunch || testDatabase === env.get('DB_DATABASE')) {
+    throw new Error('DB_TEST_DATABASE must differ from ordinary DB_DATABASE')
+  }
+}
+
+const postgresDatabase = testing ? testDatabase : env.get('DB_DATABASE')
 
 const dbConfig = defineConfig({
   /**
@@ -88,7 +109,7 @@ const dbConfig = defineConfig({
         host: env.get('DB_HOST'),
         port: env.get('DB_PORT'),
         user: env.get('DB_USER'),
-        password: env.get('DB_PASSWORD') || undefined,
+        password: env.get('DB_PASSWORD')?.release(),
         database: postgresDatabase,
       },
       migrations: {

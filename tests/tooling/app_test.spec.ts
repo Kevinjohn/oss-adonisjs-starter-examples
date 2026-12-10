@@ -233,6 +233,45 @@ test.group('test:app', (group) => {
     assert.isFalse(existsSync(fake.calls[0].cwd))
   })
 
+  test('reports interruption during Vite cleanup after removing the app copy', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
+    const fake = fakeRunner()
+    const controller = new AbortController()
+    const stopping = Promise.withResolvers<void>()
+    const finishStop = Promise.withResolvers<void>()
+    const appCheck = testApp({
+      root: world.sandboxRoot,
+      kit: 'inertia-react',
+      installBrowsers: false,
+      runner: {
+        ...fake.runner,
+        start(...args) {
+          const process = fake.runner.start(...args)
+          return {
+            ...process,
+            async stop() {
+              stopping.resolve()
+              await finishStop.promise
+              await process.stop()
+            },
+          }
+        },
+      },
+      signal: controller.signal,
+      waitForUrl: async () => {},
+      log: () => {},
+    })
+
+    await stopping.promise
+    controller.abort(new Error('App check interrupted'))
+    finishStop.resolve()
+    await assert.rejects(() => appCheck, exactly('App check interrupted'))
+    assert.deepEqual(fake.stopped, fake.started)
+    assert.isFalse(existsSync(fake.calls[0].cwd))
+  })
+
   test('keeps overlapping copies private and removes only owned files', async ({ assert }) => {
     writeApp(world.sandboxRoot)
     const copies = join(world.sandboxRoot, 'tmp/test-app')

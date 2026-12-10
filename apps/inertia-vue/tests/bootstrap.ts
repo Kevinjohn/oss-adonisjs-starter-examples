@@ -4,7 +4,7 @@ import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
-import database from '@adonisjs/lucid/services/db'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import { browserClient, decoratorsCollection } from '@japa/browser-client'
 import vite from '@adonisjs/vite/services/main'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
@@ -43,7 +43,7 @@ export const plugins: Config['plugins'] = [
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
     async () => {
-      await removeInterruptedSoftDeleteFaultInjection()
+      await removeSoftDeleteFaultInjection()
       if (process.env.E2E_PRODUCTION_ASSETS) {
         await vite.stopDevServer()
         vite.manifest()
@@ -53,26 +53,6 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
     },
   ],
   teardown: [],
-}
-
-/** Clear only this app's named fault-injection DDL before any test mutates the reused database. */
-async function removeInterruptedSoftDeleteFaultInjection() {
-  if (database.connection().dialect.name === 'postgres') {
-    await database.rawQuery(`
-      DO $$
-      BEGIN
-        IF to_regclass('account_sessions') IS NOT NULL THEN
-          EXECUTE 'DROP TRIGGER IF EXISTS reject_soft_delete ON account_sessions';
-        END IF;
-        IF to_regprocedure('reject_soft_delete()') IS NOT NULL THEN
-          DROP FUNCTION reject_soft_delete();
-        END IF;
-      END
-      $$
-    `)
-    return
-  }
-  await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete')
 }
 
 /**

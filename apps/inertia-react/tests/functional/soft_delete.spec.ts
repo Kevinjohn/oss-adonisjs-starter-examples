@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import database from '@adonisjs/lucid/services/db'
 import accessControl from '#config/access_control'
 import { UserFactory } from '#database/factories/user_factory'
@@ -12,16 +13,6 @@ import { captureDatabaseErrors } from '#tests/helpers/database_error_capture'
 // Lucid Soft Delete's example spec, on Account Kit's test database.
 const password = 'SoftDeletePass123!'
 const faultMessage = 'soft delete credential revocation refused'
-
-async function removeSoftDeleteFaultInjection() {
-  if (database.connection().dialect.name === 'postgres') {
-    await database.rawQuery(
-      'DROP TRIGGER IF EXISTS reject_soft_delete ON account_sessions; DROP FUNCTION IF EXISTS reject_soft_delete()'
-    )
-  } else {
-    await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete')
-  }
-}
 
 test.group('soft delete', (group) => {
   group.each.setup(async () => {

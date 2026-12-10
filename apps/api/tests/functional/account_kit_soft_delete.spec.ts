@@ -1,5 +1,6 @@
 import database from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import { authenticate, loginRequest, signIn } from '#tests/helpers/account_credentials'
 import { credentialRevision, setupMember } from '#tests/helpers/account_kit_soft_delete'
 import { truncateDatabase } from '#tests/helpers/database'
@@ -8,16 +9,6 @@ import { isSessionStrategy } from '#tests/helpers/strategy'
 
 const password = 'CombinedPass123!'
 const faultMessage = 'soft delete credential revision refused'
-
-async function removeSoftDeleteFaultInjection() {
-  if (database.connection().dialect.name === 'postgres') {
-    await database.rawQuery(
-      'DROP TRIGGER IF EXISTS reject_soft_delete_revision ON users; DROP FUNCTION IF EXISTS reject_soft_delete_revision()'
-    )
-  } else {
-    await database.rawQuery('DROP TRIGGER IF EXISTS reject_soft_delete_revision')
-  }
-}
 
 test.group('account kit with soft delete', (group) => {
   group.each.setup(async () => {
