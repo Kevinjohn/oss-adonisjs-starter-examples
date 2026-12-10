@@ -3,7 +3,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
-import { setupAccountDatabase } from '../helpers/account_database.js'
+import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
 const password = 'MasqueradeBoundary123!'
