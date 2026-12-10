@@ -42,6 +42,11 @@ Package READMEs:
 [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard). The rest of this guide
 then wires them together the way the starter does.
 
+`node ace configure @kevinjohn/adonisjs-origin-guard` registers Origin Guard's server middleware,
+which refuses every write whose `Origin` is `null`. Native proof forms send `Origin: null`, so the
+starter removes that entry from `server.use` and checks writes with its own `browserWriteOrigin`
+named middleware instead. See [Validate the public origin](public-origin.md).
+
 ## Guided setup or application-owned wiring
 
 Account Kit offers two ways in:
