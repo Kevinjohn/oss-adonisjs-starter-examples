@@ -206,7 +206,7 @@ The router stack runs in this order:
 5. `#middleware/share_masquerade_status_middleware` (browser apps)
 6. `#middleware/initialize_bouncer_middleware`
 
-Inertia React and Inertia Vue run Shield and the browser write-origin check before authentication:
+Inertia React and Inertia Vue run Shield before authentication:
 
 <!-- prettier-ignore-start -->
 
@@ -216,7 +216,6 @@ router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
-  () => import('#middleware/browser_write_origin_middleware'),
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('@kevinjohn/adonisjs-account-kit/middleware/stale_browser_session'),
   () => import('@kevinjohn/adonisjs-masquerade/masquerade_context_middleware'),
@@ -228,7 +227,7 @@ router.use([
 
 <!-- prettier-ignore-end -->
 
-Hypermedia runs both checks after sharing masquerade status, just before Bouncer:
+Hypermedia runs Shield after sharing masquerade status, just before Bouncer:
 
 <!-- prettier-ignore-start -->
 
@@ -243,7 +242,6 @@ router.use([
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/share_masquerade_status_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
-  () => import('#middleware/browser_write_origin_middleware'),
   () => import('#middleware/initialize_bouncer_middleware'),
 ])
 ```

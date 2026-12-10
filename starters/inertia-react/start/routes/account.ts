@@ -27,7 +27,13 @@ router
       })
       .prefix('settings')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
-router.post('logout', [controllers.Session, 'destroy']).use(middleware.auth({ guards: ['web'] }))
+router
+  .post('logout', [controllers.Session, 'destroy'])
+  .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])

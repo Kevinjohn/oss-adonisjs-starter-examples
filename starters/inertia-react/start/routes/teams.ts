@@ -12,12 +12,21 @@ router
   .use(
     ['index', 'store'],
     [
+      middleware.browserWriteOrigin(),
       middleware.accountKitBlocker(),
       middleware.auth({ guards: ['web'] }),
       middleware.verifiedAccount(),
     ]
   )
-  .use(['show', 'update'], [middleware.auth(), middleware.verifiedAccount(), middleware.scope()])
+  .use(
+    ['show', 'update'],
+    [
+      middleware.browserWriteOrigin(),
+      middleware.auth(),
+      middleware.verifiedAccount(),
+      middleware.scope(),
+    ]
+  )
   // An operator masquerading with Can edit may rename a team the target can write.
   .use('update', middleware.masquerade({ marker: 'allowMutation' }))
 
@@ -25,6 +34,7 @@ router
 router
   .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verifiedAccount(),

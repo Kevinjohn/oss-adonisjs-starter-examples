@@ -20,4 +20,4 @@ router
   })
   .prefix('/masquerade')
   .as('masquerade')
-  .use(middleware.auth({ guards: ['web'] }))
+  .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])

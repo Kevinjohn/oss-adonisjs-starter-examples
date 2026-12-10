@@ -33,7 +33,11 @@ router
     router.post('settings/email', [controllers.EmailChanges, 'store'])
     router.post('settings/email/cancel', [controllers.EmailChanges, 'cancel'])
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 ```
 
 <!-- prettier-ignore-end -->
@@ -50,7 +54,7 @@ Apply the blocker and raw `web` authentication to account settings and other Acc
 router
   .post('logout', [controllers.Session, 'destroy'])
   .as('session.destroy')
-  .use(middleware.auth({ guards: ['web'] }))
+  .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])
 ```
 
 <!-- prettier-ignore-end -->
@@ -88,7 +92,6 @@ router.use([
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/share_masquerade_status_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
-  () => import('#middleware/browser_write_origin_middleware'),
   () => import('#middleware/initialize_bouncer_middleware'),
 ])
 ```

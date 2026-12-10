@@ -31,7 +31,11 @@ router
       .post('account/delete', [controllers.AccountDeletion, 'destroy'])
       .as('account_deletion.destroy')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 ```
 
 <!-- prettier-ignore-end -->
@@ -78,7 +82,7 @@ router
       .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
       .as('deleted_users.restore')
   })
-  .use(middleware.auth())
+  .use([middleware.browserWriteOrigin(), middleware.auth()])
 ```
 
 <!-- prettier-ignore-end -->

@@ -15,4 +15,8 @@ router
   })
   .prefix('/masquerade')
   // An operator address counts only once its owner has confirmed it.
-  .use([middleware.auth({ guards: ['web'] }), middleware.verifiedAccount()])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.auth({ guards: ['web'] }),
+    middleware.verifiedAccount(),
+  ])

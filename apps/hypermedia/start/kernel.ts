@@ -42,7 +42,6 @@ router.use([
   () => import('#middleware/silent_auth_middleware'),
   () => import('#middleware/share_masquerade_status_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
-  () => import('#middleware/browser_write_origin_middleware'),
   () => import('#middleware/initialize_bouncer_middleware'),
 ])
 
@@ -51,6 +50,7 @@ router.use([
  * the routes or the routes group.
  */
 export const middleware = router.named({
+  browserWriteOrigin: () => import('#middleware/browser_write_origin_middleware'),
   scope: () => import('@kevinjohn/adonisjs-access-control/middleware'),
   guest: () => import('#middleware/guest_middleware'),
   auth: () => import('#middleware/auth_middleware'),

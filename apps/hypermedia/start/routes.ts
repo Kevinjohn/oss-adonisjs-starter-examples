@@ -27,26 +27,26 @@ router
     router.get('forgot-password', [controllers.PasswordResets, 'create'])
     router.post('forgot-password', [controllers.PasswordResets, 'store'])
   })
-  .use([middleware.accountKitBlocker(), middleware.guest()])
+  .use([middleware.browserWriteOrigin(), middleware.accountKitBlocker(), middleware.guest()])
 
 router
   .get('verify-email/:token', [controllers.EmailVerifications, 'edit'])
   .use(middleware.accountKitBlocker())
 router
   .post('verify-email/:token', [controllers.EmailVerifications, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 router
   .get('reset-password/:token', [controllers.PasswordResets, 'edit'])
   .use(middleware.accountKitBlocker())
 router
   .post('reset-password/:token', [controllers.PasswordResets, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 router
   .get('confirm-email/:token', [controllers.EmailChanges, 'confirm'])
   .use(middleware.accountKitBlocker())
 router
   .post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router.get('dashboard', [controllers.Dashboard, 'show']).as('dashboard').use(middleware.auth())
 
@@ -61,7 +61,11 @@ router
     router.post('settings/email', [controllers.EmailChanges, 'store'])
     router.post('settings/email/cancel', [controllers.EmailChanges, 'cancel'])
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 router
   .get('account', [controllers.Dashboard, 'protected'])
@@ -72,7 +76,7 @@ router
 router
   .post('logout', [controllers.Session, 'destroy'])
   .as('session.destroy')
-  .use(middleware.auth({ guards: ['web'] }))
+  .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])
 
 // Invitation links: create the account and join the team.
 router
@@ -80,7 +84,7 @@ router
   .use(middleware.accountKitBlocker())
 router
   .post('invitation/:token', [controllers.Invitations, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
   .group(() => {
@@ -88,6 +92,7 @@ router
     router.post('teams', [controllers.Teams, 'store']).as('teams.store')
   })
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verified(),
@@ -105,13 +110,19 @@ router
       .as('teams.update')
       .use(allowMutation())
   })
-  .use([middleware.auth(), middleware.verified(), middleware.scope()])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.auth(),
+    middleware.verified(),
+    middleware.scope(),
+  ])
 
 // Invitations manage the signed-in account and use its raw membership.
 router
   .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
   .as('team_invitations.store')
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verified(),
@@ -126,7 +137,11 @@ router
       .post('account/delete', [controllers.AccountDeletion, 'destroy'])
       .as('account_deletion.destroy')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 router
   .group(() => {
@@ -135,4 +150,4 @@ router
       .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
       .as('deleted_users.restore')
   })
-  .use(middleware.auth())
+  .use([middleware.browserWriteOrigin(), middleware.auth()])

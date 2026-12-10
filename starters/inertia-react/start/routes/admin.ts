@@ -8,7 +8,11 @@ router
     router.get('account/delete', [controllers.AccountDeletion, 'show'])
     router.post('account/delete', [controllers.AccountDeletion, 'destroy'])
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 router
   .group(() => {
@@ -17,6 +21,7 @@ router
   })
   .prefix('admin')
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verifiedAccount(),

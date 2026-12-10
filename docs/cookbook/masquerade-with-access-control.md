@@ -22,7 +22,12 @@ router
       .as('teams.update')
       .use(allowMutation())
   })
-  .use([middleware.auth(), middleware.verified(), middleware.scope()])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.auth(),
+    middleware.verified(),
+    middleware.scope(),
+  ])
 ```
 
 <!-- prettier-ignore-end -->
@@ -62,6 +67,7 @@ router
   .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
   .as('team_invitations.store')
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verified(),

@@ -8,4 +8,8 @@ router
       .post('/notes', [() => import('#controllers/notes_controller'), 'store'])
       .as('notes.store')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])

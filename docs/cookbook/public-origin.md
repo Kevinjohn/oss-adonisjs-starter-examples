@@ -11,5 +11,11 @@ Use the same origin for the browser entry point and `APP_URL`. See the
 [example middleware](../../apps/inertia-react/app/middleware/browser_write_origin_middleware.ts)
 and [starter middleware](../../starters/inertia-react/app/middleware/browser_write_origin_middleware.ts).
 
-Native proof forms use `Referrer-Policy: no-referrer`. For these routes, a valid CSRF token and
-the browser's `Sec-Fetch-Site: same-origin` allow a same-origin POST whose `Origin` is `null`.
+The check is the `browserWriteOrigin` named middleware. It comes first on every route or group
+that accepts writes, as in the [starter's public routes](../../starters/inertia-react/start/routes/public.ts).
+A [route test](../../starters/inertia-react/tests/functional/browser_write_origin.spec.ts) fails
+when a write route leaves it out.
+
+Native proof forms use `Referrer-Policy: no-referrer`. Their routes use
+`middleware.browserWriteOrigin({ proofForm: true })`, so a valid CSRF token and the browser's
+`Sec-Fetch-Site: same-origin` allow a same-origin POST whose `Origin` is `null`.

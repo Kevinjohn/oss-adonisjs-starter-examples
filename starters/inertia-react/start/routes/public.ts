@@ -15,7 +15,7 @@ router
     router.get('forgot-password', [controllers.PasswordResets, 'create'])
     router.post('forgot-password', [controllers.PasswordResets, 'store'])
   })
-  .use([middleware.accountKitBlocker(), middleware.guest()])
+  .use([middleware.browserWriteOrigin(), middleware.accountKitBlocker(), middleware.guest()])
 
 // Proof links from account email. They work whether or not someone is signed in here.
 router
@@ -36,4 +36,4 @@ router
     router.get('invitation/:token', [controllers.Invitations, 'edit'])
     router.post('invitation/:token', [controllers.Invitations, 'update'])
   })
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])

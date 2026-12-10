@@ -28,7 +28,7 @@ router
     router.get('forgot-password', [controllers.PasswordResets, 'create'])
     router.post('forgot-password', [controllers.PasswordResets, 'store'])
   })
-  .use([middleware.accountKitBlocker(), middleware.guest()])
+  .use([middleware.browserWriteOrigin(), middleware.accountKitBlocker(), middleware.guest()])
 
 // A reset link can belong to this session's account or to someone else using this browser.
 // Inspection never changes the signed-in identity; a successful reset ends the old session.
@@ -37,7 +37,7 @@ router
   .use(middleware.accountKitBlocker())
 router
   .post('reset-password/:token', [controllers.PasswordResets, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 // The link in a verification email works whether or not the user is signed in.
 router
@@ -45,7 +45,7 @@ router
   .use(middleware.accountKitBlocker())
 router
   .post('verify-email/:token', [controllers.EmailVerifications, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 // Inspect the address-owner's link without changing this browser's signed-in identity.
 router
@@ -53,7 +53,7 @@ router
   .use(middleware.accountKitBlocker())
 router
   .post('confirm-email/:token', [controllers.EmailChanges, 'complete'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
   .group(() => {
@@ -75,13 +75,17 @@ router
     router.get('settings/password', [controllers.Passwords, 'edit'])
     router.post('settings/password', [controllers.Passwords, 'update'])
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
 router
   .post('logout', [controllers.Session, 'destroy'])
   .as('session.destroy')
-  .use(middleware.auth({ guards: ['web'] }))
+  .use([middleware.browserWriteOrigin(), middleware.auth({ guards: ['web'] })])
 
 // Invitation links: create the account and join the team.
 router
@@ -89,7 +93,7 @@ router
   .use(middleware.accountKitBlocker())
 router
   .post('invitation/:token', [controllers.Invitations, 'update'])
-  .use(middleware.accountKitBlocker())
+  .use([middleware.browserWriteOrigin({ proofForm: true }), middleware.accountKitBlocker()])
 
 router
   .group(() => {
@@ -97,6 +101,7 @@ router
     router.post('teams', [controllers.Teams, 'store']).as('teams.store')
   })
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verifiedAccount(),
@@ -114,13 +119,19 @@ router
       .as('teams.update')
       .use(allowMutation())
   })
-  .use([middleware.auth(), middleware.verifiedAccount(), middleware.scope()])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.auth(),
+    middleware.verifiedAccount(),
+    middleware.scope(),
+  ])
 
 // Invitations manage the signed-in account and use its raw membership.
 router
   .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
   .as('team_invitations.store')
   .use([
+    middleware.browserWriteOrigin(),
     middleware.accountKitBlocker(),
     middleware.auth({ guards: ['web'] }),
     middleware.verifiedAccount(),
@@ -135,7 +146,11 @@ router
       .post('account/delete', [controllers.AccountDeletion, 'destroy'])
       .as('account_deletion.destroy')
   })
-  .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
+  .use([
+    middleware.browserWriteOrigin(),
+    middleware.accountKitBlocker(),
+    middleware.auth({ guards: ['web'] }),
+  ])
 
 router
   .group(() => {
@@ -144,4 +159,4 @@ router
       .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
       .as('deleted_users.restore')
   })
-  .use(middleware.auth())
+  .use([middleware.browserWriteOrigin(), middleware.auth()])
