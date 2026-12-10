@@ -151,8 +151,40 @@ test.group('test:app', (group) => {
       DB_DATABASE: 'starter_api',
       DB_TEST_DATABASE: 'starter_api_test',
     }
-    const original = Object.fromEntries(Object.keys(database).map((key) => [key, process.env[key]]))
-    Object.assign(process.env, database)
+    const options = {
+      root: world.sandboxRoot,
+      kit: 'api',
+      installBrowsers: false,
+      waitForUrl: async () => {},
+      log: () => {},
+    }
+    await testApp({ ...options, database, runner: fake.runner })
+    for (const command of ['migration:run', 'test']) {
+      const call = fake.calls.find(({ args }) => args.includes(command))
+      assert.exists(call)
+      assert.include(call?.env, database)
+    }
+
+    const unsafe = fakeRunner()
+    await assert.rejects(
+      () =>
+        testApp({
+          ...options,
+          runner: unsafe.runner,
+          database: { ...database, DB_TEST_DATABASE: database.DB_DATABASE },
+        }),
+      exactly('PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE')
+    )
+    assert.lengthOf(unsafe.calls, 0)
+  })
+
+  test('keeps release matrix copies isolated from ambient PostgreSQL settings', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    const fake = fakeRunner()
+    const original = process.env.DB_CONNECTION
+    process.env.DB_CONNECTION = 'postgres'
     try {
       await testApp({
         root: world.sandboxRoot,
@@ -162,32 +194,10 @@ test.group('test:app', (group) => {
         waitForUrl: async () => {},
         log: () => {},
       })
-      for (const command of ['migration:run', 'test']) {
-        const call = fake.calls.find(({ args }) => args.includes(command))
-        assert.exists(call)
-        assert.include(call?.env, database)
-      }
-
-      process.env.DB_TEST_DATABASE = database.DB_DATABASE
-      const unsafe = fakeRunner()
-      await assert.rejects(
-        () =>
-          testApp({
-            root: world.sandboxRoot,
-            kit: 'api',
-            installBrowsers: false,
-            runner: unsafe.runner,
-            waitForUrl: async () => {},
-            log: () => {},
-          }),
-        exactly('PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE')
-      )
-      assert.lengthOf(unsafe.calls, 0)
+      for (const call of fake.calls) assert.notProperty(call.env, 'DB_CONNECTION')
     } finally {
-      for (const [key, value] of Object.entries(original)) {
-        if (value === undefined) delete process.env[key]
-        else process.env[key] = value
-      }
+      if (original === undefined) delete process.env.DB_CONNECTION
+      else process.env.DB_CONNECTION = original
     }
   })
 
@@ -218,7 +228,7 @@ test.group('test:app', (group) => {
     controller.abort(new Error('App check interrupted'))
     await assert.rejects(() => appCheck, exactly('App check interrupted'))
     assert.lengthOf(fake.started, 1)
-    assert.deepEqual(fake.stopped, fake.started)
+    assert.deepEqual(fake.stopped, ['running commands', ...fake.started])
     assert.isFalse(fake.calls.some(({ args }) => args.includes('test')))
     assert.isFalse(existsSync(fake.calls[0].cwd))
   })

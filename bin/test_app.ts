@@ -7,7 +7,7 @@ import { parsePort } from '../src/test_ports.ts'
 
 /**
  * pnpm test:app --kit <kit> [--install-browsers] [--production-assets]
- *                           [--port <port>] [--vite-port <port>]
+ *                           [--port <port>] [--vite-port <port>] [--sqlite]
  */
 runCli(async () => {
   const { values } = parseArgs({
@@ -17,19 +17,24 @@ runCli(async () => {
       'production-assets': { type: 'boolean', default: false },
       'port': { type: 'string' },
       'vite-port': { type: 'string' },
+      'sqlite': { type: 'boolean', default: false },
     },
   })
   if (!values.kit) throw new SandboxError('Pass --kit <kit>')
-  const runner = processRunner({ stream: true })
+  const runner = processRunner({ stream: true, commandGroups: true })
   const controller = new AbortController()
-  let stopping: Promise<void> | undefined
-  const stop = () => {
-    if (controller.signal.aborted) return
-    controller.abort(new SandboxError('App check interrupted'))
-    stopping = runner.stopRunning()
-    // The finally block awaits the stop and reports failures.
-    void stopping.catch(() => {})
-  }
+  const stop = () => controller.abort(new SandboxError('App check interrupted'))
+  const database = values.sqlite
+    ? { DB_CONNECTION: 'sqlite' }
+    : {
+        DB_CONNECTION: process.env.DB_CONNECTION,
+        DB_HOST: process.env.DB_HOST,
+        DB_PORT: process.env.DB_PORT,
+        DB_USER: process.env.DB_USER,
+        DB_PASSWORD: process.env.DB_PASSWORD,
+        DB_DATABASE: process.env.DB_DATABASE,
+        DB_TEST_DATABASE: process.env.DB_TEST_DATABASE,
+      }
   process.once('SIGINT', stop)
   process.once('SIGTERM', stop)
   try {
@@ -42,6 +47,7 @@ runCli(async () => {
       vitePort: parsePort(values['vite-port'], '--vite-port'),
       runner,
       signal: controller.signal,
+      database,
       waitForUrl,
       log: (line) => console.log(line),
     })
@@ -49,6 +55,5 @@ runCli(async () => {
   } finally {
     process.off('SIGINT', stop)
     process.off('SIGTERM', stop)
-    await stopping
   }
 })

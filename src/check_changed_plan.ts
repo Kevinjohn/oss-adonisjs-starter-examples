@@ -127,6 +127,7 @@ export function planChecks(
           'test:app',
           '--kit',
           kit,
+          '--sqlite',
           ...(kit === 'api' ? [] : ['--install-browsers']),
         ],
         timeoutMs: 30 * minute,

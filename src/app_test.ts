@@ -23,12 +23,24 @@ import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
 
+/** Database settings for a disposable copy. The single-app CLI supplies these for PostgreSQL. */
+export interface AppTestDatabase {
+  DB_CONNECTION?: string
+  DB_HOST?: string
+  DB_PORT?: string
+  DB_USER?: string
+  DB_PASSWORD?: string
+  DB_DATABASE?: string
+  DB_TEST_DATABASE?: string
+}
+
 export interface AppTestOptions {
   root: string
   kit: string
   installBrowsers: boolean
   runner: CommandRunner
   signal?: AbortSignal
+  database?: AppTestDatabase
   /** Resolves when the owned endpoint answers, rejects after the timeout. */
   waitForUrl: typeof waitForUrl
   port?: number
@@ -92,17 +104,9 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   }
   const source = resolve(options.root, 'apps', options.kit)
   if (!existsSync(join(source, 'package.json'))) throw new SandboxError(`No app at ${source}`)
-  const database = {
-    DB_CONNECTION: process.env.DB_CONNECTION,
-    DB_HOST: process.env.DB_HOST,
-    DB_PORT: process.env.DB_PORT,
-    DB_USER: process.env.DB_USER,
-    DB_PASSWORD: process.env.DB_PASSWORD,
-    DB_DATABASE: process.env.DB_DATABASE,
-    DB_TEST_DATABASE: process.env.DB_TEST_DATABASE,
-  }
+  const database = options.database
   if (
-    database.DB_CONNECTION === 'postgres' &&
+    database?.DB_CONNECTION === 'postgres' &&
     (!database.DB_DATABASE?.trim() ||
       !database.DB_TEST_DATABASE?.trim() ||
       database.DB_DATABASE === database.DB_TEST_DATABASE)
@@ -129,6 +133,13 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   }
   const diagnosticsFile = join(app, 'browser-diagnostics.ndjson')
   let vite: BackgroundProcess | undefined
+  let interruptionCleanup: Promise<void> | undefined
+  const onAbort = () => {
+    interruptionCleanup = options.runner.stopRunning()
+    // Cleanup below awaits this result after the interrupted command settles.
+    void interruptionCleanup.catch(() => {})
+  }
+  options.signal?.addEventListener('abort', onAbort, { once: true })
   const failures: unknown[] = []
   try {
     cpSync(source, app, {
@@ -202,6 +213,13 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     }
 
     await run('pnpm', ['test'], options.onTestOutput)
+  } catch (error) {
+    failures.push(error)
+  } finally {
+    options.signal?.removeEventListener('abort', onAbort)
+  }
+  try {
+    await interruptionCleanup
   } catch (error) {
     failures.push(error)
   }

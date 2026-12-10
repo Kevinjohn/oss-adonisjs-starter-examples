@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { countTests, planChecks, describeStepFailure } from '../src/check_changed_plan.ts'
+import { stopCommandGroup } from '../src/command_runner.ts'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 function usage(message: string): never {
@@ -43,17 +44,20 @@ for (const path of git('ls-files', '-z', '--others', '--exclude-standard')?.spli
 const list = [...files.values()].sort((a, b) => a.path.localeCompare(b.path))
 console.log(`check:changed: ${list.length} files changed since ${base} (${mergeBase.slice(0, 8)})`)
 
-let active: number | undefined
-const stop = (pid: number | undefined) => {
-  try {
-    process.kill(-pid!, 'SIGKILL')
-  } catch {}
+let active: { pid: number; stop?: Promise<void> } | undefined
+const stop = () => {
+  if (active) {
+    active.stop ??= stopCommandGroup(active.pid, 4500).catch((error: unknown) => {
+      process.exitCode = 1
+      console.error(error)
+    })
+    return active.stop
+  }
 }
-// Steps run in their own process group, which a terminal's Ctrl-C does not reach.
+// Give app runners time to stop any command groups they own before escalating.
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () => {
-    if (active) stop(active)
-    process.exit(signal === 'SIGINT' ? 130 : 143)
+  process.once(signal, () => {
+    void Promise.resolve(stop()).finally(() => process.exit(signal === 'SIGINT' ? 130 : 143))
   })
 
 /** Run a command in its own process group, killing the group when it outlives its limit. */
@@ -64,19 +68,20 @@ function run(command: string[], timeoutMs: number) {
       detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
-    active = child.pid
+    active = child.pid === undefined ? undefined : { pid: child.pid }
     let output = ''
     child.stdout.on('data', (chunk) => (output += chunk))
     child.stderr.on('data', (chunk) => (output += chunk))
     let timedOut = false
     const timer = setTimeout(() => {
       timedOut = true
-      stop(child.pid)
+      void stop()
     }, timeoutMs)
     child.on('close', (code) => {
       clearTimeout(timer)
+      const stopped = active?.stop
       active = undefined
-      done({ code, output, timedOut })
+      void Promise.resolve(stopped).then(() => done({ code, output, timedOut }))
     })
   })
 }

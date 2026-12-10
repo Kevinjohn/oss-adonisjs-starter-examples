@@ -59,10 +59,11 @@ migrations, package checks, type check, lint, build and tests in a temporary fol
 
 ## PostgreSQL 16
 
-The four apps default to SQLite. To run an example on PostgreSQL, create two empty databases
-owned by the configured user and set `DB_CONNECTION=postgres`, `DB_HOST`, `DB_PORT`, `DB_USER`,
-`DB_PASSWORD` and `DB_DATABASE` in the app's `.env`. Then run the same setup and migration commands
-shown above. The API's SQLite backup tooling is disabled on PostgreSQL.
+The four apps default to SQLite. To run an example on PostgreSQL, follow the setup above through
+`cp .env.example .env`. Create a database owned by the configured user, then set
+`DB_CONNECTION=postgres`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_DATABASE` in
+that `.env` file. Resume at key generation and run the migrations. The API's SQLite backup tools
+are available only when the app uses SQLite.
 
 For local app checks, Docker can provision an isolated PostgreSQL 16 container and a separate
 development and test database for each app. Run from the repository root:
@@ -82,6 +83,7 @@ development container and its data.
 To run `pnpm test:app --kit <kit>` against your own server, export the PostgreSQL settings above
 and `DB_TEST_DATABASE` in your shell. Tests require a dedicated database different from the
 exported `DB_DATABASE`. Use a database reserved for test data, because the tests truncate it.
+The release and changed-file matrices use SQLite for their disposable app copies.
 
 The guarded-note example on PostgreSQL requires a release of Request Deduplication with
 PostgreSQL support. The current `0.10.0` pin supports SQLite only.

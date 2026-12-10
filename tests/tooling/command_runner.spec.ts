@@ -106,6 +106,41 @@ test.group('process runner', () => {
     }
   })
 
+  test('stops the subprocess group of an interrupted app check', async ({ assert, cleanup }) => {
+    const cwd = temporaryDirectory()
+    const ready = join(cwd, 'ready')
+    const terminated = join(cwd, 'terminated')
+    const release = join(cwd, 'release')
+    const worker = [
+      "const fs = require('node:fs')",
+      `process.once('SIGTERM', () => { fs.writeFileSync(${JSON.stringify(terminated)}, ''); process.exit(0) })`,
+      `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(release)})) process.exit(0) }, 20)`,
+      'setTimeout(() => { clearInterval(timer); process.exit(0) }, 5000)',
+      `fs.writeFileSync(${JSON.stringify(ready)}, '')`,
+    ].join('\n')
+    const parent = [
+      "const { spawn } = require('node:child_process')",
+      `spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], { stdio: 'inherit' })`,
+    ].join('\n')
+    const runner = processRunner({ stream: false, commandGroups: true })
+    const command = runner.run(process.execPath, ['-e', parent], { cwd, env: process.env }).then(
+      () => undefined,
+      (error: unknown) => error
+    )
+    cleanup(async () => {
+      writeFileSync(release, '')
+      try {
+        await command
+      } finally {
+        rmSync(cwd, { recursive: true, force: true })
+      }
+    })
+    await waitFor(() => existsSync(ready), 'Worker did not register signal handling')
+    await runner.stopRunning()
+    assert.instanceOf(await command, Error)
+    assert.isTrue(existsSync(terminated), 'Worker did not receive SIGTERM')
+  })
+
   test('settles cleanup when a descendant keeps captured output pipes open', async ({
     assert,
     cleanup,

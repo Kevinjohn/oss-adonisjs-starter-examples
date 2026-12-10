@@ -5,6 +5,8 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 name="${PG_CONTAINER_NAME:-starter-examples-pg16}"
 port="${DB_PORT:-55436}"
 label='io.starter-examples.postgres.worktree'
+invocation_label='io.starter-examples.postgres.invocation'
+invocation_id="$$-${RANDOM}-${RANDOM}"
 command="${1:-}"
 [[ $# -eq 0 ]] || shift
 
@@ -16,7 +18,6 @@ case "$command" in
   *) fail "$usage" ;;
 esac
 [[ "$name" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || fail 'PG_CONTAINER_NAME is not a valid Docker container name'
-[[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || fail 'DB_PORT must be an integer from 1 to 65535'
 
 docker info --format '{{.ServerVersion}}' >/dev/null
 if [[ "$command" == stop ]]; then
@@ -26,6 +27,7 @@ if [[ "$command" == stop ]]; then
   if [[ -n "$id" ]]; then docker rm -fv "$id" >/dev/null; fi
   exit
 fi
+[[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || fail 'DB_PORT must be an integer from 1 to 65535'
 
 if [[ "$command" == test ]]; then
   node -e 'process.exit(process.versions.node.startsWith("24.") ? 0 : 1)' || fail 'Use Node 24: nvm use'
@@ -49,30 +51,67 @@ done
 
 id=''
 child=''
-cleanup() {
-  local result=$? attempt
-  trap - EXIT
-  trap '' INT TERM
-  if [[ -n "$child" ]]; then
-    if kill -TERM -- "-$child" 2>/dev/null; then
-      for ((attempt=0; attempt<50; attempt++)); do
-        if ! kill -0 -- "-$child" 2>/dev/null; then break; fi
-        sleep 0.1
-      done
-      kill -KILL -- "-$child" 2>/dev/null || :
-    fi
-    wait "$child" 2>/dev/null || :
+pending_status=''
+launching_child=false
+
+# ShellCheck does not follow the traps into these functions.
+# shellcheck disable=SC2329
+interrupt() {
+  if [[ "$launching_child" == true ]]; then
+    pending_status="${pending_status:-$1}"
+  else
+    exit "$1"
   fi
-  if [[ -n "$id" ]] && ! docker rm -fv "$id" >/dev/null; then
-    echo "Could not remove PostgreSQL container $id" >&2
+}
+
+stop_child() {
+  local attempt
+  if kill -TERM -- "-$child" 2>/dev/null; then
+    for ((attempt=0; attempt<50; attempt++)); do
+      if ! kill -0 -- "-$child" 2>/dev/null; then break; fi
+      sleep 0.1
+    done
+    if (( attempt == 50 )); then kill -KILL -- "-$child" 2>/dev/null || :; fi
+  fi
+  wait "$child" 2>/dev/null || :
+  child=''
+}
+
+# shellcheck disable=SC2329
+remove_container() {
+  if [[ -n "$id" ]]; then
+    docker rm -fv "$id" >/dev/null
+  else
+    local ids candidate
+    ids="$(docker container ls -aq --no-trunc --filter "label=$label=$root" \
+      --filter "label=$invocation_label=$invocation_id")" || return 1
+    if [[ -n "$ids" ]]; then
+      while IFS= read -r candidate; do
+        docker rm -fv "$candidate" >/dev/null || return 1
+      done <<<"$ids"
+    fi
+  fi
+}
+
+# shellcheck disable=SC2329
+cleanup() {
+  local result=$?
+  trap - EXIT
+  trap '' HUP INT TERM
+  if [[ -n "$child" ]]; then stop_child; fi
+  if ! remove_container; then
+    echo "Could not remove PostgreSQL container for invocation $invocation_id" >&2
     if [[ "$result" -eq 0 ]]; then result=1; fi
   fi
   exit "$result"
 }
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
-id="$(docker create --name "$name" --label "$label=$root" --label "io.starter-examples.postgres.mode=$command" \
+trap 'interrupt 129' HUP
+trap 'interrupt 130' INT
+trap 'interrupt 143' TERM
+# Wait for Docker's create response even if the foreground script is interrupted.
+id="$(trap '' HUP INT TERM; docker create --name "$name" --label "$label=$root" \
+  --label "io.starter-examples.postgres.mode=$command" --label "$invocation_label=$invocation_id" \
   --publish "127.0.0.1:$port:5432" --env POSTGRES_USER=starter --env POSTGRES_PASSWORD=starter postgres:16)"
 docker start "$id" >/dev/null
 
@@ -98,7 +137,7 @@ done
 
 if [[ "$command" == start ]]; then
   echo "PostgreSQL 16 is listening at 127.0.0.1:$port"
-  id=''
+  trap - EXIT
   exit
 fi
 
@@ -109,9 +148,18 @@ result=0
 for kit in "${kits[@]}"; do
   export DB_DATABASE="starter_${kit//-/_}"
   export DB_TEST_DATABASE="${DB_DATABASE}_test"
+  # The suite's real truncation must never touch data in the ordinary development database.
+  docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -c \
+    "CREATE TABLE starter_isolation_check (marker text PRIMARY KEY); INSERT INTO starter_isolation_check VALUES ('development');" >/dev/null
+  launching_child=true
   pnpm test:app --kit "$kit" "${app_args[@]}" &
   child=$!
+  launching_child=false
+  if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
   if wait "$child"; then :; else result=$?; fi
-  child=''
+  stop_child
+  marker="$(docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -Atc \
+    'SELECT marker FROM starter_isolation_check')"
+  [[ "$marker" == development ]] || fail "$kit tests changed the development database"
 done
 exit "$result"

@@ -84,11 +84,36 @@ function waitForChildExit(child: ChildProcess): Promise<void> {
   })
 }
 
+/** Returns false when the recorded group is gone. Other signal failures reach the caller. */
+function signalGroup(pid: number, signal: NodeJS.Signals | 0): boolean {
+  try {
+    process.kill(-pid, signal)
+    return true
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ESRCH') return false
+    throw error
+  }
+}
+
+/** Gives a process group time to shut down before terminating the remaining descendants. */
+export async function stopCommandGroup(pid: number, graceMs = 1000) {
+  if (!signalGroup(pid, 'SIGTERM')) return
+  const deadline = performance.now() + graceMs
+  while (performance.now() < deadline) {
+    if (!signalGroup(pid, 0)) return
+    await delay(25)
+  }
+  signalGroup(pid, 'SIGKILL')
+}
+
 /**
  * The real runner. With `stream`, output goes to this process's output as it arrives; otherwise it
  * is collected and shown only when the command fails.
  */
-export function processRunner(options: { stream: boolean }): CommandRunner {
+export function processRunner(options: {
+  stream: boolean
+  commandGroups?: boolean
+}): CommandRunner {
   const running = new Set<ChildProcess>()
   const track = <Child extends ChildProcess>(child: Child) => {
     running.add(child)
@@ -101,8 +126,11 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
       await Promise.all(
         [...running].map(async (child) => {
           const exited = waitForChildExit(child)
-          if (child.exitCode === null && child.signalCode === null) {
-            // Keep direct-child signaling so streamed commands retain their existing TTY behavior.
+          if (options.commandGroups && child.pid !== undefined) {
+            await stopCommandGroup(child.pid)
+            await Promise.race([exited, delay(1000, undefined, { ref: false })])
+          } else if (child.exitCode === null && child.signalCode === null) {
+            // Other callers retain direct-child signaling and their existing TTY behavior.
             child.kill('SIGTERM')
             if (
               !(await Promise.race([exited.then(() => true), delay(5000, false, { ref: false })]))
@@ -120,11 +148,12 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
     run(command, args, { cwd, env, onOutput }) {
       const shown = [command, ...args].join(' ')
       return new Promise((resolve, reject) => {
-        const pipe = onOutput !== undefined || !options.stream
+        const pipe = options.commandGroups || onOutput !== undefined || !options.stream
         const child = track(
           spawn(command, args, {
             cwd,
             env,
+            detached: options.commandGroups,
             stdio: pipe ? ['inherit', 'pipe', 'pipe'] : 'inherit',
           })
         )
@@ -149,7 +178,14 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
     },
     read(command, args, { cwd, env }) {
       return new Promise((resolve, reject) => {
-        const child = track(spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] }))
+        const child = track(
+          spawn(command, args, {
+            cwd,
+            env,
+            detached: options.commandGroups,
+            stdio: ['ignore', 'pipe', 'pipe'],
+          })
+        )
         const stdout: Buffer[] = []
         child.stdout.on('data', (chunk: Buffer) => stdout.push(chunk))
         child.stderr.on('data', (chunk: Buffer) => {
@@ -198,24 +234,15 @@ export function processRunner(options: { stream: boolean }): CommandRunner {
           )
         })
       })
-      const signalGroup = (signal: NodeJS.Signals) => {
-        if (closed || child.pid === undefined) return
-        try {
-          process.kill(-child.pid, signal)
-        } catch (error) {
-          // An exited process group needs no signal. Other system errors must reach the caller.
-          if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error
-        }
-      }
       return {
         exited,
         async stop() {
           if (closed || child.pid === undefined) return
           try {
-            signalGroup('SIGTERM')
+            if (!signalGroup(child.pid, 'SIGTERM')) return
             await Promise.race([drained, delay(1000)])
             if (closed) return
-            signalGroup('SIGKILL')
+            if (!signalGroup(child.pid, 'SIGKILL')) return
             await Promise.race([drained, delay(1000)])
             if (!closed) throw new SandboxError(`Background command did not close: ${shown}`)
           } finally {
