@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 
@@ -15,6 +15,7 @@ test.group('confirmation browser history replay', (group) => {
   test('history cannot replay an earlier proof over a later confirmed note', async ({
     visit,
     assert,
+    db,
   }) => {
     const password = 'HistoryPass123!'
     const page = await visit('/signup')
@@ -29,7 +30,7 @@ test.group('confirmation browser history replay', (group) => {
     await page.getByLabel('Current password').fill(password)
     await page.getByRole('button', { name: 'Confirm password' }).click()
     await page.getByText('Confirmed note: Action A', { exact: true }).waitFor()
-    const [firstDraft] = await db.from('pending_secure_notes')
+    const [firstDraft] = await database.from('pending_secure_notes')
     assert.equal(firstDraft.body, 'Action A')
 
     await page.goto('/dashboard')
@@ -40,7 +41,7 @@ test.group('confirmation browser history replay', (group) => {
       await secondTab.getByLabel('Current password').fill(password)
       await secondTab.getByRole('button', { name: 'Confirm password' }).click()
       await secondTab.getByText('Confirmed note: Action B', { exact: true }).waitFor()
-      const [laterDraft] = await db.from('pending_secure_notes')
+      const [laterDraft] = await database.from('pending_secure_notes')
       assert.equal(laterDraft.body, 'Action B')
       assert.notEqual(laterDraft.confirmation_id, firstDraft.confirmation_id)
 
@@ -51,16 +52,19 @@ test.group('confirmation browser history replay', (group) => {
       }, firstDraft.confirmation_id)
       await page.getByRole('button', { name: 'Save confirmed note' }).click()
       await page.getByText('Confirm your password again before saving.', { exact: false }).waitFor()
-      assert.deepEqual(await db.from('pending_secure_notes'), [laterDraft])
-      assert.lengthOf(await db.from('secure_notes'), 0)
+      await db.assertCount('pending_secure_notes', 1)
+      await db.assertHas('pending_secure_notes', {
+        confirmation_id: laterDraft.confirmation_id,
+        body: 'Action B',
+      })
+      await db.assertEmpty('secure_notes')
 
       await page.getByText('Confirmed note: Action B', { exact: true }).waitFor()
       await page.getByRole('button', { name: 'Save confirmed note' }).click()
       await page.getByText('Saved note: Action B', { exact: true }).waitFor()
-      const saved = await db.from('secure_notes').select('user_id', 'body')
-      assert.lengthOf(saved, 1)
-      assert.equal(saved[0].body, 'Action B')
-      assert.lengthOf(await db.from('pending_secure_notes'), 0)
+      await db.assertCount('secure_notes', 1)
+      await db.assertHas('secure_notes', { body: 'Action B' })
+      await db.assertEmpty('pending_secure_notes')
     } finally {
       await secondTab.close()
     }

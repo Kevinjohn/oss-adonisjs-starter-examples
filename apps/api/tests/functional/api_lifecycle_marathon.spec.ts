@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import accessControl from '#config/access_control'
 import User from '#models/user'
@@ -27,6 +27,7 @@ test.group('API lifecycle marathon', (group) => {
     client,
     assert,
     cleanup,
+    db,
   }) => {
     const suffix = randomUUID()
     const email = `marathon-${suffix}@example.test`
@@ -158,10 +159,10 @@ test.group('API lifecycle marathon', (group) => {
       replayed: true,
       result: responseBody<{ result: unknown }>(firstWrite).result,
     })
-    assert.lengthOf(await db.from('notes').where('user_id', member.id), 1)
-    assert.lengthOf(await db.from('request_receipts').where('command_id', noteInput.commandId), 1)
+    await db.assertHas('notes', { user_id: member.id }, 1)
+    await db.assertHas('request_receipts', { command_id: noteInput.commandId }, 1)
 
-    await new TransactionManager(db).run((trx) =>
+    await new TransactionManager(database).run((trx) =>
       accessControl.memberships.grant({
         scopeId,
         userId: operator.id,

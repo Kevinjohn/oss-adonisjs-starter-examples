@@ -1,20 +1,11 @@
 import { createServer } from 'node:http'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
 const password = 'CrossOriginPass123!'
-type BrowserResponse = { url(): string; request(): { method(): string } }
-
-function isTeamPost(response: BrowserResponse) {
-  const url = new URL(response.url())
-  return (
-    url.origin === origin && url.pathname === '/teams' && response.request().method() === 'POST'
-  )
-}
 
 test.group('cross-origin browser writes', (group) => {
   group.each.setup(setupAccountDatabase)
@@ -22,7 +13,14 @@ test.group('cross-origin browser writes', (group) => {
   test('a loopback sibling origin cannot submit a valid-token form or credentialed fetch', async ({
     browser,
     assert,
+    db,
   }) => {
+    const isTeamPost = (response: { url(): string; request(): { method(): string } }) => {
+      const url = new URL(response.url())
+      return (
+        url.origin === origin && url.pathname === '/teams' && response.request().method() === 'POST'
+      )
+    }
     const appUrl = new URL(origin)
     let pageSource = '<!doctype html><h1>Cross-origin test origin</h1>'
     const secondaryServer = createServer((_request, response) => {
@@ -107,7 +105,8 @@ test.group('cross-origin browser writes', (group) => {
         { method: 'POST', cookie: true },
         { method: 'POST', cookie: true },
       ])
-      assert.deepEqual(await db.from('teams').select('name'), [{ name: 'Same-origin control' }])
+      await db.assertCount('teams', 1)
+      await db.assertHas('teams', { name: 'Same-origin control' })
     } finally {
       await context.close()
       await new Promise<void>((resolve, reject) => {

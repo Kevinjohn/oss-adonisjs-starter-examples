@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
@@ -21,6 +20,7 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
   test('keeps view mode read-only, scopes edit mode to the target, and clears protected history', async ({
     browser,
     assert,
+    db,
   }) => {
     const operator = await User.create({ email: 'operator@example.test', password })
     const target = await User.create({ email: 'target@example.test', password })
@@ -116,8 +116,7 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       const operatorAfterView = await User.findOrFail(operator.id)
       assert.isNull(targetAfterView.fullName)
       assert.isNull(operatorAfterView.fullName)
-      const teamAfterView = await db.from('teams').where('id', teamId).first()
-      assert.equal(teamAfterView.name, 'Target private team')
+      await db.assertHas('teams', { id: teamId, name: 'Target private team' })
 
       await operatorPage.goto('/masquerade/accounts')
       await operatorPage.getByRole('button', { name: 'Stop masquerade' }).click()
@@ -143,12 +142,11 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       assert.isNull(operatorAfterEdit.fullName)
       assert.equal(targetAfterEdit.email, 'target@example.test')
       assert.isNull(targetAfterEdit.unverifiedEmail)
-      const teamAfterEdit = await db.from('teams').where('id', teamId).first()
-      assert.equal(teamAfterEdit.name, 'Target renamed team')
-      assert.lengthOf(await db.from('secure_notes'), 0)
-      assert.lengthOf(await db.from('pending_secure_notes'), 0)
-      assert.lengthOf(await db.from('password_confirmations'), 0)
-      assert.lengthOf(await db.from('account_invitations'), 0)
+      await db.assertHas('teams', { id: teamId, name: 'Target renamed team' })
+      await db.assertEmpty('secure_notes')
+      await db.assertEmpty('pending_secure_notes')
+      await db.assertEmpty('password_confirmations')
+      await db.assertEmpty('account_invitations')
 
       await targetPage.reload()
       await targetPage.getByRole('heading', { name: 'Target renamed team' }).waitFor()

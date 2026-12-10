@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { notifyOverrides } from '#config/account_kit'
@@ -27,6 +26,7 @@ test.group('full account lifecycle marathon', (group) => {
     browser,
     visit,
     assert,
+    db,
   }) => {
     const email = 'marathon-owner@example.test'
     const teammateEmail = 'marathon-editor@example.test'
@@ -112,8 +112,7 @@ test.group('full account lifecycle marathon', (group) => {
       await page.getByRole('button', { name: 'Confirm password' }).click()
       await page.getByRole('button', { name: 'Save confirmed note' }).click()
       await page.getByText('Saved note: Verified marathon note', { exact: false }).waitFor()
-      const savedNote = await db.from('secure_notes').first()
-      assert.equal(savedNote.body, 'Verified marathon note')
+      await db.assertHas('secure_notes', { body: 'Verified marathon note' }, 1)
 
       await page.goto('/masquerade/accounts')
       const supportStart = page.getByRole('button', { name: `Act as ${supportTarget.email}` })

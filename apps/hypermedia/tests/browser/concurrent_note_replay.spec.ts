@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -14,7 +13,7 @@ test.group('concurrent note replay in the browser', (group) => {
     return cleanup
   })
 
-  test('two tabs replay one captured submission concurrently', async ({ visit, assert }) => {
+  test('two tabs replay one captured submission concurrently', async ({ visit, assert, db }) => {
     const user = await User.create({ email: 'notes@example.test', password })
     const page = await visit('/login')
     await page.getByLabel('Email').fill(user.email)
@@ -80,9 +79,8 @@ test.group('concurrent note replay in the browser', (group) => {
         await page.context().unroute('**/notes')
       }
 
-      assert.deepEqual(await db.from('notes').where('user_id', user.id).select('body'), [
-        { body: 'Concurrent browser note' },
-      ])
+      await db.assertHas('notes', { user_id: user.id }, 1)
+      await db.assertHas('notes', { user_id: user.id, body: 'Concurrent browser note' })
 
       await page.getByRole('button', { name: 'Retry submission' }).click()
       await page.getByText(/retry returned the same result/).waitFor()
@@ -94,10 +92,8 @@ test.group('concurrent note replay in the browser', (group) => {
       assert.deepEqual(await page.locator('[data-note-id]').allTextContents(), [
         'Concurrent browser note',
       ])
-      const noteRows = await db.from('notes').where('user_id', user.id)
-      assert.equal(noteRows.length, 1)
-      const receiptCount = await db.from('request_receipts').count('* as total')
-      assert.equal(receiptCount[0].total, 1)
+      await db.assertHas('notes', { user_id: user.id }, 1)
+      await db.assertCount('request_receipts', 1)
     } finally {
       await secondTab.close()
     }
