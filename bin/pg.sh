@@ -4,6 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 name="${PG_CONTAINER_NAME:-starter-examples-pg16}"
 port="${DB_PORT:-55436}"
+image='postgres:16'
 label='io.starter-examples.postgres.worktree'
 invocation_label='io.starter-examples.postgres.invocation'
 invocation_id="$$-${RANDOM}-${RANDOM}"
@@ -51,17 +52,26 @@ done
 
 id=''
 child=''
+create_output=''
 pending_status=''
-launching_child=false
+changing_child=false
 
 # ShellCheck does not follow the traps into these functions.
 # shellcheck disable=SC2329
 interrupt() {
-  if [[ "$launching_child" == true ]]; then
+  if [[ "$changing_child" == true ]]; then
     pending_status="${pending_status:-$1}"
   else
     exit "$1"
   fi
+}
+
+start_child() {
+  changing_child=true
+  "$@" &
+  child=$!
+  changing_child=false
+  if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
 }
 
 stop_child() {
@@ -75,6 +85,16 @@ stop_child() {
   fi
   wait "$child" 2>/dev/null || :
   child=''
+}
+
+wait_for_child() {
+  local status=0
+  wait "$child" || status=$?
+  changing_child=true
+  stop_child
+  changing_child=false
+  if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
+  return "$status"
 }
 
 # shellcheck disable=SC2329
@@ -99,6 +119,10 @@ cleanup() {
   trap - EXIT
   trap '' HUP INT TERM
   if [[ -n "$child" ]]; then stop_child; fi
+  if [[ -n "$create_output" ]] && ! rm -f -- "$create_output"; then
+    echo "Could not remove PostgreSQL create output for invocation $invocation_id" >&2
+    if [[ "$result" -eq 0 ]]; then result=1; fi
+  fi
   if ! remove_container; then
     echo "Could not remove PostgreSQL container for invocation $invocation_id" >&2
     if [[ "$result" -eq 0 ]]; then result=1; fi
@@ -109,10 +133,28 @@ trap cleanup EXIT
 trap 'interrupt 129' HUP
 trap 'interrupt 130' INT
 trap 'interrupt 143' TERM
-# Wait for Docker's create response even if the foreground script is interrupted.
-id="$(trap '' HUP INT TERM; docker create --name "$name" --label "$label=$root" \
+set -m
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  start_child docker image pull "$image"
+  wait_for_child
+fi
+
+# Pulls remain cancellable, and local creation has a deadline of its own.
+create_output="$(mktemp "${TMPDIR:-/tmp}/starter-postgres-create.XXXXXX")"
+start_child docker create --pull=never --name "$name" --label "$label=$root" \
   --label "io.starter-examples.postgres.mode=$command" --label "$invocation_label=$invocation_id" \
-  --publish "127.0.0.1:$port:5432" --env POSTGRES_USER=starter --env POSTGRES_PASSWORD=starter postgres:16)"
+  --publish "127.0.0.1:$port:5432" --env POSTGRES_USER=starter --env POSTGRES_PASSWORD=starter \
+  "$image" >"$create_output"
+deadline=$((SECONDS + 30))
+while kill -0 "$child" 2>/dev/null; do
+  if (( SECONDS >= deadline )); then fail "Docker did not finish creating $name within 30 seconds"; fi
+  sleep 0.1
+done
+wait_for_child
+IFS= read -r id <"$create_output" || fail "Docker did not return a container ID for $name"
+[[ -n "$id" ]] || fail "Docker did not return a container ID for $name"
+rm -f -- "$create_output"
+create_output=''
 docker start "$id" >/dev/null
 
 ready=0
@@ -143,7 +185,6 @@ fi
 
 cd "$root"
 export DB_CONNECTION=postgres DB_HOST=127.0.0.1 DB_PORT="$port" DB_USER=starter DB_PASSWORD=starter
-set -m
 result=0
 for kit in "${kits[@]}"; do
   export DB_DATABASE="starter_${kit//-/_}"
@@ -151,13 +192,8 @@ for kit in "${kits[@]}"; do
   # The suite's real truncation must never touch data in the ordinary development database.
   docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -c \
     "CREATE TABLE starter_isolation_check (marker text PRIMARY KEY); INSERT INTO starter_isolation_check VALUES ('development');" >/dev/null
-  launching_child=true
-  pnpm test:app --kit "$kit" "${app_args[@]}" &
-  child=$!
-  launching_child=false
-  if [[ -n "$pending_status" ]]; then exit "$pending_status"; fi
-  if wait "$child"; then :; else result=$?; fi
-  stop_child
+  start_child pnpm test:app --kit "$kit" "${app_args[@]}"
+  if wait_for_child; then :; else result=$?; fi
   marker="$(docker exec "$id" psql -U starter -d "$DB_DATABASE" -v ON_ERROR_STOP=1 -Atc \
     'SELECT marker FROM starter_isolation_check')"
   [[ "$marker" == development ]] || fail "$kit tests changed the development database"
