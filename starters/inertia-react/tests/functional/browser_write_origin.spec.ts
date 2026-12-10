@@ -19,8 +19,9 @@ test.group('browser write origin', () => {
       proofForms
     )
     for (const route of writes) {
+      // Router middleware runs on every route first; route and group middleware follow it.
       const [first] = [...route.middleware.all()].filter(
-        (entry) => typeof entry !== 'function' && 'args' in entry
+        (entry) => typeof entry === 'function' || 'args' in entry
       )
       assert.deepInclude(
         first,
