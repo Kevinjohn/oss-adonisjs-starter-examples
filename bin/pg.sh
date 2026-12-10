@@ -131,6 +131,7 @@ cleanup() {
   local result=$?
   trap - EXIT
   trap '' HUP INT TERM
+  pending_status=''
   if [[ -n "$child" ]]; then stop_child; fi
   if [[ -n "$scratch" ]]; then
     if ! remove_container; then

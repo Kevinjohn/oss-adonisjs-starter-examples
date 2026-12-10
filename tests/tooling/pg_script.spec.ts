@@ -18,6 +18,7 @@ function managedPostgresFixture(
     | 'blocked-start'
     | 'blocked-readiness'
     | 'blocked-query'
+    | 'deferred-start-signal'
 ) {
   const directory = temporaryDirectory()
   cleanup(() => rmSync(directory, { recursive: true, force: true }))
@@ -86,6 +87,19 @@ function managedPostgresFixture(
     ].join('\n'),
     { mode: 0o755 }
   )
+  const launchEnv = join(directory, 'launch-env')
+  writeFileSync(
+    launchEnv,
+    [
+      'if [[ "$0" == "$FIXTURE_RUNNER" && "$FIXTURE_FAILURE" == deferred-start-signal ]]; then',
+      '  set -T',
+      '  trap \'if [[ "$BASH_COMMAND" == "child=\\$!" && "${1:-}" == docker && "${2:-}" == start ]]; then',
+      '    touch "$FIXTURE_DIR/deferred"',
+      '    kill -TERM "$$"',
+      "  fi' DEBUG",
+      'fi',
+    ].join('\n')
+  )
   const result = Promise.withResolvers<number | string>()
   let timedOut = false
   const child = execFile(
@@ -95,6 +109,8 @@ function managedPostgresFixture(
       env: {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
+        BASH_ENV: launchEnv,
+        FIXTURE_RUNNER: runner,
         PG_CONTAINER_NAME: 'starter-examples-runner-fixture',
         DB_PORT: '55436',
         TMPDIR: directory,
@@ -179,5 +195,16 @@ test('records the new app check before handling an immediate interruption', asyn
   const { result, log, terminated } = managedPostgresFixture(cleanup, 'interrupted-child')
   assert.equal(await result, 143)
   assert.equal(readFileSync(terminated, 'utf8'), '')
+  assert.include(readFileSync(log, 'utf8'), 'rm -fv owned-postgres')
+})
+
+test('cleans up after an interruption deferred until Docker child registration', async ({
+  assert,
+  cleanup,
+}) => {
+  const { result, directory, log } = managedPostgresFixture(cleanup, 'deferred-start-signal')
+  assert.equal(await result, 143)
+  assert.isTrue(existsSync(join(directory, 'deferred')))
+  assert.isFalse(existsSync(join(directory, 'container')))
   assert.include(readFileSync(log, 'utf8'), 'rm -fv owned-postgres')
 })
