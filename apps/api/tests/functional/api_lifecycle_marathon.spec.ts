@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import { test } from '@japa/runner'
+import ace from '@adonisjs/core/services/ace'
 import database from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import accessControl from '#config/access_control'
@@ -40,11 +41,6 @@ test.group('API lifecycle marathon', (group) => {
     await grantAdmittedOwner(operator)
     operator.isSoftDeleteAdmin = true
     await operator.save()
-    const operatorLogin = await client
-      .visit('auth.access_tokens.store')
-      .json({ email: operator.email, password: 'OperatorPass123!' })
-    operatorLogin.assertStatus(200)
-    const operatorToken = responseBody<{ data: { token: string } }>(operatorLogin).data.token
 
     const registration = await client.visit('auth.new_account.store').json({
       fullName: 'Marathon Member',
@@ -67,6 +63,8 @@ test.group('API lifecycle marathon', (group) => {
     verification.assertStatus(200)
     assert.equal(responseBody<{ result: string }>(verification).result, 'verified')
     const member = await User.findByOrFail('email', email)
+    const GrantInvitation = await ace.find('admission:grant-invitation')
+    if (!GrantInvitation) throw new Error('admission:grant-invitation is not registered')
     assert.isNotNull(member.emailVerifiedAt)
     const initialLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     initialLogin.assertStatus(200)
@@ -81,16 +79,18 @@ test.group('API lifecycle marathon', (group) => {
     const requested = await client.visit('account.admissions.request').bearerToken(signupToken)
     requested.assertStatus(200)
     assert.isString(responseBody<{ requestedAt: string }>(requested).requestedAt)
-    const invitationEvidence = await promisify(execFile)(
-      process.execPath,
-      ['ace', 'admission:grant-invitation', email],
-      { env: { ...process.env, NODE_ENV: 'test' } }
+    const invitationEvidence = await ace.create(GrantInvitation, [email])
+    invitationEvidence.ui.switchMode('raw')
+    await invitationEvidence.exec()
+    invitationEvidence.assertSucceeded()
+    invitationEvidence.assertLog(
+      JSON.stringify({ result: 'granted', userId: member.id, email, role: null })
     )
-    assert.include(invitationEvidence.stdout, '"result":"granted"')
 
     const approved = await client
       .visit('account.admissions.approve', { id: member.id })
-      .bearerToken(operatorToken)
+      .withGuard('api')
+      .loginAs(operator)
     approved.assertStatus(200)
     assert.containsSubset(approved.body(), {
       approval: { status: 'approved', actorId: operator.id },
@@ -103,7 +103,8 @@ test.group('API lifecycle marathon', (group) => {
 
     const revoked = await client
       .visit('account.admissions.revoke', { id: member.id })
-      .bearerToken(operatorToken)
+      .withGuard('api')
+      .loginAs(operator)
     revoked.assertStatus(200)
     assert.equal(responseBody<{ approval: { status: string } }>(revoked).approval.status, 'revoked')
     const revokedGate = await client.visit('reports.index').bearerToken(admittedToken)
@@ -116,7 +117,8 @@ test.group('API lifecycle marathon', (group) => {
 
     const reapproved = await client
       .visit('account.admissions.approve', { id: member.id })
-      .bearerToken(operatorToken)
+      .withGuard('api')
+      .loginAs(operator)
     reapproved.assertStatus(200)
     const login = await client.visit('auth.access_tokens.store').json({ email, password })
     login.assertStatus(200)
@@ -182,7 +184,8 @@ test.group('API lifecycle marathon', (group) => {
     refusedLogin.assertStatus(401)
     const restored = await client
       .visit('deleted_users.deleted_users.restore', { id: member.id })
-      .bearerToken(operatorToken)
+      .withGuard('api')
+      .loginAs(operator)
     restored.assertStatus(200)
     await db.assertHas('users', { id: member.id, email, deleted_at: null }, 1)
     const restoredLogin = await client.visit('auth.access_tokens.store').json({ email, password })
@@ -194,15 +197,17 @@ test.group('API lifecycle marathon', (group) => {
       responseBody<{ errors: Array<{ code: string }> }>(restoredAccess).errors[0].code,
       'E_ACCOUNT_KIT_ADMISSION_REQUIRED'
     )
-    const restoredInvitationEvidence = await promisify(execFile)(
-      process.execPath,
-      ['ace', 'admission:grant-invitation', email],
-      { env: { ...process.env, NODE_ENV: 'test' } }
+    const restoredInvitationEvidence = await ace.create(GrantInvitation, [email])
+    restoredInvitationEvidence.ui.switchMode('raw')
+    await restoredInvitationEvidence.exec()
+    restoredInvitationEvidence.assertSucceeded()
+    restoredInvitationEvidence.assertLog(
+      JSON.stringify({ result: 'granted', userId: member.id, email, role: null })
     )
-    assert.include(restoredInvitationEvidence.stdout, '"result":"granted"')
     const restoredApproval = await client
       .visit('account.admissions.approve', { id: member.id })
-      .bearerToken(operatorToken)
+      .withGuard('api')
+      .loginAs(operator)
     restoredApproval.assertStatus(200)
     const freshLogin = await client.visit('auth.access_tokens.store').json({ email, password })
     freshLogin.assertStatus(200)
@@ -214,6 +219,8 @@ test.group('API lifecycle marathon', (group) => {
     cleanup(() => rm(scratch, { recursive: true, force: true }))
     const backupDirectory = join(scratch, 'backups')
     const target = join(scratch, 'restored.sqlite3')
+    // `create` writes to the directory the `sqlite.backup` singleton read from config at boot, so
+    // only a child process can point it at this scratch directory.
     const backup = (...args: string[]) =>
       promisify(execFile)(process.execPath, ['ace', 'db:backup', ...args], {
         env: {
