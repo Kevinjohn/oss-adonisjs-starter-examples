@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { notifyOverrides } from '#config/account_kit'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -31,18 +32,18 @@ test.group('full account lifecycle marathon', (group) => {
     const email = 'marathon-owner@example.test'
     const teammateEmail = 'marathon-editor@example.test'
     const supportEmail = 'marathon-customer@example.test'
-    const admin = await User.create({
+    const admin = await UserFactory.merge({
       email: 'marathon-admin@example.test',
       password,
       emailVerifiedAt: DateTime.now(),
       isSoftDeleteAdmin: true,
-    })
-    const supportTarget = await User.create({
+    }).create()
+    const supportTarget = await UserFactory.merge({
       email: supportEmail,
       password,
       emailVerifiedAt: DateTime.now(),
       unverifiedEmail: null,
-    })
+    }).create()
     masqueradeOperatorEmails.add(email)
 
     let verificationUrl: string | undefined

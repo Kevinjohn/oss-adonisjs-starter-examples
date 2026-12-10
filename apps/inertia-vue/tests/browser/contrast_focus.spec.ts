@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import type { BasePage } from '@japa/browser-client'
 import { DateTime } from 'luxon'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -105,12 +105,12 @@ test.group('rendered contrast and keyboard focus', (group) => {
         await checkFocus('.btn--ghost')
         await checkFocus('.btn--primary')
 
-        const user = await User.create({
+        const user = await UserFactory.merge({
           email: `focus-${theme}@example.test`,
           password: 'FocusPassword123!',
           emailVerifiedAt: DateTime.now(),
           unverifiedEmail: null,
-        })
+        }).create()
         await page.goto('/login')
         await page.getByLabel('Email').fill(user.email)
         await page.getByLabel('Password').fill('FocusPassword123!')

@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import type { BasePage } from '@japa/browser-client'
 import { DateTime } from 'luxon'
 import HttpExceptionHandler from '#exceptions/handler'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -125,12 +125,12 @@ test.group('rendered contrast and keyboard focus', (group) => {
         await checkFocus('.btn--primary')
 
         const password = 'FocusPassword123!'
-        const user = await User.create({
+        const user = await UserFactory.merge({
           email: `focus-${theme}@example.test`,
           password,
           emailVerifiedAt: DateTime.now(),
           unverifiedEmail: null,
-        })
+        }).create()
         await page.goto('/login')
         await page.getByLabel('Email').fill(user.email)
         await page.getByLabel('Password', { exact: true }).fill(password)

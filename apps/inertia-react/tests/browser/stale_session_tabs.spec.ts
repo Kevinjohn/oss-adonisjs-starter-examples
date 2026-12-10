@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -19,7 +20,7 @@ test.group('stale browser tabs after password change', (group) => {
     assert,
   }) => {
     const email = 'stale-tabs@example.test'
-    const user = await User.create({ email, password: oldPassword })
+    const user = await UserFactory.merge({ email, password: oldPassword }).create()
     const oldContext = await browser.newContext({ baseURL: origin })
     const currentContext = await browser.newContext({ baseURL: origin })
     const bothRequests = Promise.withResolvers<void>()

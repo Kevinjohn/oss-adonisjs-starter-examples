@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const password = 'NotesPass123!'
@@ -14,7 +14,7 @@ test.group('concurrent note replay in the browser', (group) => {
   })
 
   test('two tabs replay one captured submission concurrently', async ({ visit, assert, db }) => {
-    const user = await User.create({ email: 'notes@example.test', password })
+    const user = await UserFactory.merge({ email: 'notes@example.test', password }).create()
     const page = await visit('/login')
     await page.getByLabel('Email').fill(user.email)
     await page.getByLabel('Password').fill(password)

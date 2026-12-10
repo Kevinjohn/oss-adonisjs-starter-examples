@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const password = 'TeamsPass123!'
@@ -38,7 +39,7 @@ test.group('teams in the browser', (group) => {
     assert,
   }) => {
     const email = 'history-owner@example.test'
-    await User.create({ email, password })
+    await UserFactory.merge({ email, password }).create()
     const page = await visit('/login')
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(password)

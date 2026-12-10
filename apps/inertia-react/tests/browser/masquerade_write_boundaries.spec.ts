@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { masqueradeOperatorEmails } from '#services/masquerade_operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
@@ -22,8 +23,8 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
     assert,
     db,
   }) => {
-    const operator = await User.create({ email: 'operator@example.test', password })
-    const target = await User.create({ email: 'target@example.test', password })
+    const operator = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const target = await UserFactory.merge({ email: 'target@example.test', password }).create()
     masqueradeOperatorEmails.add(operator.email)
 
     const operatorContext = await browser.newContext({ baseURL: origin })

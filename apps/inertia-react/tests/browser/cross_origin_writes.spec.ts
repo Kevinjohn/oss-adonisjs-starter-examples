@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -14,7 +14,7 @@ test.group('cross-origin browser writes', (group) => {
     browser,
     assert,
   }) => {
-    const user = await User.create({ email: 'cross-origin@example.test', password })
+    const user = await UserFactory.merge({ email: 'cross-origin@example.test', password }).create()
     const context = await browser.newContext({ baseURL: origin })
     let applicationCsrfToken = ''
     const payload = () => `<!doctype html>

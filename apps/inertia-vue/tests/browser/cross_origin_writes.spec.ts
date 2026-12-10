@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const appOrigin = process.env.APP_URL!
@@ -14,12 +15,12 @@ test.group('cross-origin browser writes', (group) => {
     browser,
     assert,
   }) => {
-    const user = await User.create({
+    const user = await UserFactory.merge({
       fullName: 'Original Name',
       email: 'origin-browser@example.test',
       password,
       emailVerifiedAt: DateTime.now(),
-    })
+    }).create()
     const context = await browser.newContext({ baseURL: appOrigin })
     const page = await context.visit('/login')
     await page.getByLabel('Email').fill(user.email)

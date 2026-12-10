@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
+import { UserFactory } from '#database/factories/user_factory'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -17,12 +18,12 @@ test.group('browser security torture journeys', (group) => {
     browser,
     assert,
   }) => {
-    const user = await User.create({
+    const user = await UserFactory.merge({
       email: 'sessions@example.test',
       password: 'OldTorturePass123!',
       emailVerifiedAt: DateTime.now(),
       unverifiedEmail: null,
-    })
+    }).create()
     const browsingContext = await browser.newContext({ baseURL: origin })
     const changingContext = await browser.newContext({ baseURL: origin })
     const clientErrors: string[] = []
