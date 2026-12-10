@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { createAdmissionMiddleware } from '@kevinjohn/adonisjs-account-admission'
-import { managedGuard } from '#services/account_kit_guard'
+import { managedGuard } from '#config/masquerade'
 
 const protectedPrefixes = ['masquerade.', 'business.']
 const requireAdmission = createAdmissionMiddleware({

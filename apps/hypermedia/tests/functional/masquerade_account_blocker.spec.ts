@@ -4,7 +4,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import Team from '#models/team'
 import User from '#models/user'
 import { accountKitNotifications } from '#services/account_kit_notifications'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { FormSession } from '#tests/helpers/form_session'
 

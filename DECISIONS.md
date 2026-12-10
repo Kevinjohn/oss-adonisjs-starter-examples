@@ -55,3 +55,8 @@
    fake cannot change that directory without faking `create` itself. Other Ace commands in the
    test that need no boot-time environment override (`admission:grant-invitation`) run in-process
    with `ace.create()`.
+
+8. **TST-10 — Verify PostgreSQL database isolation in a fresh Ace process.** The PostgreSQL
+   safety test runs `migration:status` to verify that Ace rejects a shared development and
+   test database before it connects. `ace.create()` reuses the already booted application
+   and cannot exercise fresh startup configuration.

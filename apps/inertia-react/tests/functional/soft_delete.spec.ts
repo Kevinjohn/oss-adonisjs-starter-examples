@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import database from '@adonisjs/lucid/services/db'
 import accessControl from '#config/access_control'
 import { UserFactory } from '#database/factories/user_factory'
@@ -7,16 +8,22 @@ import User from '#models/user'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
 import { cookie, createTeam, dashboard, revision } from '#tests/helpers/soft_delete'
+import { captureDatabaseErrors } from '#tests/helpers/database_error_capture'
 
 // Lucid Soft Delete's example spec, on Account Kit's test database.
 const password = 'SoftDeletePass123!'
+const faultMessage = 'soft delete credential revocation refused'
 
 test.group('soft delete', (group) => {
   group.each.setup(async () => {
     const cleanup = await setupAccountDatabase()
     await limiter.clear(['memory'])
     return async () => {
-      await cleanup()
+      try {
+        await removeSoftDeleteFaultInjection()
+      } finally {
+        await cleanup()
+      }
     }
   })
 
@@ -109,19 +116,41 @@ test.group('soft delete', (group) => {
     await session.login(member.email, password)
     await session.props('/account/delete')
     const before = await revision(member)
-    await database.rawQuery(`
-      CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
-      WHEN EXISTS (
+    const postgres = database.connection().dialect.name === 'postgres'
+    const revokingDeletedAccount = `
+      EXISTS (
         SELECT 1 FROM users
         WHERE id = OLD.user_id AND deleted_at IS NOT NULL AND credentials_changed_at IS NOT NULL
       ) AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = OLD.user_id)
-      BEGIN SELECT RAISE(ABORT, 'soft delete credential revocation refused'); END
-    `)
+    `
+    await database.rawQuery(
+      postgres
+        ? `
+          CREATE FUNCTION reject_soft_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF ${revokingDeletedAccount} THEN
+              RAISE EXCEPTION 'soft delete credential revocation refused';
+            END IF;
+            RETURN OLD;
+          END;
+          $$;
+          CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
+          FOR EACH ROW EXECUTE FUNCTION reject_soft_delete()
+        `
+        : `
+          CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
+          WHEN ${revokingDeletedAccount}
+          BEGIN SELECT RAISE(ABORT, 'soft delete credential revocation refused'); END
+        `
+    )
+    const errors = captureDatabaseErrors()
     try {
       const failed = await session.request('/account/delete', {})
       assert.equal(failed.status, 500)
+      assert.isTrue(errors.errors.some((message) => message.includes(faultMessage)))
     } finally {
-      await database.rawQuery('DROP TRIGGER reject_soft_delete')
+      errors.restore()
+      await removeSoftDeleteFaultInjection()
     }
 
     assert.isNotNull(await User.find(member.id))

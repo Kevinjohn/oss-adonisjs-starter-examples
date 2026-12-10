@@ -3,11 +3,22 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
 import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
+import { createManagedGuard } from '@kevinjohn/adonisjs-account-kit/http'
+import { LucidControlStore } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 import type User from '#models/user'
-import { managedGuard } from '#services/account_kit_guard'
-import { isMasqueradeOperator } from '#services/masquerade_operators'
-import { masqueradeStore } from '#services/masquerade_store'
-import { userProvider } from '#services/masquerade_user_provider'
+import { isMasqueradeOperator } from '#config/operators'
+import { userProvider } from '#config/auth'
+
+/**
+ * Account Kit's view of the `web` session guard. Masquerade's Account Kit adapter uses it to
+ * check the operator's session against Account Kit's credential revision.
+ */
+export const managedGuard = createManagedGuard({ strategy: 'session', name: 'web', loadUser })
+
+async function loadUser() {
+  const { default: User } = await import('#models/user')
+  return User
+}
 
 /**
  * Account Kit owns the account state. A missing, restricted or inactive account cannot be a
@@ -46,7 +57,10 @@ export default defineConfig<User, HttpContext>({
       return canUseMasqueradePair(pair)
     },
   },
-  store: async () => masqueradeStore,
+  store: async () => {
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+    return new LucidControlStore(db.connection())
+  },
   contextEnforcement: 'report',
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',

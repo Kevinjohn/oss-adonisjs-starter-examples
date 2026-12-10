@@ -1,10 +1,11 @@
 import { test } from '@japa/runner'
+import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { chmodSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { type RequestListener, createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
-import { join } from 'node:path'
+import { delimiter, dirname, join } from 'node:path'
 import { testApp, waitForUrl } from '../../src/app_test.ts'
 import { processRunner } from '../../src/command_runner.ts'
 import { exactly } from '../helpers/exact_message.ts'
@@ -138,6 +139,230 @@ test.group('test:app', (group) => {
       assert.equal(snapshot(source), before)
     })
   }
+
+  test('passes PostgreSQL credentials only to test migrations and tests', async ({ assert }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' }, {}, 'api')
+    const fake = fakeRunner()
+    const database = {
+      DB_CONNECTION: 'postgres',
+      DB_HOST: '127.0.0.1',
+      DB_PORT: '55436',
+      DB_USER: 'starter',
+      DB_PASSWORD: 'starter',
+      DB_DATABASE: 'starter_api',
+      DB_TEST_DATABASE: 'starter_api_test',
+    }
+    const options = {
+      root: world.sandboxRoot,
+      kit: 'api',
+      installBrowsers: true,
+      waitForUrl: async () => {},
+      playwrightCli: () => '/playwright/cli.js',
+      log: () => {},
+    }
+    await testApp({ ...options, database, runner: fake.runner })
+    const migration = fake.calls.find(({ args }) => args.includes('migration:run'))
+    const suite = fake.calls.find(({ args }) => args[0] === 'test')
+    assert.include(migration?.env, { ...database, NODE_ENV: 'test' })
+    assert.include(suite?.env, database)
+    for (const { env } of fake.calls.filter((call) => call !== migration && call !== suite)) {
+      for (const key of Object.keys(database)) assert.notProperty(env, key)
+    }
+    const browserInstall = fake.calls.find(({ args }) => args.includes('--with-deps'))
+    assert.isTrue(browserInstall?.interactive)
+
+    const unsafe = fakeRunner()
+    await assert.rejects(
+      () =>
+        testApp({
+          ...options,
+          runner: unsafe.runner,
+          database: { ...database, DB_TEST_DATABASE: database.DB_DATABASE },
+        }),
+      exactly('PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE')
+    )
+    assert.lengthOf(unsafe.calls, 0)
+  })
+
+  test('keeps release matrix copies isolated from ambient PostgreSQL settings', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    const fake = fakeRunner()
+    const original = process.env.DB_CONNECTION
+    process.env.DB_CONNECTION = 'postgres'
+    try {
+      await testApp({
+        root: world.sandboxRoot,
+        kit: 'api',
+        installBrowsers: false,
+        runner: fake.runner,
+        waitForUrl: async () => {},
+        log: () => {},
+      })
+      for (const call of fake.calls) {
+        assert.notEqual(call.env.DB_CONNECTION, 'postgres')
+      }
+    } finally {
+      if (original === undefined) delete process.env.DB_CONNECTION
+      else process.env.DB_CONNECTION = original
+    }
+  })
+
+  test('stops Vite and removes the app copy when interrupted during readiness', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
+    const fake = fakeRunner()
+    const controller = new AbortController()
+    const probing = Promise.withResolvers<void>()
+    const appCheck = testApp({
+      root: world.sandboxRoot,
+      kit: 'inertia-react',
+      installBrowsers: false,
+      runner: fake.runner,
+      signal: controller.signal,
+      waitForUrl: async (_url, _timeout, options) => {
+        probing.resolve()
+        await new Promise<void>((_resolve, reject) => {
+          const signal = options?.signal
+          signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+        })
+      },
+      log: () => {},
+    })
+
+    await probing.promise
+    controller.abort(new Error('App check interrupted'))
+    await assert.rejects(() => appCheck, exactly('App check interrupted'))
+    assert.lengthOf(fake.started, 1)
+    assert.deepEqual(fake.stopped, ['running commands', ...fake.started])
+    assert.isFalse(fake.calls.some(({ args }) => args.includes('test')))
+    assert.isFalse(existsSync(fake.calls[0].cwd))
+  })
+
+  test('reports interruption during Vite cleanup after removing the app copy', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
+    const fake = fakeRunner()
+    const controller = new AbortController()
+    const stopping = Promise.withResolvers<void>()
+    const finishStop = Promise.withResolvers<void>()
+    const appCheck = testApp({
+      root: world.sandboxRoot,
+      kit: 'inertia-react',
+      installBrowsers: false,
+      runner: {
+        ...fake.runner,
+        start(...args) {
+          const process = fake.runner.start(...args)
+          return {
+            ...process,
+            async stop() {
+              stopping.resolve()
+              await finishStop.promise
+              await process.stop()
+            },
+          }
+        },
+      },
+      signal: controller.signal,
+      waitForUrl: async () => {},
+      log: () => {},
+    })
+
+    await stopping.promise
+    controller.abort(new Error('App check interrupted'))
+    finishStop.resolve()
+    await assert.rejects(() => appCheck, exactly('App check interrupted'))
+    assert.deepEqual(fake.stopped, fake.started)
+    assert.isFalse(existsSync(fake.calls[0].cwd))
+  })
+
+  test('stops the app command and removes its copy after a CLI hangup', async ({ assert }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    const stopped = join(world.directory, 'stopped')
+    const release = join(world.directory, 'release')
+    const released = join(world.directory, 'released')
+    const fakePnpm = join(world.sandboxRoot, 'commands', 'pnpm')
+    cpSync(new URL('../../src/', import.meta.url), join(world.sandboxRoot, 'src'), {
+      recursive: true,
+    })
+    writeFiles(world.sandboxRoot, {
+      'package.json': '{"type":"module"}\n',
+      'tsconfig.json': '{"compilerOptions":{"rewriteRelativeImportExtensions":true}}\n',
+      'bin/test_app.ts': readFileSync(new URL('../../bin/test_app.ts', import.meta.url)),
+      'commands/pnpm': [
+        '#!/usr/bin/env node',
+        "import { existsSync, writeFileSync } from 'node:fs'",
+        `process.once('SIGTERM', () => { writeFileSync(${JSON.stringify(stopped)}, ''); process.exit(0) })`,
+        `setInterval(() => {
+          if (!existsSync(${JSON.stringify(release)})) return
+          writeFileSync(${JSON.stringify(released)}, '')
+          process.exit(0)
+        }, 20)`,
+        'setTimeout(() => process.exit(1), 8000)',
+        "console.log('Fixture app command is ready')",
+      ].join('\n'),
+    })
+    chmodSync(fakePnpm, 0o755)
+    const child = spawn(
+      process.execPath,
+      [
+        '--import',
+        import.meta.resolve('@poppinss/ts-exec'),
+        'bin/test_app.ts',
+        '--kit',
+        'api',
+        '--sqlite',
+      ],
+      {
+        cwd: world.sandboxRoot,
+        env: {
+          ...process.env,
+          PATH: [dirname(fakePnpm), dirname(process.execPath), process.env.PATH].join(delimiter),
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      }
+    )
+    const ready = Promise.withResolvers<void>()
+    let output = ''
+    let errors = ''
+    child.stdout.on('data', (chunk: Buffer) => {
+      output += chunk.toString('utf8')
+      if (output.includes('Fixture app command is ready')) ready.resolve()
+    })
+    child.stderr.on('data', (chunk: Buffer) => {
+      errors += chunk.toString('utf8')
+    })
+    const closed = once(child, 'close')
+    try {
+      await Promise.race([
+        ready.promise,
+        closed.then(() => {
+          throw new Error(
+            `App check exited before the fixture command was ready\n${output}${errors}`
+          )
+        }),
+      ])
+      assert.isTrue(child.kill('SIGHUP'))
+      assert.deepEqual(await closed, [1, null])
+      assert.isTrue(existsSync(stopped), 'The running command received SIGTERM')
+      assert.deepEqual(readdirSync(join(world.sandboxRoot, 'tmp/test-app')), [])
+    } finally {
+      writeFileSync(release, '')
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
+      await closed
+      for (
+        let attempt = 0;
+        attempt < 50 && !existsSync(stopped) && !existsSync(released);
+        attempt++
+      ) {
+        await delay(20)
+      }
+    }
+  }).skip(process.platform === 'win32', 'SIGHUP requires a POSIX host')
 
   test('keeps overlapping copies private and removes only owned files', async ({ assert }) => {
     writeApp(world.sandboxRoot)
@@ -425,7 +650,16 @@ test.group('test:app', (group) => {
   })
 
   test('runs only the checked-in app and does not mutate its source', async ({ assert }) => {
-    writeApp(world.sandboxRoot, {}, { 'app.ts': 'export const app = true\n' }, 'api')
+    writeApp(
+      world.sandboxRoot,
+      {},
+      {
+        'app.ts': 'export const app = true\n',
+        '.env.local': 'DB_CONNECTION=postgres\nDB_DATABASE=development\n',
+        '.env.test': 'SESSION_DRIVER=memory\n',
+      },
+      'api'
+    )
     const source = join(world.sandboxRoot, 'apps/api')
     const before = snapshot(source)
     const fake = fakeRunner()
@@ -433,7 +667,14 @@ test.group('test:app', (group) => {
       root: world.sandboxRoot,
       kit: 'api',
       installBrowsers: false,
-      runner: fake.runner,
+      runner: {
+        ...fake.runner,
+        async run(command, args, options) {
+          assert.isFalse(existsSync(join(options.cwd, '.env.local')))
+          assert.isTrue(existsSync(join(options.cwd, '.env.test')))
+          await fake.runner.run(command, args, options)
+        },
+      },
       waitForUrl: async () => {},
       log: () => {},
     })

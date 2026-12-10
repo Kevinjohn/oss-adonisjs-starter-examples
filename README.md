@@ -57,6 +57,37 @@ pnpm test:app --kit api
 `pnpm test:starter` creates an app from the committed starter with `create-adonisjs`, then runs its
 migrations, package checks, type check, lint, build and tests in a temporary folder.
 
+## PostgreSQL 16
+
+The four apps default to SQLite. To run an example on PostgreSQL, follow the setup above through
+`cp .env.example .env`. Create a database owned by the configured user, then set
+`DB_CONNECTION=postgres`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_DATABASE` in
+that `.env` file. Resume at key generation and run the migrations. The API's SQLite backup tools
+are available only when the app uses SQLite.
+
+For local app checks, Docker can provision an isolated PostgreSQL 16 container and a separate
+development and test database for each app. Run from the repository root:
+
+```sh
+pnpm test:pg
+pnpm test:pg --kit inertia-react --install-browsers
+```
+
+The runner removes its container and data at the end of each run. Use `DB_PORT` to override the
+default localhost port (55436) and `PG_CONTAINER_NAME` to override the container name. For manual
+development, `pnpm pg:start` creates the same databases with user and password `starter`. Database
+names use the kit name with underscores, for example `starter_inertia_react` and
+`starter_inertia_react_test`. Run `pnpm pg:stop` with the same container name to remove the
+development container and its data.
+
+To run `pnpm test:app --kit <kit>` against your own server, export the PostgreSQL settings above
+and `DB_TEST_DATABASE` in your shell. Tests require a dedicated database different from the
+exported `DB_DATABASE`. App checks migrate and truncate only the dedicated test database.
+The Docker launcher compares the ordinary database's schema and data before and after each check.
+The release and changed-file matrices use SQLite for their disposable app copies.
+
+The guarded-note example runs on SQLite and PostgreSQL with Request Deduplication 0.11.0.
+
 ## Verify a release candidate
 
 ```sh

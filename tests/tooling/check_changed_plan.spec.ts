@@ -9,6 +9,7 @@ const appCommand = (kit: string) => [
   'test:app',
   '--kit',
   kit,
+  '--sqlite',
   ...(kit === 'api' ? [] : ['--install-browsers']),
 ]
 

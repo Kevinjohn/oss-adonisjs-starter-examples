@@ -3,11 +3,20 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { AccountKit } from '@kevinjohn/adonisjs-account-kit'
 import { defineConfig } from '@kevinjohn/adonisjs-masquerade'
 import { accountKitAuthority } from '@kevinjohn/adonisjs-masquerade/account-kit'
+import { createManagedGuard } from '@kevinjohn/adonisjs-account-kit/http'
+import { LucidControlStore } from '@kevinjohn/adonisjs-masquerade/stores/lucid'
 import type User from '#models/user'
-import { managedGuard } from '#services/account_kit_guard'
-import { isMasqueradeOperator } from '#services/masquerade_operators'
-import { masqueradeStore } from '#services/masquerade_store'
-import { accessTokenUserProvider } from '#services/masquerade_user_provider'
+import { isMasqueradeOperator } from '#config/operators'
+import { accessTokenUserProvider } from '#config/auth'
+
+export const managedGuard = createManagedGuard({
+  strategy: 'access_tokens',
+  name: 'api',
+  async loadUser() {
+    const { default: User } = await import('#models/user')
+    return User
+  },
+})
 
 /** Account Kit owns activity, restrictions and credential revisions. IDs are never reused. */
 export const nativeAdapter = accountKitAuthority<User>({
@@ -42,7 +51,10 @@ export default defineConfig<User, HttpContext>({
       return canUseMasqueradePair(pair)
     },
   },
-  store: async () => masqueradeStore,
+  store: async () => {
+    const { default: db } = await import('@adonisjs/lucid/services/db')
+    return new LucidControlStore(db.connection())
+  },
   contextEnforcement: 'enforce',
   reason: 'optional',
   retention: 'host-managed',

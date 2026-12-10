@@ -1,9 +1,11 @@
 import { test } from '@japa/runner'
+import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { processRunner } from '../../src/command_runner.ts'
-import { temporaryDirectory } from '../helpers/app_fixture.ts'
+import { readFixturePid, temporaryDirectory } from '../helpers/app_fixture.ts'
 
 async function waitFor(predicate: () => boolean, message: string): Promise<void> {
   const deadline = Date.now() + 5000
@@ -12,6 +14,18 @@ async function waitFor(predicate: () => boolean, message: string): Promise<void>
 }
 
 test.group('process runner', () => {
+  test('requires a complete positive fixture PID before signaling', ({ assert, cleanup }) => {
+    const cwd = temporaryDirectory()
+    cleanup(() => rmSync(cwd, { force: true, recursive: true }))
+    const record = join(cwd, 'pid')
+    for (const invalid of ['', '0\n', '-2\n', '123', '9007199254740992\n']) {
+      writeFileSync(record, invalid)
+      assert.throws(() => readFixturePid(record), /Invalid fixture PID record/)
+    }
+    writeFileSync(record, '123\n')
+    assert.equal(readFixturePid(record), 123)
+  })
+
   test('reports exit without waiting for a worker that inherited the output pipes', async ({
     assert,
   }) => {
@@ -106,6 +120,48 @@ test.group('process runner', () => {
     }
   })
 
+  for (const [label, interactive] of [
+    ['app check', false],
+    ['non-TTY installer', true],
+  ] as const) {
+    test(`stops the subprocess group of an interrupted ${label}`, async ({ assert, cleanup }) => {
+      const cwd = temporaryDirectory()
+      const ready = join(cwd, 'ready')
+      const terminated = join(cwd, 'terminated')
+      const release = join(cwd, 'release')
+      const worker = [
+        "const fs = require('node:fs')",
+        `process.once('SIGTERM', () => { fs.writeFileSync(${JSON.stringify(terminated)}, ''); process.exit(0) })`,
+        `const timer = setInterval(() => { if (fs.existsSync(${JSON.stringify(release)})) process.exit(0) }, 20)`,
+        'setTimeout(() => { clearInterval(timer); process.exit(0) }, 5000)',
+        `fs.writeFileSync(${JSON.stringify(ready)}, '')`,
+      ].join('\n')
+      const parent = [
+        "const { spawn } = require('node:child_process')",
+        `spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], { stdio: 'inherit' })`,
+      ].join('\n')
+      const runner = processRunner({ stream: false, commandGroups: true })
+      const command = runner
+        .run(process.execPath, ['-e', parent], { cwd, env: process.env, interactive })
+        .then(
+          () => undefined,
+          (error: unknown) => error
+        )
+      cleanup(async () => {
+        writeFileSync(release, '')
+        try {
+          await command
+        } finally {
+          rmSync(cwd, { recursive: true, force: true })
+        }
+      })
+      await waitFor(() => existsSync(ready), 'Worker did not register signal handling')
+      await runner.stopRunning()
+      assert.instanceOf(await command, Error)
+      assert.isTrue(existsSync(terminated), 'Worker did not receive SIGTERM')
+    })
+  }
+
   test('settles cleanup when a descendant keeps captured output pipes open', async ({
     assert,
     cleanup,
@@ -165,3 +221,88 @@ test.group('process runner', () => {
     assert.isFalse(existsSync(finishedFile))
   })
 })
+
+for (const cancel of [false, true]) {
+  test(
+    cancel
+      ? 'cancels a prompted terminal installer and its descendants'
+      : 'completes a prompted terminal installer',
+    async ({ assert, cleanup }) => {
+      const cwd = temporaryDirectory()
+      cleanup(() => rmSync(cwd, { force: true, recursive: true }))
+      const fixture = join(cwd, 'prompt.mts')
+      const worker = [
+        "const { writeFileSync } = require('node:fs')",
+        "process.once('SIGTERM', () => { writeFileSync('worker-terminated', ''); process.exit(0) })",
+        "writeFileSync('worker-ready', '')",
+        'setTimeout(() => process.exit(2), 5000)',
+      ].join('\n')
+      const installer = [
+        "const { openSync, readSync, writeSync } = require('node:fs')",
+        "const { spawn } = require('node:child_process')",
+        "const tty = openSync('/dev/tty', 'r+'); writeSync(tty, 'Fixture prompt: ')",
+        'const input = Buffer.alloc(20); const length = readSync(tty, input)',
+        "if (input.toString('utf8', 0, length).trim() !== 'continue') process.exit(3)",
+        "console.log('Fixture prompt received the answer')",
+        `if (${cancel}) spawn(process.execPath, ['-e', ${JSON.stringify(worker)}], { stdio: 'inherit' })`,
+      ].join('\n')
+      writeFileSync(
+        fixture,
+        `
+      import { writeFileSync } from 'node:fs'
+      import { processRunner } from ${JSON.stringify(new URL('../../src/command_runner.ts', import.meta.url).href)}
+      const runner = processRunner({ stream: true, commandGroups: true })
+      process.once('SIGTERM', () => { void runner.stopRunning() })
+      writeFileSync('supervisor', String(process.pid) + '\\n')
+      const command = runner.run(process.execPath, ['-e', ${JSON.stringify(installer)}], {
+        cwd: process.cwd(), env: process.env, interactive: true
+      }).catch((error) => { if (!${cancel}) throw error })
+      await command
+    `
+      )
+      const child = spawn('script', ['-qec', `"${process.execPath}" "${fixture}"`, '/dev/null'], {
+        cwd,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+      const closed = once(child, 'close')
+      let output = ''
+      let replied = false
+      child.stdout.on('data', (chunk: Buffer) => {
+        output += chunk.toString()
+        if (!replied && output.includes('Fixture prompt: ')) {
+          replied = true
+          if (cancel) child.stdin.write('continue\n')
+          else child.stdin.end('continue\n')
+        }
+      })
+      child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
+      try {
+        if (cancel) {
+          await waitFor(
+            () => existsSync(join(cwd, 'worker-ready')),
+            'The prompt did not start its worker'
+          )
+          process.kill(readFixturePid(join(cwd, 'supervisor')), 'SIGTERM')
+        }
+        assert.deepEqual(
+          await Promise.race([closed, delay(2500, 'pending', { ref: false })]),
+          [0, null],
+          output
+        )
+        assert.include(output, 'Fixture prompt received the answer')
+        if (cancel)
+          assert.isTrue(
+            existsSync(join(cwd, 'worker-terminated')),
+            'Installer grandchild received SIGTERM'
+          )
+      } finally {
+        child.stdin.end()
+        if (child.exitCode === null && child.signalCode === null) child.kill()
+        await closed
+      }
+    }
+  ).skip(
+    process.platform !== 'linux' || spawnSync('script', ['--version']).status !== 0,
+    'Requires util-linux script'
+  )
+}

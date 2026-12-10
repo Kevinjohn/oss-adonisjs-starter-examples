@@ -2,6 +2,8 @@
 
 This runnable AdonisJS `api` app is maintained in [Starter Examples](../../README.md).
 
+See the [PostgreSQL setup](../../README.md#postgresql-16) to configure this app or run its test suite on PostgreSQL.
+
 Base: [`adonisjs/starter-kits@46d235932e3eb6472a16b740fa0b47b5f69fc6fc`](https://github.com/adonisjs/starter-kits/tree/46d235932e3eb6472a16b740fa0b47b5f69fc6fc/api)
 
 The [package manifest](package.json) records the released archives used by this app.
@@ -9,7 +11,7 @@ See the cookbook for [public origin validation](../../docs/cookbook/public-origi
 [replay-safe notes](../../docs/cookbook/duplicate-request-guard.md) and
 [checked reading-list labels](../../docs/cookbook/checked-columns.md). Use an Account Kit bearer token for the note and reading-list requests.
 
-The guarded-note example requires the default SQLite connection. Request Deduplication 0.10.0 supports better-sqlite3 only; the API's PostgreSQL option does not support this example.
+The guarded-note example runs on SQLite and PostgreSQL.
 
 See [Recover a row from an API starter backup](../../docs/cookbook/sqlite-backup.md) to verify a SQLite backup and read a seeded account from a staged restore.
 

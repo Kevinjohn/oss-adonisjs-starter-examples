@@ -20,3 +20,43 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+
+  postgres:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        kit: [api, hypermedia, inertia-react, inertia-vue]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: starter
+          POSTGRES_PASSWORD: starter
+          POSTGRES_DB: starter
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U starter -d starter"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_CONNECTION: postgres
+      DB_HOST: 127.0.0.1
+      DB_USER: starter
+      DB_PASSWORD: starter
+      DB_DATABASE: starter
+      DB_TEST_DATABASE: starter_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: docker exec "${{ job.services.postgres.id }}" createdb -U starter starter_test
+      - run: pnpm test:app --kit "${{ matrix.kit }}" --install-browsers
+        env:
+          DB_PORT: ${{ job.services.postgres.ports[5432] }}

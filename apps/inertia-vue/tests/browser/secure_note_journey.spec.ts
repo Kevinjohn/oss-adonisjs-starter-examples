@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import SecureNotesController from '#controllers/secure_notes_controller'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const origin = process.env.APP_URL!
@@ -107,10 +107,19 @@ test.group('secure note confirmation', (group) => {
     await page.getByText('Confirm your password again before saving.', { exact: true }).waitFor()
     assert.deepEqual(await db.from('pending_secure_notes'), [draft])
 
-    await db
-      .from('password_confirmations')
-      .where('id', draft.confirmation_id)
-      .update({ expires_at: 1 })
+    const confirmationRow = () =>
+      db.from('password_confirmations').where('id', draft.confirmation_id)
+    for (const timestamps of [
+      { verified_at: 2, issued_at: 2, expires_at: 2 },
+      { verified_at: 2, issued_at: 1, expires_at: 3 },
+      { verified_at: 2, issued_at: 2, expires_at: 3, consumed_at: 1 },
+    ]) {
+      await assert.rejects(
+        () => confirmationRow().update(timestamps),
+        /password_confirmation.*chronology/i
+      )
+    }
+    await confirmationRow().update({ verified_at: 1, issued_at: 1, expires_at: 2 })
     await save.click()
     await page
       .getByText('Confirmation expired or was already used. Confirm your password again.', {

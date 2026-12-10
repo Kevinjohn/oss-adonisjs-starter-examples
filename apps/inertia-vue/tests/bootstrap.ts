@@ -1,10 +1,10 @@
 import { assert } from '@japa/assert'
 import app from '@adonisjs/core/services/app'
-import db from '@adonisjs/lucid/services/db'
 import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import { browserClient, decoratorsCollection } from '@japa/browser-client'
 import vite from '@adonisjs/vite/services/main'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
@@ -43,38 +43,12 @@ export const plugins: Config['plugins'] = [
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
     async () => {
+      await removeSoftDeleteFaultInjection()
       if (process.env.E2E_PRODUCTION_ASSETS) {
         await vite.stopDevServer()
         vite.manifest()
       }
 
-      // Keep destructive test truncation away from the application's development database.
-      const connectionName = db.config.connection
-      if (connectionName !== 'sqlite') {
-        throw new Error('The example test database must use the sqlite connection')
-      }
-
-      const sqliteConfig = db.config.connections[connectionName]
-      if (sqliteConfig.client !== 'better-sqlite3') {
-        throw new Error('The example test database must use better-sqlite3')
-      }
-
-      const testFilename = app.tmpPath('test.sqlite3')
-      const testSqliteConfig = {
-        ...sqliteConfig,
-        connection: {
-          ...sqliteConfig.connection,
-          filename: testFilename,
-        },
-      }
-
-      if (db.manager.isConnected(connectionName)) {
-        await db.manager.close(connectionName)
-      }
-      db.manager.patch(connectionName, testSqliteConfig)
-      if (db.manager.get(connectionName)?.config !== testSqliteConfig) {
-        throw new Error(`Failed to isolate the ${connectionName} test database`)
-      }
       return testUtils.db().truncate()
     },
   ],

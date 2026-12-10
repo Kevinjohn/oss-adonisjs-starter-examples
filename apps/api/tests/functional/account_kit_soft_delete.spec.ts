@@ -1,15 +1,26 @@
 import database from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
-import env from '#start/env'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import { authenticate, loginRequest, signIn } from '#tests/helpers/account_credentials'
 import { credentialRevision, setupMember } from '#tests/helpers/account_kit_soft_delete'
 import { truncateDatabase } from '#tests/helpers/database'
+import { captureApplicationLogs } from '#tests/helpers/log_capture'
 import { isSessionStrategy } from '#tests/helpers/strategy'
 
 const password = 'CombinedPass123!'
+const faultMessage = 'soft delete credential revision refused'
 
 test.group('account kit with soft delete', (group) => {
-  group.each.setup(truncateDatabase)
+  group.each.setup(async () => {
+    const cleanup = await truncateDatabase()
+    return async () => {
+      try {
+        await removeSoftDeleteFaultInjection()
+      } finally {
+        await cleanup()
+      }
+    }
+  })
 
   test('restoring an account leaves its earlier credentials revoked', async ({
     client,
@@ -120,22 +131,43 @@ test.group('account kit with soft delete', (group) => {
     const { member, other, scope } = await setupMember(password)
     const credential = await signIn(client, member.email, password)
     const before = await credentialRevision(member)
-    await database.rawQuery(`
-      CREATE TRIGGER reject_soft_delete_revision BEFORE UPDATE OF credentials_changed_at ON users
-      WHEN OLD.deleted_at IS NOT NULL
+    const postgres = database.connection().dialect.name === 'postgres'
+    const invalidatingDeletedAccount = `
+      OLD.deleted_at IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM account_admissions WHERE user_id = OLD.id)
         AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = OLD.id)
-      BEGIN SELECT RAISE(ABORT, 'soft delete credential revision refused'); END
-    `)
+    `
+    await database.rawQuery(
+      postgres
+        ? `
+          CREATE FUNCTION reject_soft_delete_revision() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF ${invalidatingDeletedAccount} THEN
+              RAISE EXCEPTION 'soft delete credential revision refused';
+            END IF;
+            RETURN NEW;
+          END;
+          $$;
+          CREATE TRIGGER reject_soft_delete_revision BEFORE UPDATE OF credentials_changed_at ON users
+          FOR EACH ROW EXECUTE FUNCTION reject_soft_delete_revision()
+        `
+        : `
+          CREATE TRIGGER reject_soft_delete_revision BEFORE UPDATE OF credentials_changed_at ON users
+          WHEN ${invalidatingDeletedAccount}
+          BEGIN SELECT RAISE(ABORT, 'soft delete credential revision refused'); END
+        `
+    )
+    const logs = captureApplicationLogs()
     try {
       const failed = await authenticate(
         client.visit('account.account_deletion.destroy'),
         credential
       )
       failed.assertStatus(500)
-      assert.include(JSON.stringify(failed.body()), 'soft delete credential revision refused')
+      assert.include(logs.messages.join(''), faultMessage)
     } finally {
-      await database.rawQuery('DROP TRIGGER reject_soft_delete_revision')
+      logs.restore()
+      await removeSoftDeleteFaultInjection()
     }
 
     await db.assertModelExists(member)
@@ -147,5 +179,5 @@ test.group('account kit with soft delete', (group) => {
     current.assertStatus(200)
     const retried = await authenticate(client.visit('account.account_deletion.destroy'), credential)
     retried.assertStatus(204)
-  }).skip(env.get('DB_CONNECTION') !== 'sqlite', 'Failure injection uses a SQLite trigger')
+  })
 })

@@ -12,8 +12,12 @@ const createNote: Operation<{ body: string }, undefined, { noteId: number }> = {
     if (!user) throw new Error('User no longer exists')
   },
   work: async ({ trx, actorId, payload }) => {
-    const [noteId] = await trx.table('notes').insert({ user_id: actorId, body: payload.body })
-    return { noteId }
+    const [inserted] = await trx
+      .table('notes')
+      .insert({ user_id: actorId, body: payload.body })
+      .returning('id')
+    // Lucid returns the last inserted ID on SQLite and a row on PostgreSQL.
+    return { noteId: typeof inserted === 'number' ? inserted : inserted.id }
   },
 }
 

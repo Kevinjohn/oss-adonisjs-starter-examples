@@ -6,9 +6,9 @@ import vite from '@adonisjs/vite/services/main'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
 import { dbAssertions } from '@adonisjs/lucid/plugins/db'
 import testUtils from '@adonisjs/core/services/test_utils'
+import { removeSoftDeleteFaultInjection } from '#tests/helpers/soft_delete_fault'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
-import db from '@adonisjs/lucid/services/db'
 
 /**
  * This file is imported by the "bin/test.ts" entrypoint file
@@ -43,24 +43,12 @@ export const plugins: Config['plugins'] = [
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [
     async () => {
+      await removeSoftDeleteFaultInjection()
       if (process.env.E2E_PRODUCTION_ASSETS) {
         await vite.stopDevServer()
         vite.manifest()
       }
 
-      const connectionName = db.config.connection
-      if (connectionName !== 'sqlite') throw new Error('The example test database must use SQLite')
-      const sqliteConfig = db.config.connections[connectionName]
-      if (sqliteConfig.client !== 'better-sqlite3')
-        throw new Error('The example test database must use better-sqlite3')
-      const testConfig = {
-        ...sqliteConfig,
-        connection: { ...sqliteConfig.connection, filename: app.tmpPath('test.sqlite3') },
-      }
-      if (db.manager.isConnected(connectionName)) await db.manager.close(connectionName)
-      db.manager.patch(connectionName, testConfig)
-      if (db.manager.get(connectionName)?.config !== testConfig)
-        throw new Error('Could not isolate test database')
       return testUtils.db().truncate()
     },
   ],

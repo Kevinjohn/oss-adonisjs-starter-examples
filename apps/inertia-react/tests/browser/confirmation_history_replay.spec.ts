@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import database from '@adonisjs/lucid/services/db'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 
 test.group('confirmation browser history replay', (group) => {
   group.each.setup(async () => {

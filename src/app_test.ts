@@ -9,7 +9,7 @@ import {
   rmSync,
 } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -23,11 +23,24 @@ import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
 
+/** Database settings for a disposable copy. The single-app CLI supplies these for PostgreSQL. */
+export interface AppTestDatabase {
+  DB_CONNECTION?: string
+  DB_HOST?: string
+  DB_PORT?: string
+  DB_USER?: string
+  DB_PASSWORD?: string
+  DB_DATABASE?: string
+  DB_TEST_DATABASE?: string
+}
+
 export interface AppTestOptions {
   root: string
   kit: string
   installBrowsers: boolean
   runner: CommandRunner
+  signal?: AbortSignal
+  database?: AppTestDatabase
   /** Resolves when the owned endpoint answers, rejects after the timeout. */
   waitForUrl: typeof waitForUrl
   port?: number
@@ -85,11 +98,26 @@ export async function waitForUrl(
  * Installs, checks and tests one app in a private copy under `tmp/test-app/`.
  */
 export async function testApp(options: AppTestOptions): Promise<void> {
+  options.signal?.throwIfAborted()
   if (!(SUPPORTED_KITS as readonly string[]).includes(options.kit)) {
     throw new SandboxError(`Unknown kit ${options.kit}`)
   }
   const source = resolve(options.root, 'apps', options.kit)
   if (!existsSync(join(source, 'package.json'))) throw new SandboxError(`No app at ${source}`)
+  const database: AppTestDatabase =
+    options.database?.DB_CONNECTION === 'postgres'
+      ? options.database
+      : { DB_CONNECTION: options.database?.DB_CONNECTION ?? 'sqlite' }
+  if (
+    database.DB_CONNECTION === 'postgres' &&
+    (!database.DB_DATABASE?.trim() ||
+      !database.DB_TEST_DATABASE?.trim() ||
+      database.DB_DATABASE === database.DB_TEST_DATABASE)
+  ) {
+    throw new SandboxError(
+      'PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE'
+    )
+  }
   const copies = join(options.root, 'tmp', 'test-app')
   mkdirSync(copies, { recursive: true })
   const app = mkdtempSync(join(copies, `${options.kit}-`))
@@ -100,18 +128,39 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     PORT: options.port?.toString(),
     APP_URL: options.port === undefined ? undefined : `http://127.0.0.1:${options.port}`,
   })
-  const run = (command: string, args: string[], onOutput?: (chunk: string) => void) => {
+  const run = (
+    command: string,
+    args: string[],
+    settings: {
+      env?: NodeJS.ProcessEnv
+      onOutput?: (chunk: string) => void
+      interactive?: boolean
+    } = {}
+  ) => {
+    options.signal?.throwIfAborted()
     options.log(`$ ${[command, ...args].join(' ')}`)
-    return options.runner.run(command, args, { cwd: app, env, onOutput })
+    return options.runner.run(command, args, { cwd: app, env, ...settings })
   }
   const diagnosticsFile = join(app, 'browser-diagnostics.ndjson')
   let vite: BackgroundProcess | undefined
+  let interruptionCleanup: Promise<void> | undefined
+  const onAbort = () => {
+    interruptionCleanup = options.runner.stopRunning()
+    // Cleanup below awaits this result after the interrupted command settles.
+    void interruptionCleanup.catch(() => {})
+  }
+  options.signal?.addEventListener('abort', onAbort, { once: true })
   const failures: unknown[] = []
   try {
     cpSync(source, app, {
       recursive: true,
       verbatimSymlinks: true,
-      filter: (path) => !path.split('/').includes('node_modules'),
+      filter: (path) => {
+        const name = relative(source, path)
+        if (name.split(sep).includes('node_modules')) return false
+        // Keep the checked-in profiles. A developer's private connection settings stay outside the copy.
+        return !/^\.env(?:\.|$)/.test(name) || name === '.env.example' || name === '.env.test'
+      },
     })
     requireOwnWorkspace(app, options.kit)
     if (options.candidates) applyReleaseCandidates(app, options.candidates)
@@ -122,7 +171,14 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     copyFileSync(join(app, '.env.example'), join(app, '.env'))
     await run('pnpm', ['exec', 'node', 'ace', 'generate:key', '--force'])
     await run('pnpm', ['exec', 'node', 'ace', 'codegen'])
-    await run('pnpm', ['exec', 'node', 'ace', 'migration:run', '--force'])
+    // PostgreSQL prep must boot with the same database safety checks as the suite.
+    await run('pnpm', ['exec', 'node', 'ace', 'migration:run', '--force'], {
+      env: {
+        ...env,
+        ...database,
+        NODE_ENV: database.DB_CONNECTION === 'postgres' ? 'test' : undefined,
+      },
+    })
 
     const manifest = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
     const browser = Boolean(manifest.devDependencies?.['@japa/browser-client'])
@@ -132,7 +188,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
 
     if (browser && options.installBrowsers) {
       const cli = (options.playwrightCli ?? resolvePlaywrightCliPath)(app)
-      await run('node', [cli, 'install', '--with-deps', 'chromium'])
+      await run('node', [cli, 'install', '--with-deps', 'chromium'], { interactive: true })
     }
     if (browser && options.onBrowserDiagnostics) {
       env.E2E_BROWSER_DIAGNOSTICS = pathToFileURL(
@@ -154,6 +210,10 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       // A response from another listener on this port cannot satisfy this run's probe.
       const readinessPath = `/@starter-runner/${randomUUID()}`
       const controller = new AbortController()
+      const signal = options.signal
+        ? AbortSignal.any([options.signal, controller.signal])
+        : controller.signal
+      signal.throwIfAborted()
       options.log(`$ vite --host 127.0.0.1 --port ${port} --strictPort`)
       vite = options.runner.start(process.execPath, [VITE_SCRIPT, String(port), readinessPath], {
         cwd: app,
@@ -165,7 +225,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
             throw error
           }),
           options.waitForUrl(`http://127.0.0.1:${port}${readinessPath}`, 30_000, {
-            signal: controller.signal,
+            signal,
             expectedReadiness: readinessPath,
           }),
         ])
@@ -174,7 +234,14 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       }
     }
 
-    await run('pnpm', ['test'], options.onTestOutput)
+    await run('pnpm', ['test'], { env: { ...env, ...database }, onOutput: options.onTestOutput })
+  } catch (error) {
+    failures.push(error)
+  } finally {
+    options.signal?.removeEventListener('abort', onAbort)
+  }
+  try {
+    await interruptionCleanup
   } catch (error) {
     failures.push(error)
   }
@@ -192,6 +259,9 @@ export async function testApp(options: AppTestOptions): Promise<void> {
     rmSync(app, { recursive: true, force: true })
   } catch (error) {
     failures.push(error)
+  }
+  if (options.signal?.aborted && !failures.includes(options.signal.reason)) {
+    failures.push(options.signal.reason)
   }
   if (failures.length > 1) throw new AggregateError(failures, 'App check and cleanup failed')
   if (failures.length === 1) throw failures[0]

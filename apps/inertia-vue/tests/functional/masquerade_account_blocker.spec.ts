@@ -4,7 +4,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import Team from '#models/team'
 import User from '#models/user'
 import { notifyOverrides } from '../../config/account_kit.js'
-import { masqueradeOperatorEmails } from '#services/masquerade_operators'
+import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 import { InertiaSession } from '../helpers/inertia_session.js'
 

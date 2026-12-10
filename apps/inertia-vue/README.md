@@ -2,6 +2,8 @@
 
 This runnable AdonisJS `inertia-vue` app is maintained in [Starter Examples](../../README.md).
 
+See the [PostgreSQL setup](../../README.md#postgresql-16) to configure this app or run its test suite on PostgreSQL.
+
 Base: [`adonisjs/starter-kits@46d235932e3eb6472a16b740fa0b47b5f69fc6fc`](https://github.com/adonisjs/starter-kits/tree/46d235932e3eb6472a16b740fa0b47b5f69fc6fc/inertia-vue)
 
 The [package manifest](package.json) records the released archives used by this app.
