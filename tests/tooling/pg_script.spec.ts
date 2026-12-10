@@ -18,7 +18,7 @@ function managedPostgresFixture(
     | 'blocked-start'
     | 'blocked-readiness'
     | 'blocked-query'
-    | 'deferred-start-signal'
+    | 'deferred-create-signal'
 ) {
   const directory = temporaryDirectory()
   cleanup(() => rmSync(directory, { recursive: true, force: true }))
@@ -54,7 +54,7 @@ function managedPostgresFixture(
       '    done',
       '    touch "$FIXTURE_DIR/container"',
       '    if [[ "$FIXTURE_FAILURE" == missing-id ]]; then exit 23; fi',
-      '    if [[ "$FIXTURE_FAILURE" == blocked-create ]]; then block; fi',
+      '    if [[ "$FIXTURE_FAILURE" == blocked-create || "$FIXTURE_FAILURE" == deferred-create-signal ]]; then block; fi',
       '    echo owned-postgres',
       '    ;;',
       '  start)',
@@ -87,30 +87,36 @@ function managedPostgresFixture(
     ].join('\n'),
     { mode: 0o755 }
   )
-  const launchEnv = join(directory, 'launch-env')
-  writeFileSync(
-    launchEnv,
-    [
-      'if [[ "$0" == "$FIXTURE_RUNNER" && "$FIXTURE_FAILURE" == deferred-start-signal ]]; then',
-      '  set -T',
-      '  trap \'if [[ "$BASH_COMMAND" == "child=\\$!" && "${1:-}" == docker && "${2:-}" == start ]]; then',
-      '    touch "$FIXTURE_DIR/deferred"',
-      '    kill -TERM "$$"',
-      "  fi' DEBUG",
-      'fi',
-    ].join('\n')
-  )
+  let launcher = runner
+  if (failure === 'deferred-create-signal') {
+    launcher = join(directory, 'pg.sh')
+    const registration = '  child=$!\n'
+    const source = readFileSync(runner, 'utf8')
+    if (!source.includes(registration))
+      throw new Error('The launcher no longer registers a child here')
+    writeFileSync(
+      launcher,
+      source.replace(registration, () =>
+        [
+          '  if [[ "$1" == docker && "$2" == create ]]; then',
+          '    until [[ -f "$FIXTURE_DIR/blocked" ]]; do sleep 0.02; done',
+          '    touch "$FIXTURE_DIR/deferred"',
+          '    kill -TERM "$$"',
+          '  fi',
+          registration,
+        ].join('\n')
+      )
+    )
+  }
   const result = Promise.withResolvers<number | string>()
   let timedOut = false
   const child = execFile(
     'bash',
-    [runner, 'test', '--kit', 'api'],
+    [launcher, 'test', '--kit', 'api'],
     {
       env: {
         ...process.env,
         PATH: `${bin}:${process.env.PATH}`,
-        BASH_ENV: launchEnv,
-        FIXTURE_RUNNER: runner,
         PG_CONTAINER_NAME: 'starter-examples-runner-fixture',
         DB_PORT: '55436',
         TMPDIR: directory,
@@ -202,7 +208,7 @@ test('cleans up after an interruption deferred until Docker child registration',
   assert,
   cleanup,
 }) => {
-  const { result, directory, log } = managedPostgresFixture(cleanup, 'deferred-start-signal')
+  const { result, directory, log } = managedPostgresFixture(cleanup, 'deferred-create-signal')
   assert.equal(await result, 143)
   assert.isTrue(existsSync(join(directory, 'deferred')))
   assert.isFalse(existsSync(join(directory, 'container')))
