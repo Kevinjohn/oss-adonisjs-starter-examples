@@ -1,4 +1,12 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -18,6 +26,16 @@ export function writeFiles(directory: string, files: FileSpec): void {
 
 export function temporaryDirectory(prefix = 'app-test-'): string {
   return realpathSync(mkdtempSync(join(tmpdir(), prefix)))
+}
+
+/** Reads a complete positive PID before a fixture can use it as a signal target. */
+export function readFixturePid(file: string): number {
+  const record = readFileSync(file, 'utf8')
+  const pid = Number(record)
+  if (!/^[1-9]\d*\n$/.test(record) || !Number.isSafeInteger(pid)) {
+    throw new Error(`Invalid fixture PID record in ${file}`)
+  }
+  return pid
 }
 
 export function appFiles(kit: string): FileSpec {

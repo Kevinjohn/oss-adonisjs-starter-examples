@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { test } from '@japa/runner'
-import { temporaryDirectory } from '../helpers/app_fixture.ts'
+import { readFixturePid, temporaryDirectory } from '../helpers/app_fixture.ts'
 
 const runner = fileURLToPath(new URL('../../bin/pg.sh', import.meta.url))
 
@@ -138,7 +138,7 @@ function managedPostgresFixture(
     )
   }
   const terminalCommand =
-    'exec bash -c \'printf %s "$$" >"$FIXTURE_DIR/launcher.pid"; exec bash "$@"\' bash ' +
+    'exec bash -c \'printf "%s\\n" "$$" >"$FIXTURE_DIR/launcher.pid"; exec bash "$@"\' bash ' +
     args.map((arg) => JSON.stringify(arg)).join(' ')
   const result = Promise.withResolvers<number | string>()
   let timedOut = false
@@ -261,7 +261,7 @@ for (const [signal, status] of [
     answer()
     for (let attempt = 0; attempt < 125 && !existsSync(blocked); attempt++) await delay(20)
     assert.isTrue(existsSync(blocked), 'The app installer read its controlling terminal')
-    process.kill(Number(readFileSync(join(directory, 'launcher.pid'), 'utf8')), signal)
+    process.kill(readFixturePid(join(directory, 'launcher.pid')), signal)
     assert.equal(await Promise.race([result, delay(2500, 'pending', { ref: false })]), status)
     assert.isTrue(existsSync(terminated), 'The inherited foreground app was signalled')
     assert.isFalse(existsSync(join(directory, 'container')))

@@ -2,10 +2,10 @@ import { test } from '@japa/runner'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { processRunner } from '../../src/command_runner.ts'
-import { temporaryDirectory } from '../helpers/app_fixture.ts'
+import { readFixturePid, temporaryDirectory } from '../helpers/app_fixture.ts'
 
 async function waitFor(predicate: () => boolean, message: string): Promise<void> {
   const deadline = Date.now() + 5000
@@ -14,6 +14,18 @@ async function waitFor(predicate: () => boolean, message: string): Promise<void>
 }
 
 test.group('process runner', () => {
+  test('requires a complete positive fixture PID before signaling', ({ assert, cleanup }) => {
+    const cwd = temporaryDirectory()
+    cleanup(() => rmSync(cwd, { force: true, recursive: true }))
+    const record = join(cwd, 'pid')
+    for (const invalid of ['', '0\n', '-2\n', '123', '9007199254740992\n']) {
+      writeFileSync(record, invalid)
+      assert.throws(() => readFixturePid(record), /Invalid fixture PID record/)
+    }
+    writeFileSync(record, '123\n')
+    assert.equal(readFixturePid(record), 123)
+  })
+
   test('reports exit without waiting for a worker that inherited the output pipes', async ({
     assert,
   }) => {
@@ -240,11 +252,11 @@ for (const cancel of [false, true]) {
       import { writeFileSync } from 'node:fs'
       import { processRunner } from ${JSON.stringify(new URL('../../src/command_runner.ts', import.meta.url).href)}
       const runner = processRunner({ stream: true, commandGroups: true })
+      process.once('SIGTERM', () => { void runner.stopRunning() })
+      writeFileSync('supervisor', String(process.pid) + '\\n')
       const command = runner.run(process.execPath, ['-e', ${JSON.stringify(installer)}], {
         cwd: process.cwd(), env: process.env, interactive: true
       }).catch((error) => { if (!${cancel}) throw error })
-      process.once('SIGTERM', () => { void runner.stopRunning() })
-      writeFileSync('supervisor', String(process.pid))
       await command
     `
       )
@@ -270,7 +282,7 @@ for (const cancel of [false, true]) {
             () => existsSync(join(cwd, 'worker-ready')),
             'The prompt did not start its worker'
           )
-          process.kill(Number(readFileSync(join(cwd, 'supervisor'), 'utf8')), 'SIGTERM')
+          process.kill(readFixturePid(join(cwd, 'supervisor')), 'SIGTERM')
         }
         assert.deepEqual(
           await Promise.race([closed, delay(2500, 'pending', { ref: false })]),
