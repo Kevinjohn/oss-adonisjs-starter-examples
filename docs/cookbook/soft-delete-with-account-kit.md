@@ -23,19 +23,17 @@ export default class User extends compose(UserSchema, withAuthFinder(hash), with
 
 <!-- source: apps/hypermedia/start/routes.ts -->
 ```ts
-// Self-deletion manages the native account, including its confirmation form.
-router
-  .group(() => {
-    router.get('account/delete', [controllers.AccountDeletion, 'show']).as('account_deletion.show')
+    // Self-deletion manages the native account, including its confirmation form.
     router
-      .post('account/delete', [controllers.AccountDeletion, 'destroy'])
-      .as('account_deletion.destroy')
-  })
-  .use([
-    middleware.browserWriteOrigin(),
-    middleware.accountKitBlocker(),
-    middleware.auth({ guards: ['web'] }),
-  ])
+      .group(() => {
+        router
+          .get('account/delete', [controllers.AccountDeletion, 'show'])
+          .as('account_deletion.show')
+        router
+          .post('account/delete', [controllers.AccountDeletion, 'destroy'])
+          .as('account_deletion.destroy')
+      })
+      .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
 ```
 
 <!-- prettier-ignore-end -->
@@ -75,14 +73,16 @@ The controller captures the raw guard's credential and rechecks it inside the de
 
 <!-- source: apps/hypermedia/start/routes.ts -->
 ```ts
-router
-  .group(() => {
-    router.get('admin/deleted-users', [controllers.DeletedUsers, 'index']).as('deleted_users.index')
     router
-      .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
-      .as('deleted_users.restore')
-  })
-  .use([middleware.browserWriteOrigin(), middleware.auth()])
+      .group(() => {
+        router
+          .get('admin/deleted-users', [controllers.DeletedUsers, 'index'])
+          .as('deleted_users.index')
+        router
+          .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
+          .as('deleted_users.restore')
+      })
+      .use(middleware.auth())
 ```
 
 <!-- prettier-ignore-end -->
