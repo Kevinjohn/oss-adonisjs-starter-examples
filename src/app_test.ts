@@ -28,6 +28,7 @@ export interface AppTestOptions {
   kit: string
   installBrowsers: boolean
   runner: CommandRunner
+  signal?: AbortSignal
   /** Resolves when the owned endpoint answers, rejects after the timeout. */
   waitForUrl: typeof waitForUrl
   port?: number
@@ -85,22 +86,44 @@ export async function waitForUrl(
  * Installs, checks and tests one app in a private copy under `tmp/test-app/`.
  */
 export async function testApp(options: AppTestOptions): Promise<void> {
+  options.signal?.throwIfAborted()
   if (!(SUPPORTED_KITS as readonly string[]).includes(options.kit)) {
     throw new SandboxError(`Unknown kit ${options.kit}`)
   }
   const source = resolve(options.root, 'apps', options.kit)
   if (!existsSync(join(source, 'package.json'))) throw new SandboxError(`No app at ${source}`)
+  const database = {
+    DB_CONNECTION: process.env.DB_CONNECTION,
+    DB_HOST: process.env.DB_HOST,
+    DB_PORT: process.env.DB_PORT,
+    DB_USER: process.env.DB_USER,
+    DB_PASSWORD: process.env.DB_PASSWORD,
+    DB_DATABASE: process.env.DB_DATABASE,
+    DB_TEST_DATABASE: process.env.DB_TEST_DATABASE,
+  }
+  if (
+    database.DB_CONNECTION === 'postgres' &&
+    (!database.DB_DATABASE?.trim() ||
+      !database.DB_TEST_DATABASE?.trim() ||
+      database.DB_DATABASE === database.DB_TEST_DATABASE)
+  ) {
+    throw new SandboxError(
+      'PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE'
+    )
+  }
   const copies = join(options.root, 'tmp', 'test-app')
   mkdirSync(copies, { recursive: true })
   const app = mkdtempSync(join(copies, `${options.kit}-`))
 
   const env = createCommandEnvironment({
+    ...database,
     // Lets an old locked Playwright run on a host it does not recognise; CI never sets it.
     PLAYWRIGHT_HOST_PLATFORM_OVERRIDE: process.env.PLAYWRIGHT_HOST_PLATFORM_OVERRIDE,
     PORT: options.port?.toString(),
     APP_URL: options.port === undefined ? undefined : `http://127.0.0.1:${options.port}`,
   })
   const run = (command: string, args: string[], onOutput?: (chunk: string) => void) => {
+    options.signal?.throwIfAborted()
     options.log(`$ ${[command, ...args].join(' ')}`)
     return options.runner.run(command, args, { cwd: app, env, onOutput })
   }
@@ -154,6 +177,10 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       // A response from another listener on this port cannot satisfy this run's probe.
       const readinessPath = `/@starter-runner/${randomUUID()}`
       const controller = new AbortController()
+      const signal = options.signal
+        ? AbortSignal.any([options.signal, controller.signal])
+        : controller.signal
+      signal.throwIfAborted()
       options.log(`$ vite --host 127.0.0.1 --port ${port} --strictPort`)
       vite = options.runner.start(process.execPath, [VITE_SCRIPT, String(port), readinessPath], {
         cwd: app,
@@ -165,7 +192,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
             throw error
           }),
           options.waitForUrl(`http://127.0.0.1:${port}${readinessPath}`, 30_000, {
-            signal: controller.signal,
+            signal,
             expectedReadiness: readinessPath,
           }),
         ])

@@ -139,6 +139,90 @@ test.group('test:app', (group) => {
     })
   }
 
+  test('passes PostgreSQL settings to development and test subprocesses', async ({ assert }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    const fake = fakeRunner()
+    const database = {
+      DB_CONNECTION: 'postgres',
+      DB_HOST: '127.0.0.1',
+      DB_PORT: '55436',
+      DB_USER: 'starter',
+      DB_PASSWORD: 'starter',
+      DB_DATABASE: 'starter_api',
+      DB_TEST_DATABASE: 'starter_api_test',
+    }
+    const original = Object.fromEntries(Object.keys(database).map((key) => [key, process.env[key]]))
+    Object.assign(process.env, database)
+    try {
+      await testApp({
+        root: world.sandboxRoot,
+        kit: 'api',
+        installBrowsers: false,
+        runner: fake.runner,
+        waitForUrl: async () => {},
+        log: () => {},
+      })
+      for (const command of ['migration:run', 'test']) {
+        const call = fake.calls.find(({ args }) => args.includes(command))
+        assert.exists(call)
+        assert.include(call?.env, database)
+      }
+
+      process.env.DB_TEST_DATABASE = database.DB_DATABASE
+      const unsafe = fakeRunner()
+      await assert.rejects(
+        () =>
+          testApp({
+            root: world.sandboxRoot,
+            kit: 'api',
+            installBrowsers: false,
+            runner: unsafe.runner,
+            waitForUrl: async () => {},
+            log: () => {},
+          }),
+        exactly('PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE')
+      )
+      assert.lengthOf(unsafe.calls, 0)
+    } finally {
+      for (const [key, value] of Object.entries(original)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    }
+  })
+
+  test('stops Vite and removes the app copy when interrupted during readiness', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, { '@japa/browser-client': '^2.0.0' })
+    const fake = fakeRunner()
+    const controller = new AbortController()
+    const probing = Promise.withResolvers<void>()
+    const appCheck = testApp({
+      root: world.sandboxRoot,
+      kit: 'inertia-react',
+      installBrowsers: false,
+      runner: fake.runner,
+      signal: controller.signal,
+      waitForUrl: async (_url, _timeout, options) => {
+        probing.resolve()
+        await new Promise<void>((_resolve, reject) => {
+          const signal = options?.signal
+          signal?.addEventListener('abort', () => reject(signal.reason), { once: true })
+        })
+      },
+      log: () => {},
+    })
+
+    await probing.promise
+    controller.abort(new Error('App check interrupted'))
+    await assert.rejects(() => appCheck, exactly('App check interrupted'))
+    assert.lengthOf(fake.started, 1)
+    assert.deepEqual(fake.stopped, fake.started)
+    assert.isFalse(fake.calls.some(({ args }) => args.includes('test')))
+    assert.isFalse(existsSync(fake.calls[0].cwd))
+  })
+
   test('keeps overlapping copies private and removes only owned files', async ({ assert }) => {
     writeApp(world.sandboxRoot)
     const copies = join(world.sandboxRoot, 'tmp/test-app')

@@ -147,5 +147,8 @@ test.group('account kit with soft delete', (group) => {
     current.assertStatus(200)
     const retried = await authenticate(client.visit('account.account_deletion.destroy'), credential)
     retried.assertStatus(204)
-  }).skip(env.get('DB_CONNECTION') !== 'sqlite', 'Failure injection uses a SQLite trigger')
+  }).skip(
+    env.get('DB_CONNECTION', 'sqlite') !== 'sqlite',
+    'Failure injection uses a SQLite trigger'
+  )
 })

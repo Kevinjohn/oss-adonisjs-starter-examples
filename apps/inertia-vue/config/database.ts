@@ -1,11 +1,33 @@
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
 import { defineConfig } from '@adonisjs/lucid'
+import { lstatSync, statSync } from 'node:fs'
+
+const testing = app.inTest
+const demoSqlite = app.tmpPath('db.sqlite3')
+const testSqlite = app.tmpPath('test.sqlite3')
+
+const testFile =
+  testing && env.get('DB_CONNECTION', 'sqlite') === 'sqlite'
+    ? lstatSync(testSqlite, { throwIfNoEntry: false })
+    : undefined
+if (testFile) {
+  if (testFile.isSymbolicLink()) throw new Error('SQLite test database must not be a symlink')
+  if (lstatSync(demoSqlite, { throwIfNoEntry: false })) {
+    const selected = statSync(testSqlite)
+    const demoFile = statSync(demoSqlite)
+    if (selected.dev === demoFile.dev && selected.ino === demoFile.ino) {
+      throw new Error('SQLite test database must differ from the demo database')
+    }
+  }
+}
+const postgresDatabase = testing ? env.get('DB_TEST_DATABASE') : env.get('DB_DATABASE')
 
 const dbConfig = defineConfig({
   /**
    * Default connection used for all queries.
    */
-  connection: 'sqlite',
+  connection: env.get('DB_CONNECTION', 'sqlite'),
 
   connections: {
     /**
@@ -15,10 +37,15 @@ const dbConfig = defineConfig({
       client: 'better-sqlite3',
 
       connection: {
-        /**
-         * Database file location.
-         */
-        filename: app.tmpPath('db.sqlite3'),
+        filename: testing ? testSqlite : demoSqlite,
+      },
+      pool: {
+        min: 1,
+        max: 1,
+        afterCreate(connection, callback) {
+          connection.pragma('foreign_keys = ON')
+          callback(null, connection)
+        },
       },
 
       /**
@@ -40,108 +67,37 @@ const dbConfig = defineConfig({
       },
 
       schemaGeneration: {
+        /**
+         * Enable schema generation from Lucid models.
+         */
         enabled: true,
+
+        /**
+         * Custom schema rules file paths.
+         */
         rulesPaths: ['./database/schema_rules.js'],
       },
     },
 
     /**
      * PostgreSQL connection.
-     * Install package to switch: pnpm add pg
      */
-    // pg: {
-    //   client: 'pg',
-    //   connection: {
-    //     host: env.get('DB_HOST'),
-    //     port: env.get('DB_PORT'),
-    //     user: env.get('DB_USER'),
-    //     password: env.get('DB_PASSWORD'),
-    //     database: env.get('DB_DATABASE'),
-    //   },
-    //   migrations: {
-    //     disableRollbacksInProduction: true,
-    //     naturalSort: true,
-    //     paths: ['database/migrations'],
-    //   },
-    //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
-    //   },
-    //   debug: app.inDev,
-    // },
-
-    /**
-     * MySQL / MariaDB connection.
-     * Install package to switch: pnpm add mysql2
-     */
-    // mysql: {
-    //   client: 'mysql2',
-    //   connection: {
-    //     host: env.get('DB_HOST'),
-    //     port: env.get('DB_PORT'),
-    //     user: env.get('DB_USER'),
-    //     password: env.get('DB_PASSWORD'),
-    //     database: env.get('DB_DATABASE'),
-    //   },
-    //   migrations: {
-    //     disableRollbacksInProduction: true,
-    //     naturalSort: true,
-    //     paths: ['database/migrations'],
-    //   },
-    //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
-    //   },
-    //   debug: app.inDev,
-    // },
-
-    /**
-     * Microsoft SQL Server connection.
-     * Install package to switch: pnpm add tedious
-     */
-    // mssql: {
-    //   client: 'mssql',
-    //   connection: {
-    //     server: env.get('DB_HOST'),
-    //     port: env.get('DB_PORT'),
-    //     user: env.get('DB_USER'),
-    //     password: env.get('DB_PASSWORD'),
-    //     database: env.get('DB_DATABASE'),
-    //   },
-    //   migrations: {
-    //     disableRollbacksInProduction: true,
-    //     naturalSort: true,
-    //     paths: ['database/migrations'],
-    //   },
-    //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
-    //   },
-    //   debug: app.inDev,
-    // },
-
-    /**
-     * libSQL (Turso) connection.
-     * Install package to switch: pnpm add @libsql/client
-     */
-    // libsql: {
-    //   client: 'libsql',
-    //   connection: {
-    //     url: env.get('LIBSQL_URL'),
-    //     authToken: env.get('LIBSQL_AUTH_TOKEN'),
-    //   },
-    //   useNullAsDefault: true,
-    //   migrations: {
-    //     disableRollbacksInProduction: true,
-    //     naturalSort: true,
-    //     paths: ['database/migrations'],
-    //   },
-    //   schemaGeneration: {
-    //     enabled: true,
-    //     rulesPaths: ['./database/schema_rules.js'],
-    //   },
-    //   debug: app.inDev,
-    // },
+    postgres: {
+      client: 'pg',
+      connection: {
+        host: env.get('DB_HOST'),
+        port: env.get('DB_PORT'),
+        user: env.get('DB_USER'),
+        password: env.get('DB_PASSWORD') || undefined,
+        database: postgresDatabase,
+      },
+      migrations: {
+        disableRollbacksInProduction: true,
+        naturalSort: true,
+        paths: ['database/migrations'],
+      },
+      debug: app.inDev,
+    },
   },
 })
 

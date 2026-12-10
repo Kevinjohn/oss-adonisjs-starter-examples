@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add PostgreSQL 16 configuration and CI coverage for all four examples while retaining SQLite as
+  the default. Add `pnpm test:pg` for Docker-backed app checks. PostgreSQL coverage for the
+  guarded-note example depends on a PostgreSQL-capable Request Deduplication release.
+
 ## v0.24.0
 
 - Add the [Inertia React starter](starters/inertia-react/README.md) for new applications (#112).

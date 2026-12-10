@@ -109,19 +109,42 @@ test.group('soft delete', (group) => {
     await session.login(member.email, password)
     await session.props('/account/delete')
     const before = await revision(member)
-    await database.rawQuery(`
-      CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
-      WHEN EXISTS (
+    const postgres = database.connection().dialect.name === 'postgres'
+    const revokingDeletedAccount = `
+      EXISTS (
         SELECT 1 FROM users
         WHERE id = OLD.user_id AND deleted_at IS NOT NULL AND credentials_changed_at IS NOT NULL
       ) AND NOT EXISTS (SELECT 1 FROM memberships WHERE user_id = OLD.user_id)
-      BEGIN SELECT RAISE(ABORT, 'soft delete credential revocation refused'); END
-    `)
+    `
+    await database.rawQuery(
+      postgres
+        ? `
+          CREATE FUNCTION reject_soft_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN
+            IF ${revokingDeletedAccount} THEN
+              RAISE EXCEPTION 'soft delete credential revocation refused';
+            END IF;
+            RETURN OLD;
+          END;
+          $$;
+          CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
+          FOR EACH ROW EXECUTE FUNCTION reject_soft_delete()
+        `
+        : `
+          CREATE TRIGGER reject_soft_delete BEFORE DELETE ON account_sessions
+          WHEN ${revokingDeletedAccount}
+          BEGIN SELECT RAISE(ABORT, 'soft delete credential revocation refused'); END
+        `
+    )
     try {
       const failed = await session.request('/account/delete', {})
       assert.equal(failed.status, 500)
     } finally {
-      await database.rawQuery('DROP TRIGGER reject_soft_delete')
+      await database.rawQuery(
+        postgres
+          ? 'DROP TRIGGER reject_soft_delete ON account_sessions; DROP FUNCTION reject_soft_delete()'
+          : 'DROP TRIGGER reject_soft_delete'
+      )
     }
 
     assert.isNotNull(await User.find(member.id))

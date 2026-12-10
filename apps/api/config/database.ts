@@ -8,7 +8,7 @@ const demoSqlite = app.tmpPath('db.sqlite3')
 const testSqlite = app.tmpPath('test-db.sqlite3')
 
 const testFile =
-  testing && env.get('DB_CONNECTION') === 'sqlite'
+  testing && env.get('DB_CONNECTION', 'sqlite') === 'sqlite'
     ? lstatSync(testSqlite, { throwIfNoEntry: false })
     : undefined
 if (testFile) {
@@ -27,7 +27,7 @@ const dbConfig = defineConfig({
   /**
    * Default connection used for all queries.
    */
-  connection: env.get('DB_CONNECTION'),
+  connection: env.get('DB_CONNECTION', 'sqlite'),
 
   connections: {
     /**

@@ -20,16 +20,35 @@ runCli(async () => {
     },
   })
   if (!values.kit) throw new SandboxError('Pass --kit <kit>')
-  await testApp({
-    root: SANDBOX_ROOT,
-    kit: values.kit,
-    installBrowsers: values['install-browsers'],
-    productionAssets: values['production-assets'],
-    port: parsePort(values.port, '--port'),
-    vitePort: parsePort(values['vite-port'], '--vite-port'),
-    runner: processRunner({ stream: true }),
-    waitForUrl,
-    log: (line) => console.log(line),
-  })
-  return true
+  const runner = processRunner({ stream: true })
+  const controller = new AbortController()
+  let stopping: Promise<void> | undefined
+  const stop = () => {
+    if (controller.signal.aborted) return
+    controller.abort(new SandboxError('App check interrupted'))
+    stopping = runner.stopRunning()
+    // The finally block awaits the stop and reports failures.
+    void stopping.catch(() => {})
+  }
+  process.once('SIGINT', stop)
+  process.once('SIGTERM', stop)
+  try {
+    await testApp({
+      root: SANDBOX_ROOT,
+      kit: values.kit,
+      installBrowsers: values['install-browsers'],
+      productionAssets: values['production-assets'],
+      port: parsePort(values.port, '--port'),
+      vitePort: parsePort(values['vite-port'], '--vite-port'),
+      runner,
+      signal: controller.signal,
+      waitForUrl,
+      log: (line) => console.log(line),
+    })
+    return true
+  } finally {
+    process.off('SIGINT', stop)
+    process.off('SIGTERM', stop)
+    await stopping
+  }
 })

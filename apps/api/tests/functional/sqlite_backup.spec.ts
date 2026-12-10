@@ -73,5 +73,8 @@ test.group('SQLite backup', (group) => {
     )
     assert.equal(archive.verify(newer).name, newer)
     archive.acquireLock().release()
-  }).skip(env.get('DB_CONNECTION') !== 'sqlite', 'The backup command uses a SQLite database')
+  }).skip(
+    env.get('DB_CONNECTION', 'sqlite') !== 'sqlite',
+    'The backup command uses a SQLite database'
+  )
 })

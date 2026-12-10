@@ -9,6 +9,9 @@
   },
   "scripts": {
     "test:app": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_app.ts",
+    "test:pg": "bash bin/pg.sh test",
+    "pg:start": "bash bin/pg.sh start",
+    "pg:stop": "bash bin/pg.sh stop",
     "test:starter": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_starter.ts",
     "test:e2e:all": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_e2e.ts",
     "test:rc": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_e2e.ts --rc",

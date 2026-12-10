@@ -24,7 +24,7 @@ const env = await Env.create(new URL('../', import.meta.url), {
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
   SQLITE_BACKUP_DIRECTORY: Env.schema.string.optional(),
-  DB_CONNECTION: Env.schema.enum(['sqlite', 'postgres'] as const),
+  DB_CONNECTION: Env.schema.enum.optional(['sqlite', 'postgres'] as const),
   DB_HOST: Env.schema.string.optional(),
   DB_PORT: Env.schema.number.optional(),
   DB_USER: Env.schema.string.optional(),
@@ -64,14 +64,14 @@ function isValidDatabaseName(name: string | undefined): name is string {
   )
 }
 const testDatabase = env.get('DB_TEST_DATABASE')
-if (env.get('NODE_ENV') === 'test' && env.get('DB_CONNECTION') === 'postgres') {
+if (env.get('NODE_ENV') === 'test' && env.get('DB_CONNECTION', 'sqlite') === 'postgres') {
   if (!isValidDatabaseName(ordinaryDatabaseFromLaunch)) {
     throw new Error('PostgreSQL tests require an exported, nonblank ordinary DB_DATABASE')
   }
   if (!isValidDatabaseName(testDatabase)) {
     throw new Error('PostgreSQL tests require an explicit, valid DB_TEST_DATABASE')
   }
-  if (testDatabase === ordinaryDatabaseFromLaunch) {
+  if (testDatabase === ordinaryDatabaseFromLaunch || testDatabase === env.get('DB_DATABASE')) {
     throw new Error('DB_TEST_DATABASE must differ from ordinary DB_DATABASE')
   }
 }
