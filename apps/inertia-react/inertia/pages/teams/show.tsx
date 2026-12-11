@@ -1,4 +1,5 @@
 import { Form } from '@adonisjs/inertia/react'
+import MasqueradeContextField from '~/components/masquerade_context_field'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
@@ -29,6 +30,7 @@ export default function TeamShow({
           <Form route="teams.update" routeParams={{ scopeId: team.id }}>
             {({ errors, processing }) => (
               <div className="auth__form">
+                <MasqueradeContextField />
                 <div className="field">
                   <label className="field__label" htmlFor="name">
                     Team name

@@ -5,7 +5,16 @@ import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/h
 import { errors as shieldErrors } from '@adonisjs/shield'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
+import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
+
+/** Only a caller that names HTML in `Accept` is a browser; any-type and JSON callers keep JSON. */
+function acceptsHtml(request: HttpContext['request']) {
+  const namesHtml = request
+    .types()
+    .some((type) => type === 'text/html' || type === 'application/xhtml+xml')
+  return namesHtml && request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+}
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
@@ -34,11 +43,41 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     },
   }
 
+  /** A page that was out of date is an expected refusal, not a fault to log. */
+  protected ignoreCodes = ['E_MASQUERADE_CONTEXT_CHANGED', 'E_MASQUERADE_CONTEXT_REQUIRED']
+
   /**
    * The method is used for handling errors and returning
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Masquerade refuses a write from a page rendered before masquerade started or ended (409), or
+    // one without a context token (428). JSON callers keep the package's 409/428 body. Nothing is
+    // re-flashed: the old input may belong to the other mode.
+    if (
+      error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED &&
+      ctx.session &&
+      acceptsHtml(ctx.request)
+    ) {
+      // The page may belong to an account this mode cannot open; the dashboard always opens.
+      ctx.session.flash(
+        'error',
+        'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
+      )
+      return ctx.response.redirect().toRoute('dashboard')
+    }
+    if (
+      error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED &&
+      ctx.session &&
+      acceptsHtml(ctx.request)
+    ) {
+      // The mode did not change, so the page reloads with the current token.
+      ctx.session.flash(
+        'error',
+        'This page was out of date, so your change was not saved. Review the page and try again.'
+      )
+      return ctx.response.redirect().back()
+    }
     // Shield's own handler re-flashes every field except snake_case password names, which would
     // store this app's camelCase password fields in the session.
     if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN && ctx.session) {

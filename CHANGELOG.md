@@ -11,6 +11,12 @@
 - Keep Account Kit user providers visible to `account-kit:setup`. Configure each example's
   Masquerade store on the database connection selected at boot.
 - Enforce password-confirmation timestamp ordering in the three browser apps on both databases.
+- Enforce Masquerade context in the three browser apps and the Inertia React starter
+  (`contextEnforcement: 'enforce'`, #113). Team rename and deleted-account restore forms send the
+  context token their page was rendered with. A write without it, or from a page rendered before
+  masquerade started or stopped, is refused with a message explaining why. A missing token returns
+  the browser to the page; a stale one opens the dashboard, so it never lands on a page the current
+  mode cannot open.
 
 ## v0.24.0
 

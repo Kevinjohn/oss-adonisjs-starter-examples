@@ -61,7 +61,7 @@ export default defineConfig<User, HttpContext>({
     const { default: db } = await import('@adonisjs/lucid/services/db')
     return new LucidControlStore(db.connection())
   },
-  contextEnforcement: 'report',
+  contextEnforcement: 'enforce',
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',
   retention: 'host-managed',

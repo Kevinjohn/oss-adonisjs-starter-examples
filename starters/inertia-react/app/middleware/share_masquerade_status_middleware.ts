@@ -17,6 +17,8 @@ export default class ShareMasqueradeStatusMiddleware {
     // Auth admission is memoized for this request. Share its projection so the
     // status UI cannot observe a newer mode than the handler was admitted under.
     const { view: masquerade } = await runtime.admit(ctx)
+    // The page carries this mode's context token, so no shared cache may keep it.
+    ctx.response.header('Cache-Control', 'private, no-store')
     // Sound because SharedContext only adds optional fields, and each one is checked before use.
     const sharedContext = ctx as SharedContext
     sharedContext.view?.share({ masquerade })

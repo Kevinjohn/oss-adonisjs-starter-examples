@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
@@ -10,6 +10,10 @@ import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { FormSession } from '#tests/helpers/form_session'
 
 const password = 'CombinedPass123!'
+const outOfDate =
+  'This page was out of date, so your change was not saved. Review the page and try again.'
+const modeChanged =
+  'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -19,7 +23,7 @@ test.group('masquerade with access control', (group) => {
     const owner = await User.create({ email: 'owner@example.test', password })
     const viewer = await User.create({ email: 'viewer@example.test', password })
     const editor = await User.create({ email: 'editor@example.test', password })
-    const team = await new TransactionManager(db).run(async (trx) => {
+    const team = await new TransactionManager(database).run(async (trx) => {
       const created = await Team.create({ name: 'Rockets' }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
@@ -61,7 +65,13 @@ test.group('masquerade with access control', (group) => {
   /** Submits the rename form, asking for JSON:API so a refusal carries its code. */
   async function rename(session: FormSession, teamId: number, name: string) {
     await session.request(`/teams/${teamId}`)
-    return session.request(`/teams/${teamId}`, { name }, 'application/vnd.api+json')
+    // The page's own forms carry the context token it was rendered with.
+    const context = session.field('_masqueradeContext') ?? ''
+    return session.request(
+      `/teams/${teamId}`,
+      { name, _masqueradeContext: context },
+      'application/vnd.api+json'
+    )
   }
 
   async function teamName(teamId: number) {
@@ -105,5 +115,49 @@ test.group('masquerade with access control', (group) => {
     assert.equal(outside.status, 403)
     const forbidden = (await outside.json()) as { errors: Array<{ code: string }> }
     assert.equal(forbidden.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
+  })
+
+  test('a write without the page context token, or from before a mode change, is refused', async ({
+    assert,
+    db,
+  }) => {
+    const { operator, editor, team } = await createTeam()
+    const session = new FormSession()
+    await session.login(operator.email, password)
+    await actAs(session, editor)
+
+    await session.request(`/teams/${team.id}`)
+    const missing = await session.request(`/teams/${team.id}`, { name: 'No context' })
+    assert.equal(missing.status, 302)
+    await session.request(missing.headers.get('location')!)
+    assert.include(session.html, outOfDate)
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
+
+    // A JSON caller keeps the package's own answer.
+    const json = await session.request(
+      `/teams/${team.id}`,
+      { name: 'No context' },
+      'application/json'
+    )
+    assert.equal(json.status, 428)
+    const required = (await json.json()) as { errors: Array<{ code: string }> }
+    assert.equal(required.errors[0].code, 'E_MASQUERADE_CONTEXT_REQUIRED')
+    // So does a caller that names no type, such as a script sending `*/*`.
+    const anyType = await session.request(`/teams/${team.id}`, { name: 'No context' }, '*/*')
+    assert.equal(anyType.status, 428)
+
+    // The rename form was rendered during the masquerade, which then ends in another tab.
+    await session.request(`/teams/${team.id}`)
+    const rendered = session.field('_masqueradeContext')!
+    await stop(session)
+    const stale = await session.request(`/teams/${team.id}`, {
+      name: 'Stale',
+      _masqueradeContext: rendered,
+    })
+    // The operator is not on this team, so going back would answer 403; the dashboard opens.
+    assert.equal(stale.headers.get('location'), '/dashboard')
+    await session.request('/dashboard')
+    assert.include(session.html, modeChanged)
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
   })
 })

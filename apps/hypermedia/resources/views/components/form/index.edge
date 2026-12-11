@@ -12,6 +12,10 @@
 }}>
   @if(formProps.method !== 'GET')
     {{ csrfField() }}
+    {{-- Effective-guard pages share the context token this page was rendered with. --}}
+    @if(masqueradeContextField)
+      {{{ masqueradeContextField() }}}
+    @end
   @end
   {{{ await $slots.main() }}}
 </form>

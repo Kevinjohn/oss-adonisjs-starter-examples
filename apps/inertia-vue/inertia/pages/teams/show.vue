@@ -2,6 +2,7 @@
 import { Form } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AppLayout from '~/layouts/app.vue'
+import MasqueradeContextField from '~/components/masquerade_context_field.vue'
 defineOptions({ layout: AppLayout })
 defineProps<{
   team: { id: number; name: string }
@@ -28,6 +29,7 @@ defineProps<{
       <h2>Rename the team</h2>
       <Form v-slot="{ errors, processing }" route="teams.update" :params="{ scopeId: team.id }">
         <div class="auth__form">
+          <MasqueradeContextField />
           <div class="field">
             <label class="field__label" for="name">Team name</label>
             <input

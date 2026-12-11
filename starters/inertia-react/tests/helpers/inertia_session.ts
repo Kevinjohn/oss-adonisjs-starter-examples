@@ -61,6 +61,7 @@ export class InertiaSession {
       version: string
       props: Props
       flash?: Record<string, unknown>
+      clearHistory?: boolean
     }
     this.#version = page.version
     return page

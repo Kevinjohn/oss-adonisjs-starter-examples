@@ -64,7 +64,9 @@ test.group('soft delete', (group) => {
     await admin.login('admin@example.test', password)
     await admin.request('/admin/deleted-users')
     assert.include(admin.html, 'member@example.test')
-    const restored = await admin.request(`/admin/deleted-users/${member.id}/restore`, {})
+    const restored = await admin.request(`/admin/deleted-users/${member.id}/restore`, {
+      _masqueradeContext: admin.field('_masqueradeContext') ?? '',
+    })
     assert.equal(restored.headers.get('location'), '/admin/deleted-users')
     assert.isNotNull(await User.find(member.id))
     for (const previous of [firstCookie!, secondCookie!]) {
@@ -172,7 +174,9 @@ test.group('soft delete', (group) => {
     const listed = await member.request('/admin/deleted-users')
     assert.equal(listed.status, 403)
     await member.request('/dashboard')
-    const refused = await member.request(`/admin/deleted-users/${deleted.id}/restore`, {})
+    const refused = await member.request(`/admin/deleted-users/${deleted.id}/restore`, {
+      _masqueradeContext: member.field('_masqueradeContext') ?? '',
+    })
     assert.equal(refused.status, 403)
     assert.isNull(await User.find(deleted.id))
 
