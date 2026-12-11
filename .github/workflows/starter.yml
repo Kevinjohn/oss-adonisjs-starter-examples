@@ -1,8 +1,9 @@
 name: starter
 
 on:
-  pull_request:
-    paths: &paths
+  push:
+    branches: [main]
+    paths:
       - 'starters/**'
       - 'src/**'
       - 'bin/**'
@@ -10,12 +11,13 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/starter.yml'
-  push:
-    branches: [main]
-    paths: *paths
   schedule:
     - cron: '0 4 * * 1'
   workflow_dispatch:
+
+concurrency:
+  group: starter-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read

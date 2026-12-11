@@ -1,8 +1,9 @@
 name: apps
 
 on:
-  pull_request:
-    paths: &paths
+  push:
+    branches: [main]
+    paths:
       - 'apps/**'
       - 'src/**'
       - 'bin/**'
@@ -11,12 +12,13 @@ on:
       - 'pnpm-workspace.yaml'
       - '.gitattributes'
       - '.github/workflows/apps.yml'
-  push:
-    branches: [main]
-    paths: *paths
   schedule:
     - cron: '0 4 * * 1'
   workflow_dispatch:
+
+concurrency:
+  group: apps-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
