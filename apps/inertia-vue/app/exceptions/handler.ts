@@ -22,7 +22,7 @@ function formatAccountErrorMessage(error: InstanceType<typeof errors.E_ACCOUNT_K
   return 'Something went wrong. Please try again.'
 }
 
-/** Only a caller that names HTML in `Accept` is a browser; `*/*` and JSON callers keep JSON. */
+/** Only a caller that names HTML in `Accept` is a browser; any-type and JSON callers keep JSON. */
 function acceptsHtml(request: HttpContext['request']) {
   const namesHtml = request
     .types()

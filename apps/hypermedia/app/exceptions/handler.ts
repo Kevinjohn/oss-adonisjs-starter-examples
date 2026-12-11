@@ -8,7 +8,7 @@ import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
 
-/** Only a caller that names HTML in `Accept` is a browser; `*/*` and JSON callers keep JSON. */
+/** Only a caller that names HTML in `Accept` is a browser; any-type and JSON callers keep JSON. */
 function acceptsHtml(request: HttpContext['request']) {
   const namesHtml = request
     .types()
