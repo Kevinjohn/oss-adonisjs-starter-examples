@@ -19,7 +19,7 @@ As a configured support operator, I want to end the active mode so that subseque
 - Browser route runs on the raw operator session. API control route authenticates with the raw API guard and applies its stop limiter.
 - With a valid context and an idle or absent mode, the service returns idle without changing revision and records `control_noop` in the audit trail. API responds `200` with mode state; the browser adapter flashes completion and redirects. The audit outcome is not an additional response field.
 - For an active mode, the service ends it and rotates context. An expired mode is cleared with an expired audit outcome instead of a normal stopped outcome. Browser success redirects to `/masquerade/accounts`; API returns `200` mode state.
-- Both browser and API controls refuse missing or stale context, regardless of the browser's report setting for business requests. After a lost response, refresh `GET /masquerade` before another control action.
+- Both browser and API controls refuse missing or stale context, as business requests do. After a lost response, refresh `GET /masquerade` before another control action.
 - Stopping support does not sign the operator out or issue the target's credential.
 
 ## User flow

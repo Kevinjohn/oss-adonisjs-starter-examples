@@ -22,6 +22,14 @@ function formatAccountErrorMessage(error: InstanceType<typeof errors.E_ACCOUNT_K
   return 'Something went wrong. Please try again.'
 }
 
+/** Only a caller that names HTML in `Accept` is a browser; `*/*` and JSON callers keep JSON. */
+function acceptsHtml(request: HttpContext['request']) {
+  const namesHtml = request
+    .types()
+    .some((type) => type === 'text/html' || type === 'application/xhtml+xml')
+  return namesHtml && request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+}
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * In debug mode, the exception handler will display verbose errors
@@ -44,6 +52,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     '404': (_, { inertia }) => inertia.render('errors/not_found', {}),
     '500..599': (_, { inertia }) => inertia.render('errors/server_error', {}),
   }
+
+  /** A page that was out of date is an expected refusal, not a fault to log. */
+  protected ignoreCodes = ['E_MASQUERADE_CONTEXT_CHANGED', 'E_MASQUERADE_CONTEXT_REQUIRED']
 
   /**
    * Keep validation errors available to Inertia without storing submitted credentials. For plain
@@ -79,7 +90,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     if (
       (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED ||
         error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED) &&
-      ctx.request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+      acceptsHtml(ctx.request)
     ) {
       if (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED)
         ctx.session.flash('masqueradeClearHistory', true)

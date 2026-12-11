@@ -1,9 +1,10 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
-import Team from '#models/team'
+import { TeamFactory } from '#database/factories/team_factory'
+import { UserFactory } from '#database/factories/user_factory'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
@@ -25,12 +26,13 @@ test.group('masquerade in the browser', (group) => {
   test('a form rendered before masquerade starts in another tab is refused and reloaded', async ({
     visit,
     assert,
+    db,
   }) => {
     masqueradeOperatorEmails.add('operator@example.test')
-    const operator = await User.create({ email: 'operator@example.test', password })
-    const customer = await User.create({ email: 'customer@example.test', password })
-    const team = await new TransactionManager(db).run(async (trx) => {
-      const created = await Team.create({ name: 'Rockets' }, { client: trx })
+    const operator = await UserFactory.merge({ email: 'operator@example.test', password }).create()
+    const customer = await UserFactory.merge({ email: 'customer@example.test', password }).create()
+    const team = await new TransactionManager(database).run(async (trx) => {
+      const created = await TeamFactory.client(trx).merge({ name: 'Rockets' }).create()
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
         userId: operator.id,
@@ -67,15 +69,13 @@ test.group('masquerade in the browser', (group) => {
     await page.getByText(outOfDate).waitFor()
     await page.getByRole('status').filter({ hasText: 'You are viewing as account' }).waitFor()
     assert.equal(new URL(page.url()).pathname, `/teams/${team.id}`)
-    const unchanged = await Team.findOrFail(team.id)
-    assert.equal(unchanged.name, 'Rockets')
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
     // The reloaded page carries the current context, so a deliberate resubmission succeeds.
     await page.getByLabel('Team name').fill('Comets')
     await page.getByRole('button', { name: 'Rename team' }).click()
     await page.getByRole('heading', { name: 'Comets' }).waitFor()
-    const renamed = await Team.findOrFail(team.id)
-    assert.equal(renamed.name, 'Comets')
+    await db.assertHas('teams', { id: team.id, name: 'Comets' })
   })
 
   test('an operator starts, sees the banner, and stops', async ({ visit }) => {
@@ -154,7 +154,7 @@ test.group('masquerade in the browser', (group) => {
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await page.getByRole('heading', { name: 'Your dashboard is ready' }).waitFor()
     assert.equal(
-      await db.from('masquerade_modes').update({
+      await database.from('masquerade_modes').update({
         started_at: '2019-12-31T23:00:00.000Z',
         expires_at: '2020-01-01T00:00:00.000Z',
       }),
@@ -169,7 +169,7 @@ test.group('masquerade in the browser', (group) => {
     // Status hides the expired mode, but its context token safely clears it before a new start.
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await page.getByText('This page was out of date. Try again.', { exact: false }).waitFor()
-    const cleared = await db.from('masquerade_modes').first()
+    const cleared = await database.from('masquerade_modes').first()
     assert.equal(cleared.state, 'idle')
     assert.isNull(cleared.mode_id)
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()

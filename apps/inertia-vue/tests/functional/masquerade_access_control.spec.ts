@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
+import database from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
 import accessControl from '#config/access_control'
@@ -27,7 +27,7 @@ test.group('masquerade with access control', (group) => {
     const owner = await User.create({ email: 'owner@example.test', password })
     const viewer = await User.create({ email: 'viewer@example.test', password })
     const editor = await User.create({ email: 'editor@example.test', password })
-    const team = await new TransactionManager(db).run(async (trx) => {
+    const team = await new TransactionManager(database).run(async (trx) => {
       const created = await Team.create({ name: 'Rockets' }, { client: trx })
       await accessControl.memberships.createFirstMember({
         scopeId: created.id,
@@ -118,6 +118,7 @@ test.group('masquerade with access control', (group) => {
 
   test('a write without the page context token, or from before a mode change, is refused', async ({
     assert,
+    db,
   }) => {
     const { operator, editor, team } = await createTeam()
     const session = new InertiaSession()
@@ -136,7 +137,7 @@ test.group('masquerade with access control', (group) => {
     const missingPage = await recoveryPage(missing)
     assert.equal(missingPage.flash.error, outOfDate)
     assert.notEqual(missingPage.clearHistory, true)
-    assert.equal(await teamName(team.id), 'Rockets')
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
     // The rename form was rendered during the masquerade, which then ends in another tab.
     const rendered = await session.props<TeamProps>(`/teams/${team.id}`)
@@ -149,6 +150,6 @@ test.group('masquerade with access control', (group) => {
     assert.equal(stalePage.flash.error, outOfDate)
     // History from the other mode must not be restored.
     assert.isTrue(stalePage.clearHistory)
-    assert.equal(await teamName(team.id), 'Rockets')
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
   })
 })

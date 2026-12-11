@@ -8,6 +8,14 @@ import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
 import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
 
+/** Only a caller that names HTML in `Accept` is a browser; `*/*` and JSON callers keep JSON. */
+function acceptsHtml(request: HttpContext['request']) {
+  const namesHtml = request
+    .types()
+    .some((type) => type === 'text/html' || type === 'application/xhtml+xml')
+  return namesHtml && request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+}
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * In debug mode, the exception handler will display verbose errors
@@ -35,6 +43,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     },
   }
 
+  /** A page that was out of date is an expected refusal, not a fault to log. */
+  protected ignoreCodes = ['E_MASQUERADE_CONTEXT_CHANGED', 'E_MASQUERADE_CONTEXT_REQUIRED']
+
   /**
    * The method is used for handling errors and returning
    * response to the client
@@ -48,7 +59,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED ||
         error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED) &&
       ctx.session &&
-      ctx.request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+      acceptsHtml(ctx.request)
     ) {
       ctx.session.flash(
         'error',

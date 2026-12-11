@@ -175,6 +175,14 @@ test.group('masquerade with access control', (group) => {
     assert.notEqual(missingPage.clearHistory, true)
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
+    // A caller that does not name HTML, such as a script sending `*/*`, keeps the package's answer.
+    const script = await session.request(`/teams/${team.id}`, { name: 'No context' }, 'PUT', {
+      accept: '*/*',
+    })
+    assert.equal(script.status, 428)
+    const required = (await script.json()) as { errors: Array<{ code: string }> }
+    assert.equal(required.errors[0].code, 'E_MASQUERADE_CONTEXT_REQUIRED')
+
     // The rename form was rendered during the masquerade, which then ends in another tab.
     const rendered = await session.readProps<TeamProps>(`/teams/${team.id}`)
     await stop(session)
