@@ -16,17 +16,17 @@ deduplication, password confirmation and masquerade context headers — across f
 | [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                         |
 | [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                         |
 
-Every release tag (for example `v0.24.0`) pins a verified, tested combination of package versions
+Every release tag (for example `v0.25.0`) pins a verified, tested combination of package versions
 across all four apps.
 
 ## Start a new app
 
 Create an application from the [Inertia React starter](starters/inertia-react/README.md), a clean
-copy of the Inertia React stack without the example features and test hooks. The command below uses
-`v0.24.0`, the first release with the starter.
+copy of the Inertia React stack without the example features and test hooks. The
+[v0.25.0 changelog](CHANGELOG.md#v0250) lists the versions included in the starter.
 
 ```sh
-pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.24.0
+pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.25.0
 ```
 
 To add the packages to an application you already have, follow
@@ -86,7 +86,7 @@ exported `DB_DATABASE`. App checks migrate and truncate only the dedicated test 
 The Docker launcher compares the ordinary database's schema and data before and after each check.
 The release and changed-file matrices use SQLite for their disposable app copies.
 
-The guarded-note example runs on SQLite and PostgreSQL with Request Deduplication 0.11.0.
+The guarded-note example runs on SQLite and PostgreSQL with Request Deduplication 0.11.1.
 
 ## Verify a release candidate
 

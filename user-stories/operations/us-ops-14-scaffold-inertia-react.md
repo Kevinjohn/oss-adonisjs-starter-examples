@@ -4,7 +4,7 @@ As an application developer, I want to scaffold the released Inertia React start
 
 **Status:** Operator; the starter is available from release `v0.24.0` onward.
 **Access:** Developer with Node.js 24 or newer, pnpm, network access to the public GitHub repository and an empty destination directory.
-**Entry:** From a parent directory, run `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.24.0`.
+**Entry:** From a parent directory, run `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.25.0`.
 **Documentation:** [Starter README](../../starters/inertia-react/README.md), [getting started and deployment checklist](../../starters/inertia-react/docs/getting-started.md).
 **Source:** [Starter README at v0.24.0](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/v0.24.0/starters/inertia-react/README.md), [create-adonisjs CLI options at v3.4.1](https://github.com/adonisjs/create-adonisjs/blob/v3.4.1/README.md).
 
@@ -13,7 +13,7 @@ As an application developer, I want to scaffold the released Inertia React start
 | Input/control       | Kind                   | Required/default/conditions                                                                                                                                                                                     |
 | ------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `my-app`            | Destination argument   | Optional; in an interactive run the omitted destination prompts with `./adonisjs-app` as the default. The destination must be empty.                                                                            |
-| `-K` / `--kit`      | Starter source option  | An interactive run prompts if the kit is omitted; this command selects `github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.24.0`. `v0.24.0` is the first release containing this starter. |
+| `-K` / `--kit`      | Starter source option  | An interactive run prompts if the kit is omitted; this command selects `github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.25.0`. `v0.24.0` is the first release containing this starter. |
 | `--pkg`             | Package-manager option | Defaults to auto-detection; pnpm is selected by the `pnpm create` invocation.                                                                                                                                   |
 | `--skip-migrations` | Boolean option         | Omitted, so the generator runs migrations as part of scaffolding.                                                                                                                                               |
 | `--git-init`        | Boolean option         | Omitted; the command does not request Git repository initialization.                                                                                                                                            |
@@ -28,7 +28,7 @@ As an application developer, I want to scaffold the released Inertia React start
 
 ```mermaid
 flowchart TD
-    A["Choose an empty destination and run the v0.24.0 create command"] --> B{"Scaffold succeeds?"}
+    A["Choose an empty destination and run the v0.25.0 create command"] --> B{"Scaffold succeeds?"}
     B -->|No| C["Read the error, correct the cause, and retry with --verbose"]
     C --> D{"Destination is empty?"}
     D -->|No| E["Choose a different empty destination"]
@@ -44,7 +44,7 @@ Scope: public scaffold command through generator completion; the generator's int
 
 ```mermaid
 flowchart TD
-    A["pnpm create adonisjs@latest destination -K=starter#v0.24.0"] --> B["create-adonisjs resolves the selected kit and destination"]
+    A["pnpm create adonisjs@latest destination -K=starter#v0.25.0"] --> B["create-adonisjs resolves the selected kit and destination"]
     B --> C["Download into the destination and prepare the template"]
     C --> E["Install packages and prepare .env and APP_KEY"]
     E --> F["Run starter migrations"]
