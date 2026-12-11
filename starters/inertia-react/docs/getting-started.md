@@ -41,6 +41,12 @@ pnpm verify:routes
 outside the masquerade-aware guard, listed in `bin/verify_routes.ts`. A new route outside that
 guard fails until you review it and add it there.
 
+A form that writes through the masquerade-aware guard must render
+`<MasqueradeContextField />` from `inertia/components/masquerade_context_field.tsx`. It sends the
+context token the page was rendered with. Masquerade refuses a write without that token, or from a
+page rendered before masquerade started or stopped in another tab. The app then sends the browser
+back to the page with a message to review it and try again.
+
 This app owns its Account Kit integration: its controllers, routes and `config/account_kit.ts`.
 Do not run `node ace account-kit:setup --apply` on it; guided setup would take over those files.
 

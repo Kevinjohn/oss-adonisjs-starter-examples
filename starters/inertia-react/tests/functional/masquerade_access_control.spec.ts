@@ -14,7 +14,10 @@ const password = 'CombinedPass123!'
 
 type AccountsProps = { mode: { contextToken: string } }
 type AppProps = { user?: { email: string } }
-type TeamProps = { canWrite: boolean; canInvite: boolean }
+type TeamProps = { canWrite: boolean; canInvite: boolean; masquerade: { contextToken: string } }
+
+const outOfDate =
+  'This page was out of date, so your change was not saved. Review the page and try again.'
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -95,10 +98,14 @@ test.group('masquerade with access control', (group) => {
         ],
       })
     }
-    await session.readProps(`/teams/${team.id}`)
+    const viewerPage = await session.readProps<TeamProps>(`/teams/${team.id}`)
     // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash;
     // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
-    const refused = await session.request(`/teams/${team.id}`, { name: 'Viewer was here' }, 'PUT')
+    const refused = await session.request(
+      `/teams/${team.id}`,
+      { name: 'Viewer was here', _masqueradeContext: viewerPage.masquerade.contextToken },
+      'PUT'
+    )
     assert.equal(refused.status, 303)
     const after = await session.request(`/teams/${team.id}`)
     const page = (await after.json()) as { flash: { error?: string } }
@@ -107,8 +114,12 @@ test.group('masquerade with access control', (group) => {
     await stop(session)
 
     assert.equal(await actAs(session, editor), 'editor@example.test')
-    await session.readProps(`/teams/${team.id}`)
-    const renamed = await session.request(`/teams/${team.id}`, { name: 'Comets' }, 'PUT')
+    const renamePage = await session.readProps<TeamProps>(`/teams/${team.id}`)
+    const renamed = await session.request(
+      `/teams/${team.id}`,
+      { name: 'Comets', _masqueradeContext: renamePage.masquerade.contextToken },
+      'PUT'
+    )
     assert.equal(renamed.headers.get('location'), `/teams/${team.id}`)
     await db.assertHas('teams', { id: team.id, name: 'Comets' })
 
@@ -127,7 +138,7 @@ test.group('masquerade with access control', (group) => {
     )
     const refusedViewOnlyUpdate = await session.request(
       `/teams/${team.id}`,
-      { name: 'Viewer was here' },
+      { name: 'Viewer was here', _masqueradeContext: viewOnly.masquerade.contextToken },
       'PUT'
     )
     assert.equal(refusedViewOnlyUpdate.status, 403)
@@ -140,6 +151,43 @@ test.group('masquerade with access control', (group) => {
     assert.equal(outside.status, 403)
     const forbidden = (await outside.json()) as { errors: Array<{ code: string }> }
     assert.equal(forbidden.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
+  })
+
+  test('a write without the page context token, or from before a mode change, is refused', async ({
+    assert,
+    db,
+  }) => {
+    const { operator, editor, team } = await createTeam()
+    const session = new InertiaSession()
+    await session.login(operator.email, password)
+    await actAs(session, editor)
+
+    /** Follows the redirect after a refused write, as Inertia does, and reads that page. */
+    async function recoveryPage(refused: Response) {
+      assert.equal(refused.status, 303)
+      return session.readPage(refused.headers.get('location')!)
+    }
+
+    await session.readProps(`/teams/${team.id}`)
+    const missing = await session.request(`/teams/${team.id}`, { name: 'No context' }, 'PUT')
+    const missingPage = await recoveryPage(missing)
+    assert.equal(missingPage.flash?.error, outOfDate)
+    assert.notEqual(missingPage.clearHistory, true)
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
+
+    // The rename form was rendered during the masquerade, which then ends in another tab.
+    const rendered = await session.readProps<TeamProps>(`/teams/${team.id}`)
+    await stop(session)
+    const stale = await session.request(
+      `/teams/${team.id}`,
+      { name: 'Stale', _masqueradeContext: rendered.masquerade.contextToken },
+      'PUT'
+    )
+    const stalePage = await recoveryPage(stale)
+    assert.equal(stalePage.flash?.error, outOfDate)
+    // History from the other mode must not be restored.
+    assert.isTrue(stalePage.clearHistory)
+    await db.assertHas('teams', { id: team.id, name: 'Rockets' })
   })
 
   test('unconfirmed soft-delete admins are sent back to the dashboard', async ({ assert }) => {

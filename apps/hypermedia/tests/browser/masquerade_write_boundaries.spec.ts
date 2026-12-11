@@ -105,9 +105,14 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
         }
       }
 
+      // The page carries the context token it was rendered with; the mode check comes after it.
+      const viewContext = await operatorPage
+        .locator('input[name="_masqueradeContext"]')
+        .first()
+        .inputValue()
       const viewRename = await operatorContext.request.post(teamPath, {
         maxRedirects: 0,
-        form: { name: 'Forbidden view rename', _csrf: formCsrf! },
+        form: { name: 'Forbidden view rename', _csrf: formCsrf!, _masqueradeContext: viewContext },
         headers: policyHeaders(teamPath),
       })
       await assertRefused(viewRename, 'view_only')

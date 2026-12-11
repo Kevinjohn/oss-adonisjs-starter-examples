@@ -43,7 +43,13 @@ test.group('teams', (group) => {
   /** Submits the rename form, asking for JSON:API so Bouncer's refusal carries its code. */
   async function rename(session: FormSession, teamId: number, name: string) {
     await session.request(`/teams/${teamId}`)
-    return session.request(`/teams/${teamId}`, { name }, 'application/vnd.api+json')
+    // The page's own forms carry the context token it was rendered with.
+    const context = session.field('_masqueradeContext') ?? ''
+    return session.request(
+      `/teams/${teamId}`,
+      { name, _masqueradeContext: context },
+      'application/vnd.api+json'
+    )
   }
 
   group.each.setup(async () => {

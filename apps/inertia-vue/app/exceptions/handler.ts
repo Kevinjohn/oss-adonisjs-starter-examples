@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { errors as shieldErrors } from '@adonisjs/shield'
+import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
 import { errors } from '@kevinjohn/adonisjs-account-kit'
 
@@ -70,6 +71,24 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Masquerade refuses a write whose context token is missing (428) or from a page rendered
+    // under another mode (409). The browser goes back to that page, which renders the current mode
+    // and token; a changed mode also clears Inertia history so no page from the old mode is
+    // restored. Nothing is re-flashed: the old input may belong to the other mode. JSON callers
+    // keep the package's 409/428 body.
+    if (
+      (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED ||
+        error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED) &&
+      ctx.request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+    ) {
+      if (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED)
+        ctx.session.flash('masqueradeClearHistory', true)
+      ctx.session.flash(
+        'error',
+        'This page was out of date, so your change was not saved. Review the page and try again.'
+      )
+      return ctx.response.redirect().back()
+    }
     if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN && parseProofRequest(ctx.request)) {
       ctx.session.flash('error', 'The form expired. Please try again.')
       return ctx.response.redirect((await resolveProofRecoveryPath(ctx.request))!, false)

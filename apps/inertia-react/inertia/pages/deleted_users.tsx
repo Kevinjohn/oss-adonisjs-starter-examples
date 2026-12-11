@@ -1,4 +1,5 @@
 import { Form } from '@adonisjs/inertia/react'
+import MasqueradeContextField from '~/components/masquerade_context_field'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
@@ -18,9 +19,12 @@ export default function DeletedUsers({
               {user.email}, deleted {user.deletedAt}
               <Form route="deleted_users.restore" routeParams={{ id: user.id }}>
                 {({ processing }) => (
-                  <button type="submit" className="btn btn--primary" disabled={processing}>
-                    Restore {user.email}
-                  </button>
+                  <>
+                    <MasqueradeContextField />
+                    <button type="submit" className="btn btn--primary" disabled={processing}>
+                      Restore {user.email}
+                    </button>
+                  </>
                 )}
               </Form>
             </li>

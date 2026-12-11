@@ -1,11 +1,16 @@
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import db from '@adonisjs/lucid/services/db'
+import { TransactionManager } from '@kevinjohn/adonisjs-account-kit/transaction'
+import accessControl from '#config/access_control'
+import Team from '#models/team'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
 
 const password = 'MasqueradePass123!'
+const outOfDate =
+  'This page was out of date, so your change was not saved. Review the page and try again.'
 
 test.group('masquerade in the browser', (group) => {
   group.each.setup(async () => {
@@ -15,6 +20,62 @@ test.group('masquerade in the browser', (group) => {
       masqueradeOperatorEmails.clear()
       await cleanup()
     }
+  })
+
+  test('a form rendered before masquerade starts in another tab is refused and reloaded', async ({
+    visit,
+    assert,
+  }) => {
+    masqueradeOperatorEmails.add('operator@example.test')
+    const operator = await User.create({ email: 'operator@example.test', password })
+    const customer = await User.create({ email: 'customer@example.test', password })
+    const team = await new TransactionManager(db).run(async (trx) => {
+      const created = await Team.create({ name: 'Rockets' }, { client: trx })
+      await accessControl.memberships.createFirstMember({
+        scopeId: created.id,
+        userId: operator.id,
+        trx,
+      })
+      await accessControl.memberships.grant({
+        scopeId: created.id,
+        userId: customer.id,
+        role: 'editor',
+        trx,
+      })
+      return created
+    })
+
+    const page = await visit('/login')
+    await page.getByLabel('Email').fill('operator@example.test')
+    await page.getByLabel('Password', { exact: true }).fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByRole('heading', { name: 'Your account' }).waitFor()
+    await page.goto(`/teams/${team.id}`)
+    await page.getByLabel('Team name').fill('Stale rename')
+
+    const otherTab = await page.context().newPage()
+    await otherTab.goto('/masquerade/accounts')
+    await otherTab.getByLabel('Access').selectOption('edit')
+    await otherTab.getByRole('button', { name: 'Act as customer@example.test' }).click()
+    await otherTab
+      .getByRole('status')
+      .filter({ hasText: 'You are viewing as account' })
+      .getByText('Access: Can edit.', { exact: false })
+      .waitFor()
+
+    await page.getByRole('button', { name: 'Rename team' }).click()
+    await page.getByText(outOfDate).waitFor()
+    await page.getByRole('status').filter({ hasText: 'You are viewing as account' }).waitFor()
+    assert.equal(new URL(page.url()).pathname, `/teams/${team.id}`)
+    const unchanged = await Team.findOrFail(team.id)
+    assert.equal(unchanged.name, 'Rockets')
+
+    // The reloaded page carries the current context, so a deliberate resubmission succeeds.
+    await page.getByLabel('Team name').fill('Comets')
+    await page.getByRole('button', { name: 'Rename team' }).click()
+    await page.getByRole('heading', { name: 'Comets' }).waitFor()
+    const renamed = await Team.findOrFail(team.id)
+    assert.equal(renamed.name, 'Comets')
   })
 
   test('an operator starts, sees the banner, and stops', async ({ visit }) => {

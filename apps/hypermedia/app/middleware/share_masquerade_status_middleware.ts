@@ -1,25 +1,14 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
-
-type SharedContext = HttpContext & {
-  view?: { share(values: Record<string, unknown>): unknown }
-  inertia?: { share(values: Record<string, unknown>): unknown }
-}
+import { masqueradeEdge } from '@kevinjohn/adonisjs-masquerade/http'
 
 export default class ShareMasqueradeStatusMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
-    // Keep public, login/logout and raw control routes outside the status-store boundary.
-    if (runtime.selectGuard(ctx).kind !== 'effective') return next()
-    if (!(await ctx.auth.check())) return next()
-
-    // Auth admission is memoized for this request. Share its projection so the
-    // status UI cannot observe a newer mode than the handler was admitted under.
-    const { view: masquerade } = await runtime.admit(ctx)
-    const sharedContext = ctx as SharedContext
-    sharedContext.view?.share({ masquerade })
-    sharedContext.inertia?.share({ masquerade })
-
+    // Shares `masquerade` and `masqueradeContextField()` only on authenticated effective-guard
+    // routes, so public, login/logout and raw control routes stay outside the status store. Auth
+    // admission is memoized for this request, so the page cannot observe a newer mode than the
+    // handler was admitted under.
+    await masqueradeEdge.shareEffective(ctx)
     return next()
   }
 }

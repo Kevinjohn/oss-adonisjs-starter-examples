@@ -62,12 +62,17 @@ test.group('soft delete', (group) => {
 
     const admin = new InertiaSession()
     await admin.login('admin@example.test', password)
-    const listed = await admin.props<{ users: { email: string }[] }>('/admin/deleted-users')
+    const listed = await admin.props<{
+      users: { email: string }[]
+      masquerade: { contextToken: string }
+    }>('/admin/deleted-users')
     assert.deepEqual(
       listed.users.map((user) => user.email),
       ['member@example.test']
     )
-    const restored = await admin.request(`/admin/deleted-users/${member.id}/restore`, {})
+    const restored = await admin.request(`/admin/deleted-users/${member.id}/restore`, {
+      _masqueradeContext: listed.masquerade.contextToken,
+    })
     assert.equal(restored.headers.get('location'), '/admin/deleted-users')
     assert.isNotNull(await User.find(member.id))
     for (const previous of [firstCookie!, secondCookie!]) {
@@ -174,7 +179,10 @@ test.group('soft delete', (group) => {
     await member.login('admin@example.test', password)
     const listed = await member.request('/admin/deleted-users')
     assert.equal(listed.status, 403)
-    const refused = await member.request(`/admin/deleted-users/${deleted.id}/restore`, {})
+    const memberPage = await member.props<{ masquerade: { contextToken: string } }>('/dashboard')
+    const refused = await member.request(`/admin/deleted-users/${deleted.id}/restore`, {
+      _masqueradeContext: memberPage.masquerade.contextToken,
+    })
     assert.equal(refused.status, 403)
     assert.isNull(await User.find(deleted.id))
 

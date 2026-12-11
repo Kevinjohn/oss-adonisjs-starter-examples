@@ -9,7 +9,12 @@ import { InertiaSession } from '#tests/helpers/inertia_session'
 
 const password = 'TeamsPass123!'
 
-type TeamProps = { role: string; canWrite: boolean; canInvite: boolean }
+type TeamProps = {
+  role: string
+  canWrite: boolean
+  canInvite: boolean
+  masquerade: { contextToken: string }
+}
 
 test.group('teams', (group) => {
   /** The owner creates a team through the page and lands on it. */
@@ -72,14 +77,22 @@ test.group('teams', (group) => {
 
     // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash;
     // Inertia turns the redirect after a PUT into 303, so the browser follows it with GET.
-    const refused = await viewer.request(`/teams/${teamId}`, { name: 'Viewer was here' }, 'PUT')
+    const refused = await viewer.request(
+      `/teams/${teamId}`,
+      { name: 'Viewer was here', _masqueradeContext: viewed.masquerade.contextToken },
+      'PUT'
+    )
     assert.equal(refused.status, 303)
     const after = await viewer.readPage(`/teams/${teamId}`)
     assert.equal(after.flash?.error, 'Access denied')
     await db.assertHas('teams', { id: teamId, name: 'Rockets' })
 
-    await editor.readProps(`/teams/${teamId}`)
-    const renamed = await editor.request(`/teams/${teamId}`, { name: 'Comets' }, 'PUT')
+    const editorPage = await editor.readProps<TeamProps>(`/teams/${teamId}`)
+    const renamed = await editor.request(
+      `/teams/${teamId}`,
+      { name: 'Comets', _masqueradeContext: editorPage.masquerade.contextToken },
+      'PUT'
+    )
     assert.equal(renamed.status, 303)
     assert.equal(renamed.headers.get('location'), `/teams/${teamId}`)
     await db.assertHas('teams', { id: teamId, name: 'Comets' })

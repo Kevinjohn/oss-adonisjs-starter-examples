@@ -10,7 +10,12 @@ import { InertiaSession } from '#tests/helpers/inertia_session'
 const password = 'TeamsPass123!'
 const invitationUrls = new Map<string, string>()
 
-type TeamProps = { role: string; canWrite: boolean; canInvite: boolean }
+type TeamProps = {
+  role: string
+  canWrite: boolean
+  canInvite: boolean
+  masquerade: { contextToken: string }
+}
 
 test.group('teams', (group) => {
   /** The stored team name. */
@@ -69,15 +74,21 @@ test.group('teams', (group) => {
     assert.isFalse(viewed.canWrite)
 
     // Bouncer's E_AUTHORIZATION_FAILURE answers an Inertia form with a redirect and an error flash.
-    const refused = await viewer.request(`/teams/${teamId}`, { name: 'Viewer was here' })
+    const refused = await viewer.request(`/teams/${teamId}`, {
+      name: 'Viewer was here',
+      _masqueradeContext: viewed.masquerade.contextToken,
+    })
     assert.equal(refused.status, 302)
     const after = await viewer.request(`/teams/${teamId}`)
     const page = (await after.json()) as { flash: { error?: string } }
     assert.equal(page.flash.error, 'Access denied')
     assert.equal(await teamName(teamId), 'Rockets')
 
-    await editor.props(`/teams/${teamId}`)
-    const renamed = await editor.request(`/teams/${teamId}`, { name: 'Comets' })
+    const editorPage = await editor.props<TeamProps>(`/teams/${teamId}`)
+    const renamed = await editor.request(`/teams/${teamId}`, {
+      name: 'Comets',
+      _masqueradeContext: editorPage.masquerade.contextToken,
+    })
     assert.equal(renamed.headers.get('location'), `/teams/${teamId}`)
     assert.equal(await teamName(teamId), 'Comets')
 

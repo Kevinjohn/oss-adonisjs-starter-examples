@@ -5,6 +5,7 @@ import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/h
 import { errors as shieldErrors } from '@adonisjs/shield'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
+import { errors as masqueradeErrors } from '@kevinjohn/adonisjs-masquerade'
 import { parseProofRequest, resolveProofRecoveryPath } from '#services/token_page_headers'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
@@ -39,6 +40,22 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    // Masquerade refuses a write whose context token is missing (428) or from a page rendered
+    // under another mode (409). A browser goes back to that page, which renders the current mode
+    // and token. Nothing is re-flashed: the old input may belong to the other mode. JSON callers
+    // keep the package's 409/428 body.
+    if (
+      (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED ||
+        error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED) &&
+      ctx.session &&
+      ctx.request.accepts(['html', 'json', 'application/vnd.api+json']) === 'html'
+    ) {
+      ctx.session.flash(
+        'error',
+        'This page was out of date, so your change was not saved. Review the page and try again.'
+      )
+      return ctx.response.redirect().back()
+    }
     // Shield's own handler re-flashes every field except snake_case password names, which would
     // store this app's camelCase password fields in the session.
     if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN && ctx.session) {

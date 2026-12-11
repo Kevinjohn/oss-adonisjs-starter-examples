@@ -10,6 +10,8 @@ import { setupAccountDatabase } from '#tests/helpers/account_database'
 import { FormSession } from '#tests/helpers/form_session'
 
 const password = 'CombinedPass123!'
+const outOfDate =
+  'This page was out of date, so your change was not saved. Review the page and try again.'
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -61,7 +63,13 @@ test.group('masquerade with access control', (group) => {
   /** Submits the rename form, asking for JSON:API so a refusal carries its code. */
   async function rename(session: FormSession, teamId: number, name: string) {
     await session.request(`/teams/${teamId}`)
-    return session.request(`/teams/${teamId}`, { name }, 'application/vnd.api+json')
+    // The page's own forms carry the context token it was rendered with.
+    const context = session.field('_masqueradeContext') ?? ''
+    return session.request(
+      `/teams/${teamId}`,
+      { name, _masqueradeContext: context },
+      'application/vnd.api+json'
+    )
   }
 
   async function teamName(teamId: number) {
@@ -105,5 +113,44 @@ test.group('masquerade with access control', (group) => {
     assert.equal(outside.status, 403)
     const forbidden = (await outside.json()) as { errors: Array<{ code: string }> }
     assert.equal(forbidden.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
+  })
+
+  test('a write without the page context token, or from before a mode change, is refused', async ({
+    assert,
+  }) => {
+    const { operator, editor, team } = await createTeam()
+    const session = new FormSession()
+    await session.login(operator.email, password)
+    await actAs(session, editor)
+
+    await session.request(`/teams/${team.id}`)
+    const missing = await session.request(`/teams/${team.id}`, { name: 'No context' })
+    assert.equal(missing.status, 302)
+    await session.request(missing.headers.get('location')!)
+    assert.include(session.html, outOfDate)
+    assert.equal(await teamName(team.id), 'Rockets')
+
+    // A JSON caller keeps the package's own answer.
+    const json = await session.request(
+      `/teams/${team.id}`,
+      { name: 'No context' },
+      'application/json'
+    )
+    assert.equal(json.status, 428)
+    const required = (await json.json()) as { errors: Array<{ code: string }> }
+    assert.equal(required.errors[0].code, 'E_MASQUERADE_CONTEXT_REQUIRED')
+
+    // The rename form was rendered during the masquerade, which then ends in another tab.
+    await session.request(`/teams/${team.id}`)
+    const rendered = session.field('_masqueradeContext')!
+    await stop(session)
+    const stale = await session.request(`/teams/${team.id}`, {
+      name: 'Stale',
+      _masqueradeContext: rendered,
+    })
+    assert.equal(stale.status, 302)
+    await session.request(stale.headers.get('location')!)
+    assert.include(session.html, outOfDate)
+    assert.equal(await teamName(team.id), 'Rockets')
   })
 })
