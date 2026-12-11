@@ -12,6 +12,8 @@ import { FormSession } from '#tests/helpers/form_session'
 const password = 'CombinedPass123!'
 const outOfDate =
   'This page was out of date, so your change was not saved. Review the page and try again.'
+const modeChanged =
+  'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -152,9 +154,10 @@ test.group('masquerade with access control', (group) => {
       name: 'Stale',
       _masqueradeContext: rendered,
     })
-    assert.equal(stale.status, 302)
-    await session.request(stale.headers.get('location')!)
-    assert.include(session.html, outOfDate)
+    // The operator is not on this team, so going back would answer 403; the dashboard opens.
+    assert.equal(stale.headers.get('location'), '/dashboard')
+    await session.request('/dashboard')
+    assert.include(session.html, modeChanged)
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })
   })
 })

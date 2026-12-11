@@ -51,16 +51,27 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
-    // Masquerade refuses a write whose context token is missing (428) or from a page rendered
-    // under another mode (409). A browser goes back to that page, which renders the current mode
-    // and token. Nothing is re-flashed: the old input may belong to the other mode. JSON callers
-    // keep the package's 409/428 body.
+    // Masquerade refuses a write from a page rendered before masquerade started or ended (409), or
+    // one without a context token (428). JSON callers keep the package's 409/428 body. Nothing is
+    // re-flashed: the old input may belong to the other mode.
     if (
-      (error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED ||
-        error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED) &&
+      error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_CHANGED &&
       ctx.session &&
       acceptsHtml(ctx.request)
     ) {
+      // The page may belong to an account this mode cannot open; the dashboard always opens.
+      ctx.session.flash(
+        'error',
+        'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
+      )
+      return ctx.response.redirect().toRoute('dashboard')
+    }
+    if (
+      error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED &&
+      ctx.session &&
+      acceptsHtml(ctx.request)
+    ) {
+      // The mode did not change, so the page reloads with the current token.
       ctx.session.flash(
         'error',
         'This page was out of date, so your change was not saved. Review the page and try again.'

@@ -18,6 +18,8 @@ type RecoveryPage = { flash: { error?: string }; clearHistory?: boolean }
 
 const outOfDate =
   'This page was out of date, so your change was not saved. Review the page and try again.'
+const modeChanged =
+  'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
 
 test.group('masquerade with access control', (group) => {
   /** A team with an owner, a viewer and an editor, and an operator who belongs to none of it. */
@@ -146,8 +148,10 @@ test.group('masquerade with access control', (group) => {
       name: 'Stale',
       _masqueradeContext: rendered.masquerade.contextToken,
     })
+    // The operator is not on this team, so going back would answer 403; the dashboard opens.
+    assert.equal(stale.headers.get('location'), '/dashboard')
     const stalePage = await recoveryPage(stale)
-    assert.equal(stalePage.flash.error, outOfDate)
+    assert.equal(stalePage.flash.error, modeChanged)
     // History from the other mode must not be restored.
     assert.isTrue(stalePage.clearHistory)
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })

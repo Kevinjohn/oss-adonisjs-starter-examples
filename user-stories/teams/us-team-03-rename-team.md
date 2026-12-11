@@ -20,7 +20,7 @@ As a team editor, I want to change a team name so that members see the updated n
 - The route resolves the member scope before the controller. The controller requires `team:write`, validates the name, loads the team, then saves it.
 - A successful browser rename flashes “Team renamed.” and redirects to the team page; API returns `id` and updated `name`.
 - Missing membership, unavailable `team:write`, invalid name, or denied support-mode mutation prevents the save. During support mode, the operator's permission alone is insufficient: the request must be marked mutable, the edit policy applies, and the effective target must have permission.
-- A browser rename with a missing (428) or stale (409) context token, for example after masquerade started or stopped in another tab, keeps the stored name and returns to the page with **This page was out of date, so your change was not saved. Review the page and try again.** The user reviews the reloaded page and submits again.
+- A browser rename with a missing (428) or stale (409) context token keeps the stored name. A missing token returns to the page with **This page was out of date, so your change was not saved. Review the page and try again.** A stale token, for example after masquerade started or stopped in another tab, opens the dashboard with **This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.** The user reopens the page and submits again.
 
 - In the starter, the form appears when `teams/show` receives `canWrite`. The update route validates the team ID and name before checking `team:write`. A saved rename flashes **Team renamed.** and returns to the team page with HTTP 303.
 

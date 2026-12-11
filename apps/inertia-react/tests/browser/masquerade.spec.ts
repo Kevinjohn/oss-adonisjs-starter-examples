@@ -10,8 +10,8 @@ import { masqueradeOperatorEmails } from '#config/operators'
 import { setupAccountDatabase } from '../helpers/account_database.js'
 
 const password = 'MasqueradePass123!'
-const outOfDate =
-  'This page was out of date, so your change was not saved. Review the page and try again.'
+const modeChanged =
+  'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
 
 test.group('masquerade in the browser', (group) => {
   group.each.setup(async () => {
@@ -23,7 +23,7 @@ test.group('masquerade in the browser', (group) => {
     }
   })
 
-  test('a form rendered before masquerade starts in another tab is refused and reloaded', async ({
+  test('a form rendered before masquerade starts in another tab is refused and explained', async ({
     visit,
     assert,
     db,
@@ -66,12 +66,13 @@ test.group('masquerade in the browser', (group) => {
       .waitFor()
 
     await page.getByRole('button', { name: 'Rename team' }).click()
-    await page.getByText(outOfDate).waitFor()
+    await page.getByText(modeChanged).waitFor()
     await page.getByRole('status').filter({ hasText: 'You are viewing as account' }).waitFor()
-    assert.equal(new URL(page.url()).pathname, `/teams/${team.id}`)
+    assert.equal(new URL(page.url()).pathname, '/dashboard')
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
-    // The reloaded page carries the current context, so a deliberate resubmission succeeds.
+    // The reopened page carries the current context, so a deliberate resubmission succeeds.
+    await page.goto(`/teams/${team.id}`)
     await page.getByLabel('Team name').fill('Comets')
     await page.getByRole('button', { name: 'Rename team' }).click()
     await page.getByRole('heading', { name: 'Comets' }).waitFor()
