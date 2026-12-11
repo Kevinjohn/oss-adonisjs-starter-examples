@@ -1,6 +1,6 @@
 # Confirming a password before a sensitive action
 
-The browser examples pin Confirm Action with Password 0.13.0 alongside Account Kit 0.17.3. They show a two-step confirmation flow for saving a secure note. The user first
+The browser examples pin Confirm Action with Password 0.13.1 alongside Account Kit 0.17.4. They show a two-step confirmation flow for saving a secure note. The user first
 confirms their current password for a specific action, account and note body. The app then saves
 the pending note through the durable confirmation inside the same transaction as the write.
 

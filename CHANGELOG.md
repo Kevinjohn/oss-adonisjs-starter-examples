@@ -2,21 +2,20 @@
 
 ## Unreleased
 
-- Add PostgreSQL 16 configuration and CI coverage for all four examples while retaining SQLite as
-  the default. Add `pnpm test:pg` for Docker-backed app checks that migrate and truncate only
-  dedicated test databases.
-- Pin Request Deduplication 0.11.0 in all four apps so the guarded-note example runs on SQLite
-  and PostgreSQL. Pin Confirm Action with Password 0.13.0 in the three browser apps and the
-  downloadable Inertia React starter.
-- Keep Account Kit user providers visible to `account-kit:setup`. Configure each example's
-  Masquerade store on the database connection selected at boot.
-- Enforce password-confirmation timestamp ordering in the three browser apps on both databases.
-- Enforce Masquerade context in the three browser apps and the Inertia React starter
-  (`contextEnforcement: 'enforce'`, #113). Team rename and deleted-account restore forms send the
-  context token their page was rendered with. A write without it, or from a page rendered before
-  masquerade started or stopped, is refused with a message explaining why. A missing token returns
-  the browser to the page; a stale one opens the dashboard, so it never lands on a page the current
-  mode cannot open.
+## v0.25.0
+
+- Run all four example apps on PostgreSQL 16 as well as SQLite. The new `pnpm test:pg` command
+  checks the apps against dedicated PostgreSQL test databases.
+- In the three browser apps and the Inertia React starter, require the page's Masquerade context
+  when renaming teams or restoring accounts. A missing token returns to the form. A stale token
+  sends the browser to the dashboard with a message.
+- Refresh the example apps and starter to the v0.25.0 package set:
+  - All four apps use Account Kit 0.17.4, Access Control 0.10.4, Lucid Checked Columns 0.7.4,
+    Lucid Soft Delete 0.9.3, Masquerade 0.13.4, Origin Guard 0.8.2 and Request Deduplication 0.11.1.
+  - The API also uses Account Admission 0.10.4 and SQLite Backup 0.11.2.
+  - The three browser apps and Inertia React starter use Confirm Action with Password 0.13.1.
+    The starter also uses the same Account Kit, Access Control, Lucid Soft Delete, Masquerade and
+    Origin Guard versions as the example apps.
 
 ## v0.24.0
 

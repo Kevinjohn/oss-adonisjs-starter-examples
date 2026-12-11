@@ -1,6 +1,6 @@
 # Account Admission in the API
 
-The API starter uses Account Kit for sign-in and [Account Admission 0.10.3](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.10.3) to control access to
+The API starter uses Account Kit for sign-in and [Account Admission 0.10.4](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.10.4) to control access to
 application data. A signed-in account can check its own admission status and ask for approval
 while protected routes remain closed. The default API uses bearer tokens.
 
