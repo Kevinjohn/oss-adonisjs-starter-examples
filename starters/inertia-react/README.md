@@ -40,6 +40,6 @@ keeps that page.
 ## Add more
 
 The [Starter Examples cookbook](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/README.md)
-covers the optional packages, such as request deduplication, checked columns and SQLite backups,
+covers the optional packages, such as audit logging, request deduplication, checked columns and SQLite backups,
 and the [adoption guide](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/main/docs/cookbook/adopt-in-existing-app.md)
 explains the provider and middleware order this app uses.

@@ -1,4 +1,5 @@
 import { defineAccessControl } from '@kevinjohn/adonisjs-access-control'
+import { fromAccessControlChange } from '@kevinjohn/adonisjs-audit-log/adapters'
 
 /**
  * Roles from lowest to highest; the owner role, when set, is the last one. Each permission key
@@ -17,8 +18,11 @@ export default defineAccessControl({
     invitations: { manage: 'admin' },
   },
   /**
-   * Runs inside the write transaction after each membership change, for audit rows or
-   * notifications queued on commit.
+   * Runs inside the write transaction after each membership change, recording the audit row
+   * atomically alongside the membership mutation.
    */
-  // onMembershipChanged: async (event, trx) => {},
+  onMembershipChanged: async (change, trx) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
+    await auditLog.record(fromAccessControlChange(change), { client: trx })
+  },
 })

@@ -13,3 +13,4 @@ callbacks you supply and each package's verification command.
 - [Password confirmation](password-confirmation.md) for a one-use secure-note write in the session apps.
 - [Account Admission in the API](account-admission.md) for account status, requests and owner decisions.
 - [Recover a row from an API starter backup](sqlite-backup.md) using the SQLite backup and restore commands.
+- [Audit Log](audit-log.md) for transactional security and domain audit logging, Masquerade dual-identity context, and NDJSON export.
