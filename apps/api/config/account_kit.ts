@@ -6,6 +6,7 @@ import env from '#start/env'
 import { publicOrigin } from '#config/public_origin'
 import { createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { withAdmissionCleanup, withInvitationEvidence } from '@kevinjohn/adonisjs-account-admission'
+import { fromAccountKitLifecycle } from '@kevinjohn/adonisjs-audit-log/adapters'
 import { notifications } from '#services/account_kit_notifications'
 import { createNotify } from '#config/account_kit_notifications'
 import { onCredentialsChangedTransaction } from '#config/account_kit_credential_notice'
@@ -116,5 +117,9 @@ export default defineConfig({
   // Inactive here: it runs only when `dataExport` is enabled.
   exportAccountData,
   onCredentialsChangedTransaction,
-  onLifecycleNotification: async (event) => notifications.recordLifecycle(event),
+  onLifecycleNotification: async (event) => {
+    await notifications.recordLifecycle(event)
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
+    await auditLog.record(fromAccountKitLifecycle(event))
+  },
 })

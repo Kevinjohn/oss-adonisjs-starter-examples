@@ -9,12 +9,12 @@ deduplication, password confirmation and masquerade context headers — across f
 
 ## What is included
 
-| App                                      | Auth & UI style                    | Packages demonstrated                                                                                                                                    |
-| ---------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/api](apps/api)                     | Bearer tokens (JSON API)           | Account Kit, Account Admission, Access Control, Masquerade, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns, SQLite Backup |
-| [apps/hypermedia](apps/hypermedia)       | Browser sessions (Edge)            | Account Kit, Access Control, Masquerade, Confirm Action with Password, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns     |
-| [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                         |
-| [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                         |
+| App                                      | Auth & UI style                    | Packages demonstrated                                                                                                                                               |
+| ---------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/api](apps/api)                     | Bearer tokens (JSON API)           | Account Kit, Account Admission, Access Control, Masquerade, Audit Log, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns, SQLite Backup |
+| [apps/hypermedia](apps/hypermedia)       | Browser sessions (Edge)            | Account Kit, Access Control, Masquerade, Confirm Action with Password, Lucid Soft Delete, Origin Guard, Request Deduplication, Lucid Checked Columns                |
+| [apps/inertia-react](apps/inertia-react) | Browser sessions (Inertia + React) | Same browser stack as Hypermedia                                                                                                                                    |
+| [apps/inertia-vue](apps/inertia-vue)     | Browser sessions (Inertia + Vue)   | Same browser stack as Hypermedia                                                                                                                                    |
 
 Every release tag (for example `v0.25.0`) pins a verified, tested combination of package versions
 across all four apps.
@@ -142,7 +142,8 @@ sign-in. See the [soft-delete recipe](docs/cookbook/soft-delete-with-account-kit
   [Access Control](https://github.com/Kevinjohn/oss-adonisjs-access-control) ·
   [Confirm Action with Password](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password) ·
   [Masquerade](https://github.com/Kevinjohn/oss-adonisjs-masquerade)
-- [Request Deduplication](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard) ·
+- [Audit Log](https://github.com/Kevinjohn/oss-adonisjs-audit-log) ·
+  [Request Deduplication](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard) ·
   [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard) ·
   [Lucid Checked Columns](https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns) ·
   [Lucid Soft Delete](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete) ·
