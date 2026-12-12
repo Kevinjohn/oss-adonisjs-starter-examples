@@ -36,6 +36,7 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-access-control/commands'),
     () => import('@adonisjs/bouncer/commands'),
     () => import('#start/sqlite_backup_commands'),
+    () => import('@kevinjohn/adonisjs-audit-log/commands'),
   ],
 
   /*
@@ -72,6 +73,7 @@ export default defineConfig({
     () => import('@kevinjohn/adonisjs-access-control/access_control_provider'),
     () => import('@adonisjs/bouncer/bouncer_provider'),
     () => import('@kevinjohn/adonisjs-lucid-soft-delete/lucid_soft_delete_provider'),
+    () => import('@kevinjohn/adonisjs-audit-log/audit_log_provider'),
   ],
 
   /*
