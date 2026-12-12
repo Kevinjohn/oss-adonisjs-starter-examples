@@ -1,4 +1,6 @@
 import type { CurrentAccountContext } from '@kevinjohn/adonisjs-account-kit/types'
+import { fromPasswordConfirmation } from '@kevinjohn/adonisjs-audit-log/adapters'
+import auditLog from '@kevinjohn/adonisjs-audit-log/services/main'
 import confirmations from '@kevinjohn/adonisjs-confirm-action-with-password/services/main'
 import { errors } from '@kevinjohn/adonisjs-confirm-action-with-password'
 
@@ -68,5 +70,14 @@ export async function saveSecureNote(context: CurrentAccountContext, confirmatio
     .insert({ user_id: account.id, body: pending.body })
     .onConflict('user_id')
     .merge()
+  await auditLog.record(
+    fromPasswordConfirmation({
+      step: 'spent',
+      userId: account.id,
+      operation: 'save-secure-note',
+      scope: String(account.id),
+    }),
+    { client: trx }
+  )
   return 'saved'
 }

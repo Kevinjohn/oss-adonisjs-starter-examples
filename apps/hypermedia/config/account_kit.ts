@@ -4,6 +4,11 @@ import { publicOrigin } from '#config/public_origin'
 import { createDevelopmentNotifications } from '#config/development_mailbox'
 import { createActionUrls, createLucidAdapter, defineConfig } from '@kevinjohn/adonisjs-account-kit'
 import { accessControlKitCallbacks } from '@kevinjohn/adonisjs-access-control/account-kit'
+import {
+  fromAccountKitCredentialChange,
+  fromAccountKitLifecycle,
+  fromAccountKitSessionsRevoked,
+} from '@kevinjohn/adonisjs-audit-log/adapters'
 import { accountKitNotify } from '#services/account_kit_notifications'
 
 const environment = app.inProduction ? 'production' : app.inTest ? 'test' : 'development'
@@ -97,5 +102,16 @@ export default defineConfig({
    * Account Kit revokes registered sessions and advances the credential revision; the native guard
    * checks both on each request. The app has no separate credential store to update.
    */
-  onCredentialsChangedTransaction: async () => {},
+  onCredentialsChangedTransaction: async (user, context, trx) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
+    await auditLog.record(fromAccountKitCredentialChange(user, context), { client: trx })
+  },
+  onSessionsRevokedTransaction: async (user, context, trx) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
+    await auditLog.record(fromAccountKitSessionsRevoked(user, context), { client: trx })
+  },
+  onLifecycleNotification: async (event) => {
+    const { default: auditLog } = await import('@kevinjohn/adonisjs-audit-log/services/main')
+    await auditLog.record(fromAccountKitLifecycle(event))
+  },
 })

@@ -36,12 +36,38 @@ The default guard is `web_effective`, so `middleware.auth()` authenticates as th
 <!-- source: apps/hypermedia/app/controllers/teams_controller.ts -->
 ```ts
   /** Renaming needs `team:write`: editors and above. */
-  async update({ bouncer, params, request, response, session }: HttpContext) {
+  async update({
+    auth,
+    bouncer,
+    masqueradeAuditFields,
+    params,
+    request,
+    response,
+    session,
+  }: HttpContext) {
     await bouncer.authorize('team:write')
     const { name } = await request.validateUsing(teamValidator)
-    const team = await Team.findOrFail(params.scopeId)
-    team.name = name
-    await team.save()
+    const user = auth.getUserOrFail()
+    const auditEvent = withMasqueradeContext(
+      {
+        action: 'team.renamed',
+        outcome: 'succeeded',
+        source: 'app',
+        actor: { kind: 'user', id: user.id },
+        scope: { type: 'team', id: params.scopeId },
+        subject: { type: 'team', id: params.scopeId },
+        requestId: request.id(),
+        metadata: { name },
+      },
+      await masqueradeAuditFields()
+    )
+    const team = await new TransactionManager(db).run(async (trx) => {
+      const existing = await Team.query({ client: trx }).where('id', params.scopeId).firstOrFail()
+      existing.name = name
+      await existing.save()
+      await auditLog.record(auditEvent, { client: trx })
+      return existing
+    })
     session.flash('success', 'Team renamed.')
     return response.redirect().toRoute('teams.show', { scopeId: team.id })
   }
