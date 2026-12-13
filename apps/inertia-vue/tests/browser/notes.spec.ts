@@ -30,6 +30,7 @@ test.group('notes in the browser', (group) => {
     await page.getByRole('button', { name: 'Create and retry' }).click()
     await page.getByText(/retry returned the same result/).waitFor()
 
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
     await dbAssert.assertHas('notes', { user_id: user.id, body: 'Remember the meeting' }, 1)
     assert.equal(await page.locator('[data-note-id]').count(), 1)
     await dbAssert.assertCount('request_receipts', 1)
@@ -75,6 +76,7 @@ test.group('notes in the browser', (group) => {
     try {
       await create.click()
       assert.equal(await responseReceived.promise, 201)
+      await dbAssert.assertHas('notes', { user_id: user.id }, 1)
       await dbAssert.assertHas('notes', { user_id: user.id, body: expected[0].body }, 1)
       assert.isFalse(await draft.isEditable())
       assert.isTrue(await create.isDisabled())
@@ -91,6 +93,7 @@ test.group('notes in the browser', (group) => {
     await page.getByRole('button', { name: 'Retry submission' }).click()
     await page.getByText(/retry returned the same result/).waitFor()
 
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
     await dbAssert.assertHas('notes', { user_id: user.id, body: expected[0].body }, 1)
     assert.deepEqual(await page.locator('[data-note-id]').allTextContents(), [expected[0].body])
     await dbAssert.assertCount('request_receipts', 1)
@@ -131,6 +134,7 @@ test.group('notes in the browser', (group) => {
     await draft.fill('Corrected note')
     await create.click()
     await page.getByText(/retry returned the same result/).waitFor()
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
     await dbAssert.assertHas('notes', { user_id: user.id, body: 'Corrected note' }, 1)
   })
 })
