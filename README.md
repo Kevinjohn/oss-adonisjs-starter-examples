@@ -94,6 +94,7 @@ The guarded-note example runs on SQLite and PostgreSQL with Request Deduplicatio
 pnpm test:e2e:all
 pnpm test:e2e:all --fail-fast --install-browsers
 pnpm test:rc --packages-dir /path/to/package-checkouts
+pnpm test:rc --archives /absolute/path/to/archives.json --evidence /absolute/path/to/result.json
 ```
 
 The matrix runs all four examples and the downloadable starter. Browser tests use the Vite assets
@@ -111,6 +112,32 @@ and substitutes those tarballs for matching packages in all disposable apps and 
 starter. It resolves candidate dependencies there using pnpm. The checked-in manifests and
 lockfiles stay intact. If local versions are incompatible, the matrix identifies which consumers
 fail and at which step.
+
+To exercise archives prepared by the release workflow, pass an absolute JSON manifest and an absolute
+evidence output path. The manifest contains one entry for each package used by the examples:
+
+```json
+{
+  "archives": [
+    {
+      "name": "@kevinjohn/adonisjs-account-kit",
+      "repository": "oss-adonisjs-account-kit",
+      "version": "0.17.4",
+      "commit": "<40-character commit SHA>",
+      "sha256": "<64-character archive SHA-256>",
+      "path": "/absolute/path/to/account-kit.tgz"
+    }
+  ]
+}
+```
+
+Include all packages from the consumer release URLs. The runner checks each archive digest and its
+embedded package name and version, installs the archives in disposable apps and the scaffolded starter,
+and confirms that the installed direct and transitive package tree and generated lockfile selected the
+archives. Every app and the downloadable starter must pass with at least one passing test and no
+failed tests. The result JSON lists each target, the number of passing tests, and the archive digests
+selected there. Source manifests and lockfiles are checked for changes before the evidence file is
+written. Add `--install-browsers` when Chromium is not already available on the host.
 
 ## Key integration details
 

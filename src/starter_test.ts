@@ -16,6 +16,7 @@ import { dirname, join } from 'node:path'
 import { type CommandRunner, createCommandEnvironment } from './command_runner.ts'
 import { SandboxError } from './errors.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
+import { type PreparedArchive, verifyInstalledArchives } from './archive_candidates.ts'
 
 /** The one maintained starter template, relative to the repository root. */
 export const STARTER = 'starters/inertia-react'
@@ -53,6 +54,7 @@ export interface StarterTestOptions {
   /** Path of the `create-adonisjs` command-line script. */
   createAdonisjs?: string
   candidates?: ReleaseCandidates
+  candidateArchives?: readonly PreparedArchive[]
   onTestOutput?: (chunk: string) => void
   log: (line: string) => void
 }
@@ -110,7 +112,9 @@ async function serveFile(path: string, name: string) {
  * Scaffolds the starter with `create-adonisjs` into a temporary folder, as a user would, then
  * runs its migrations, package checks, type check, lint, build and tests there.
  */
-export async function testStarter(options: StarterTestOptions): Promise<void> {
+export async function testStarter(
+  options: StarterTestOptions
+): Promise<Record<string, string> | undefined> {
   const work = mkdtempSync(join(tmpdir(), 'starter-test-'))
   const app = join(work, 'my-app')
   // GIGET_AUTH lets create-adonisjs download from GitHub with a token, as CI does. Only that
@@ -120,6 +124,7 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
   delete env.HOST
   delete env.LIMITER_STORE
   let signalExitCode: number | undefined
+  let exercised: Record<string, string> | undefined
   let interruptionCleanup: Promise<void> | undefined
   const assertRunning = () => {
     if (signalExitCode !== undefined) throw new SandboxError('Starter smoke test was interrupted.')
@@ -210,6 +215,9 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
         },
       }
     )
+    if (options.candidateArchives) {
+      exercised = await verifyInstalledArchives(app, options.candidateArchives, options.runner)
+    }
 
     // create-adonisjs removes the README; the app's own instructions must survive it.
     await run('ls', ['docs/getting-started.md'])
@@ -300,4 +308,5 @@ export async function testStarter(options: StarterTestOptions): Promise<void> {
     }
     if (signalExitCode !== undefined) process.exit(signalExitCode)
   }
+  return exercised
 }

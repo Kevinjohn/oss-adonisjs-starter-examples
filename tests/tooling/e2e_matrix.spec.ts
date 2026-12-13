@@ -11,12 +11,33 @@ test.group('E2E matrix', () => {
   test('validates candidate and matrix arguments', ({ assert }) => {
     assert.deepEqual(parseE2eArgs(['--rc', '--packages-dir', '/tmp/packages', '--fail-fast']), {
       packagesDir: '/tmp/packages',
+      archives: undefined,
+      evidence: undefined,
       port: undefined,
       installBrowsers: false,
       failFast: true,
     })
-    assert.throws(() => parseE2eArgs(['--rc']), 'Pass --packages-dir')
+    assert.throws(() => parseE2eArgs(['--rc']), 'Pass exactly one')
     assert.throws(() => parseE2eArgs(['--packages-dir', '/tmp/packages']), 'Use test:rc')
+    assert.deepEqual(
+      parseE2eArgs(['--rc', '--archives', '/tmp/archives.json', '--evidence', '/tmp/result.json']),
+      {
+        packagesDir: undefined,
+        archives: '/tmp/archives.json',
+        evidence: '/tmp/result.json',
+        port: undefined,
+        installBrowsers: false,
+        failFast: false,
+      }
+    )
+    assert.throws(
+      () => parseE2eArgs(['--rc', '--archives', 'archives.json', '--evidence', '/tmp/result.json']),
+      '--archives must be an absolute path'
+    )
+    assert.throws(
+      () => parseE2eArgs(['--rc', '--archives', '/tmp/archives.json']),
+      'Pass --evidence'
+    )
     assert.throws(() => parseE2eArgs(['--port', '65536']), 'TCP port')
   })
 
@@ -71,5 +92,37 @@ test.group('E2E matrix', () => {
     assert.isFalse(passed)
     assert.include(rows[0], { Result: 'FAIL', Cases: '—' })
     assert.deepEqual(rows[1], { Kit: 'starter', Result: 'Not run' })
+  })
+
+  test('records a target that ran passing tests alongside its ordinary skips', async ({
+    assert,
+  }) => {
+    const evidence: unknown[] = []
+    const passed = await runE2eMatrix(
+      [
+        {
+          name: 'apps/api',
+          async run(observers) {
+            await reportPass(observers)
+            return { '@kevinjohn/adonisjs-example': 'a'.repeat(64) }
+          },
+        },
+      ],
+      {
+        failFast: false,
+        log: () => {},
+        table: () => {},
+        evidence: (target) => evidence.push(target),
+      }
+    )
+    assert.isTrue(passed)
+    assert.deepEqual(evidence, [
+      {
+        target: 'apps/api',
+        status: 'passed',
+        archives: { '@kevinjohn/adonisjs-example': 'a'.repeat(64) },
+        tests: 4,
+      },
+    ])
   })
 })
