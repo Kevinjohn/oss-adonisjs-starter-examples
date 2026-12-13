@@ -1,0 +1,9 @@
+{
+  "allowedInFiles": [
+    {
+      "path": "starters/inertia-react/.adonisjs/client/registry/index.ts",
+      "terms": ["adonis"],
+      "reason": "Generated Tuyau route registry uses the upstream AdonisEndpoint type name"
+    }
+  ]
+}

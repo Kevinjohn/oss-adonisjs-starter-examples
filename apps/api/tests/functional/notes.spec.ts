@@ -9,6 +9,7 @@ test.group('guarded notes', (group) => {
   group.each.setup(truncateDatabase)
 
   test('the same command returns its first note and writes once for the raw account', async ({
+    db: dbAssert,
     assert,
     client,
   }) => {
@@ -34,8 +35,8 @@ test.group('guarded notes', (group) => {
         error: 'body, commandId, and requestKey are required strings',
       })
     }
-    assert.lengthOf(await db.from('notes'), 0)
-    assert.lengthOf(await db.from('request_receipts'), 0)
+    await dbAssert.assertCount('notes', 0)
+    await dbAssert.assertCount('request_receipts', 0)
     const first = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
     const replay = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
 
@@ -57,18 +58,24 @@ test.group('guarded notes', (group) => {
     assert.equal(other.status(), 201)
     assert.isFalse(other.body().replayed)
     assert.notEqual(other.body().result.noteId, first.body().result.noteId)
-    assert.deepEqual(await db.from('notes').select('id', 'user_id', 'body'), [
-      { id: first.body().result.noteId, user_id: user.id, body: input.body },
-      { id: other.body().result.noteId, user_id: otherUser.id, body: input.body },
-    ])
-    const receiptCount = await db.from('request_receipts').count('* as total')
-    assert.equal(Number(receiptCount[0].total), 2)
+    await dbAssert.assertCount('notes', 2)
+    await dbAssert.assertHas('notes', {
+      id: first.body().result.noteId,
+      user_id: user.id,
+      body: input.body,
+    })
+    await dbAssert.assertHas('notes', {
+      id: other.body().result.noteId,
+      user_id: otherUser.id,
+      body: input.body,
+    })
+    await dbAssert.assertCount('request_receipts', 2)
 
     await db.from('notes').where('id', first.body().result.noteId).delete()
     const afterDelete = await client.post('/api/v1/notes').bearerToken(bearer).json(input)
     assert.equal(afterDelete.status(), 201)
     assert.deepEqual(afterDelete.body(), replay.body())
-    assert.lengthOf(await db.from('notes').where('user_id', user.id), 0)
+    await dbAssert.assertMissing('notes', { user_id: user.id })
   })
 
   test('an operator can recover one orphaned receipt so the same bearer request writes once', async ({
@@ -165,6 +172,7 @@ test.group('guarded notes', (group) => {
   })
 
   test('query inputs preserve whitespace in the note and receipt identifiers', async ({
+    db: dbAssert,
     assert,
     client,
   }) => {
@@ -179,9 +187,12 @@ test.group('guarded notes', (group) => {
     // Query parameters reach the controller without the body parser's whitespace trimming.
     const created = await client.post('/api/v1/notes').bearerToken(token.value!.release()).qs(input)
     assert.equal(created.status(), 201)
-    assert.deepEqual(await db.from('notes').select('body'), [{ body: input.body }])
-    assert.deepEqual(await db.from('request_receipts').select('command_id', 'request_key'), [
-      { command_id: input.commandId, request_key: input.requestKey },
-    ])
+    await dbAssert.assertCount('notes', 1)
+    await dbAssert.assertHas('notes', { body: input.body })
+    await dbAssert.assertCount('request_receipts', 1)
+    await dbAssert.assertHas('request_receipts', {
+      command_id: input.commandId,
+      request_key: input.requestKey,
+    })
   })
 })

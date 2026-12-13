@@ -145,6 +145,7 @@ test.group('Bearer revocation', (group) => {
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('real token issuance cannot survive a reset committed on either side of creation', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -194,15 +195,16 @@ test.group('Bearer revocation', (group) => {
         }
       )
       await atIssuance
-      assert.lengthOf(
-        await db.from('auth_access_tokens').where('tokenable_id', user.id),
-        order === 'token-first' ? 1 : 0
-      )
+      if (order === 'token-first') {
+        await dbAssert.assertHas('auth_access_tokens', { tokenable_id: user.id }, 1)
+      } else {
+        await dbAssert.assertMissing('auth_access_tokens', { tokenable_id: user.id })
+      }
       await kit.passwordReset.reset({ token: proof, password: 'ReplacementPass123!' })
       release()
       await assert.rejects(() => pending, 'Invalid email or password')
       assert.isString(tokenValue)
-      assert.lengthOf(await db.from('auth_access_tokens').where('tokenable_id', user.id), 0)
+      await dbAssert.assertMissing('auth_access_tokens', { tokenable_id: user.id })
       const replay = await client.get('/api/v1/account/profile').bearerToken(tokenValue!)
       assert.equal(replay.status(), 401)
     }

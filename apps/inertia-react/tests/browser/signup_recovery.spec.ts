@@ -102,6 +102,7 @@ test.group('Signup recovery in the browser', (group) => {
   test('resend delivery failure uses the real global handler without exposing its cause', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const user = await User.create({
       email: 'global-delivery@example.test',
@@ -128,7 +129,7 @@ test.group('Signup recovery in the browser', (group) => {
         )
         .waitFor()
       assert.equal(deliveries, 1)
-      assert.lengthOf(await db.from('email_verification_tokens').where('tokenable_id', user.id), 1)
+      await dbAssert.assertHas('email_verification_tokens', { tokenable_id: user.id }, 1)
       assert.notInclude(await page.locator('body').innerText(), 'private global transport detail')
     } finally {
       notifyOverrides.accountActivationProvision = original

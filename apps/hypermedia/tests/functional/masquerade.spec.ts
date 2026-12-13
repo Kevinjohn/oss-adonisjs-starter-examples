@@ -1,6 +1,5 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
-import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
@@ -130,7 +129,7 @@ test.group('masquerade', (group) => {
     assert.equal(after.headers.get('location'), '/login')
   })
 
-  test('an account that is not an operator cannot start', async ({ assert }) => {
+  test('an account that is not an operator cannot start', async ({ assert, db: dbAssert }) => {
     const { customer, operator } = await createAccounts()
     const session = new FormSession()
     await session.login(customer.email, password)
@@ -147,7 +146,7 @@ test.group('masquerade', (group) => {
     assert.equal(refused.headers.get('location'), '/masquerade/accounts')
     await session.request('/masquerade/accounts')
     assert.include(session.html, 'You cannot act as that account.')
-    assert.lengthOf(await db.from('masquerade_modes').where('state', 'active'), 0)
+    await dbAssert.assertMissing('masquerade_modes', { state: 'active' })
     await session.request('/dashboard')
     assert.include(session.html, 'Signed in as <strong>customer@example.test</strong>')
   })

@@ -31,7 +31,11 @@ test.group('existing app invitations', (group) => {
   group.setup(truncateRecipeDatabase)
   group.teardown(truncateRecipeDatabase)
 
-  test('enforces owner policy and one-time acceptance', async ({ client, assert }) => {
+  test('enforces owner policy and one-time acceptance', async ({
+    db: dbAssert,
+    client,
+    assert,
+  }) => {
     // This service is supplied by the recipe patch, not the reference app.
     const deliveryModule = '#services/invitation_delivery'
     const { sentInvitations } = (await import(deliveryModule)) as RecipeDelivery
@@ -146,9 +150,8 @@ test.group('existing app invitations', (group) => {
     assert.equal(accepted.header('referrer-policy'), 'no-referrer')
     const invited = await User.findByOrFail('email', 'new-member@example.test')
     assert.equal(invited.fullName, 'Invited Member')
-    assert.deepEqual(await db.from('app_user_roles').where('user_id', invited.id).select('role'), [
-      { role: 'member' },
-    ])
+    await dbAssert.assertHas('app_user_roles', { user_id: invited.id }, 1)
+    await dbAssert.assertHas('app_user_roles', { user_id: invited.id, role: 'member' })
 
     const beforeReplay = await snapshot()
     assert.equal(

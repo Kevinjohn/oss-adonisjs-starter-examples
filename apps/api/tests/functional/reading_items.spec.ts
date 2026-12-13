@@ -33,6 +33,7 @@ test.group('reading items', (group) => {
   })
 
   test('an existing bearer token cannot access reading items after the account is disabled', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -55,9 +56,8 @@ test.group('reading items', (group) => {
       .json({ title: 'After restriction', labels: ['reference'] })
     assert.equal(listed.status(), 401)
     assert.equal(refused.status(), 401)
-    const rows = await db.from('reading_items').where('user_id', user.id)
-    assert.lengthOf(rows, 1)
-    assert.equal(rows[0].title, 'Before restriction')
+    await dbAssert.assertHas('reading_items', { user_id: user.id }, 1)
+    await dbAssert.assertHas('reading_items', { user_id: user.id, title: 'Before restriction' })
   })
 
   test('forwards an unrelated failure with the same diagnostic text', async ({

@@ -2,7 +2,6 @@
 
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
-import db from '@adonisjs/lucid/services/db'
 import hash from '@adonisjs/core/services/hash'
 import User from '#models/user'
 import accessControl from '#config/access_control'
@@ -17,6 +16,7 @@ test.group('Account invitations', (group) => {
   group.each.setup(truncateDatabase)
 
   test('invitations over HTTP enforce roles, single acceptance, resend, and revocation', async ({
+    db,
     client,
     assert,
   }) => {
@@ -152,12 +152,7 @@ test.group('Account invitations', (group) => {
     ])
     const contentionElapsedMs = Math.round(performance.now() - contentionStartedAt)
     assert.deepEqual(contentionResponses.map((response) => response.status()).sort(), [201, 400])
-    const contendedUsers = await db
-      .from(User.table)
-      .where('email', 'contended-member@example.test')
-      .count('* as count')
-      .first()
-    assert.equal(Number(contendedUsers?.count), 1)
+    await db.assertHas(User.table, { email: 'contended-member@example.test' }, 1)
     process.stdout.write(
       `CONSUMER_CONTENTION_SMOKE ${JSON.stringify({ database: process.env.DB_CONNECTION, elapsedMs: contentionElapsedMs, statuses: contentionResponses.map((response) => response.status()) })}\n`
     )

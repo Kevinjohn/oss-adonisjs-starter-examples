@@ -41,6 +41,7 @@ test.group('Social reference policy', (group) => {
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('matching email requires linking proof and never signs into that account', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -66,7 +67,7 @@ test.group('Social reference policy', (group) => {
     })
     assert.equal(callback.status(), 200, JSON.stringify(callback.body()))
     assert.deepEqual(body(callback), { kind: 'link_required', status: 'link_required' })
-    assert.lengthOf(await db.from('social_identities').where('user_id', user.id), 0)
+    await dbAssert.assertMissing('social_identities', { user_id: user.id })
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('password signup records the visitor hint only after credential establishment', async ({

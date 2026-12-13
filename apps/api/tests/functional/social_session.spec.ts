@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { ApiClient, ApiRequest } from '@japa/api-client'
-import db from '@adonisjs/lucid/services/db'
 import { errors as accountErrors } from '@kevinjohn/adonisjs-account-kit'
 import accountKit from '@kevinjohn/adonisjs-account-kit/services/main'
 import User from '#models/user'
@@ -231,6 +230,7 @@ test.group('Social session', (group) => {
   }).skip(!isSessionStrategy, SESSION_ONLY)
 
   test('browser social link rejects a session invalidated after initiation', async ({
+    db,
     client,
     assert,
   }) => {
@@ -279,6 +279,6 @@ test.group('Social session', (group) => {
       (callback.body() as { errors: [{ code: string }] }).errors[0].code,
       'E_INVALID_CREDENTIALS'
     )
-    assert.lengthOf(await db.from('social_identities').where('user_id', user.id), 0)
+    await db.assertMissing('social_identities', { user_id: user.id })
   }).skip(!isSessionStrategy, SESSION_ONLY)
 })
