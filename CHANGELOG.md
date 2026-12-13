@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## v0.26.0
+
+- Adopt `@kevinjohn/adonisjs-audit-log` `0.2.2` across all four example apps (`apps/api`,
+  `apps/hypermedia`, `apps/inertia-react` and `apps/inertia-vue`), adding the `audit_events`
+  migration, provider, `audit-log:export` and `audit-log:prune` Ace commands, and integration tests
+  verified on SQLite and PostgreSQL 16 (#124, #125).
+- Wire all seven zero-coupling structural suite adapters across the apps:
+  - Transactional Access Control `onMembershipChanged` (`fromAccessControlChange`) in all four apps.
+  - Account Kit `onCredentialsChangedTransaction`, `onSessionsRevokedTransaction` (browser apps),
+    and `onLifecycleNotification` across all four apps.
+  - Account Admission `onEvent` (`fromAdmissionNotification`) in `apps/api`.
+  - Confirm Action with Password transactional `saveSecureNote` (`fromPasswordConfirmation`) in the
+    three browser apps.
+  - Masquerade dual-identity `team.renamed` auditing (`withMasqueradeContext`) via a destructurable
+    `masqueradeAuditFields` `HttpContext` getter in all four apps.
+- Add the [Audit Log cookbook](docs/cookbook/audit-log.md) and update the
+  [Masquerade with Access Control cookbook](docs/cookbook/masquerade-with-access-control.md).
+- Keep the downloadable Inertia React starter on the verified v0.25.0 core package set (Account Kit
+  0.17.4, Access Control 0.10.4, Confirm Action with Password 0.13.1, Lucid Soft Delete 0.9.3,
+  Masquerade 0.13.4, Origin Guard 0.8.2).
+
 ## v0.25.0
 
 - Run all four example apps on PostgreSQL 16 as well as SQLite. The new `pnpm test:pg` command
