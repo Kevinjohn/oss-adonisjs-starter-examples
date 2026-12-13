@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
-import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { grantAdmission } from '#tests/helpers/admission'
@@ -46,7 +45,7 @@ test.group('masquerade with soft delete', (group) => {
     }
   })
 
-  test('a soft-deleted account cannot be a masquerade target', async ({ client, assert }) => {
+  test('a soft-deleted account cannot be a masquerade target', async ({ db, client, assert }) => {
     const actor = await createAdmittedUser('operator@example.test')
     const target = await createAdmittedUser('target@example.test')
     masqueradeOperatorEmails.add(actor.email)
@@ -89,13 +88,10 @@ test.group('masquerade with soft delete', (group) => {
 
     const afterRefusal = await mode(client, actorToken)
     assert.isFalse(afterRefusal.isMasquerading)
-    assert.lengthOf(
-      await db
-        .from('masquerade_modes')
-        .where('actor_id', String(actor.id))
-        .where('state', 'active'),
-      0
-    )
+    await db.assertMissing('masquerade_modes', {
+      actor_id: String(actor.id),
+      state: 'active',
+    })
     const effectiveAccount = await client.get('/api/v1/masquerade/account').bearerToken(actorToken)
     assert.equal(effectiveAccount.status(), 200)
     assert.deepEqual(effectiveAccount.body(), { id: actor.id, email: actor.email })

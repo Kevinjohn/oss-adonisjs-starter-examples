@@ -19,6 +19,7 @@ test.group('secure note confirmation', (group) => {
   test('a signed-in user confirms a password before a durable note write', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const page = await visit('/signup')
     await page.getByLabel('Email').fill('note@example.test')
@@ -37,17 +38,15 @@ test.group('secure note confirmation', (group) => {
     await page.getByRole('button', { name: 'Confirm password' }).click()
     await rejected
     await page.getByText('The password is incorrect.', { exact: false }).waitFor()
-    const beforeSave = await db.from('secure_notes')
-    assert.equal(beforeSave.length, 0)
+    await dbAssert.assertCount('secure_notes', 0)
     await page.goto('/settings/secure-note')
     await page.getByLabel('New note').fill('Remember  this')
     await page.getByLabel('Current password').fill('SignupPass123!')
     await page.getByRole('button', { name: 'Confirm password' }).click()
     await page.getByRole('button', { name: 'Save confirmed note' }).click()
     await page.getByText('Saved note: Remember this', { exact: false }).waitFor()
-    const notes = await db.from('secure_notes').select('body')
-    assert.equal(notes.length, 1)
-    assert.equal(notes[0].body, 'Remember  this')
+    await dbAssert.assertCount('secure_notes', 1)
+    await dbAssert.assertHas('secure_notes', { body: 'Remember  this' })
     const [confirmation] = await db
       .from('password_confirmations')
       .select('account_session_id', 'consumed_at')
@@ -64,13 +63,13 @@ test.group('secure note confirmation', (group) => {
     await page.getByRole('button', { name: 'Confirm password' }).click()
     await page.getByText('The password is incorrect.', { exact: false }).waitFor()
     assert.equal(await page.getByRole('button', { name: 'Save confirmed note' }).count(), 0)
-    const unchanged = await db.from('secure_notes').first()
-    assert.equal(unchanged.body, 'Remember  this')
+    await dbAssert.assertHas('secure_notes', { body: 'Remember  this' })
   })
 
   test('invalid inputs preserve the draft and an expired proof clears it without saving', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const password = 'SignupPass123!'
     const user = await User.create({ email: 'expired-note@example.test', password })
@@ -97,15 +96,17 @@ test.group('secure note confirmation', (group) => {
     await page
       .getByText('Enter a note of 1 to 500 characters and your password.', { exact: false })
       .waitFor()
-    assert.deepEqual(await db.from('pending_secure_notes'), [draft])
-    assert.lengthOf(await db.from('password_confirmations'), 1)
+    await dbAssert.assertCount('pending_secure_notes', 1)
+    await dbAssert.assertHas('pending_secure_notes', draft)
+    await dbAssert.assertCount('password_confirmations', 1)
 
     await page.locator('input[name="confirmationId"]').evaluate((input) => {
       input.setAttribute('value', '')
     })
     await save.click()
     await page.getByText('Confirm your password again before saving.', { exact: true }).waitFor()
-    assert.deepEqual(await db.from('pending_secure_notes'), [draft])
+    await dbAssert.assertCount('pending_secure_notes', 1)
+    await dbAssert.assertHas('pending_secure_notes', draft)
 
     const confirmationRow = () =>
       db.from('password_confirmations').where('id', draft.confirmation_id)
@@ -126,15 +127,18 @@ test.group('secure note confirmation', (group) => {
         exact: false,
       })
       .waitFor()
-    assert.lengthOf(await db.from('pending_secure_notes'), 0)
-    assert.lengthOf(await db.from('secure_notes'), 0)
-    const proof = await db.from('password_confirmations').where('id', draft.confirmation_id).first()
-    assert.isNull(proof.consumed_at)
+    await dbAssert.assertCount('pending_secure_notes', 0)
+    await dbAssert.assertCount('secure_notes', 0)
+    await dbAssert.assertHas('password_confirmations', {
+      id: draft.confirmation_id,
+      consumed_at: null,
+    })
   })
 
   test('signing out clears an unspent draft before the same account signs in again', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const password = 'SignupPass123!'
     const user = await User.create({ email: 'signout-note@example.test', password })
@@ -163,20 +167,22 @@ test.group('secure note confirmation', (group) => {
     await signIn()
     await confirmNote('Keep this saved note')
     await saveNote('Keep this saved note')
+    await dbAssert.assertCount('secure_notes', 1)
     const savedNotes = await db.from('secure_notes')
-    assert.lengthOf(savedNotes, 1)
 
     await confirmNote('Discard this pending note')
+    await dbAssert.assertCount('pending_secure_notes', 1)
     const pendingNotes = await db.from('pending_secure_notes')
-    assert.lengthOf(pendingNotes, 1)
     const pendingNote = pendingNotes[0]
-    assert.equal(pendingNote.body, 'Discard this pending note')
-    const confirmations = await db
-      .from('password_confirmations')
-      .where('id', pendingNote.confirmation_id)
-    assert.lengthOf(confirmations, 1)
-    assert.equal(confirmations[0].account_session_id, pendingNote.sign_in_id)
-    assert.isNull(confirmations[0].consumed_at)
+    await dbAssert.assertHas('pending_secure_notes', {
+      sign_in_id: pendingNote.sign_in_id,
+      body: 'Discard this pending note',
+    })
+    await dbAssert.assertHas('password_confirmations', {
+      id: pendingNote.confirmation_id,
+      account_session_id: pendingNote.sign_in_id,
+      consumed_at: null,
+    })
 
     await page.getByRole('button', { name: 'Log out' }).click()
     await page.waitForURL('**/login')
@@ -188,24 +194,20 @@ test.group('secure note confirmation', (group) => {
       0
     )
     assert.equal(await page.getByRole('button', { name: 'Save confirmed note' }).count(), 0)
-    assert.lengthOf(
-      await db.from('pending_secure_notes').where('sign_in_id', pendingNote.sign_in_id),
-      0
-    )
-    assert.lengthOf(
-      await db.from('password_confirmations').where('id', pendingNote.confirmation_id),
-      0
-    )
+    await dbAssert.assertMissing('pending_secure_notes', { sign_in_id: pendingNote.sign_in_id })
+    await dbAssert.assertMissing('password_confirmations', { id: pendingNote.confirmation_id })
     assert.deepEqual(await db.from('secure_notes'), savedNotes)
 
     await confirmNote('Save from the new sign-in')
     await saveNote('Save from the new sign-in')
-    assert.deepEqual(await db.from('secure_notes').select('body'), [
-      { body: 'Save from the new sign-in' },
-    ])
+    await dbAssert.assertCount('secure_notes', 1)
+    await dbAssert.assertHas('secure_notes', { body: 'Save from the new sign-in' })
   })
 
-  test('a stale tab cannot save or discard a newer confirmation', async ({ visit, assert }) => {
+  test('a stale tab cannot save or discard a newer confirmation', async ({
+    visit,
+    db: dbAssert,
+  }) => {
     const password = 'SignupPass123!'
     const page = await visit('/signup')
     await page.getByLabel('Email').fill('two-tabs@example.test')
@@ -233,12 +235,12 @@ test.group('secure note confirmation', (group) => {
       await page.getByText('Confirmed note: Note from the first tab', { exact: false }).waitFor()
       await page.getByRole('button', { name: 'Save confirmed note' }).click()
       await page.getByText('Confirm your password again before saving.', { exact: false }).waitFor()
-      assert.lengthOf(await db.from('secure_notes'), 0)
+      await dbAssert.assertCount('secure_notes', 0)
 
       await secondTab.getByRole('button', { name: 'Save confirmed note' }).click()
       await secondTab.getByText('Saved note: Note from the second tab', { exact: false }).waitFor()
-      const notes = await db.from('secure_notes').select('body')
-      assert.deepEqual(notes, [{ body: 'Note from the second tab' }])
+      await dbAssert.assertCount('secure_notes', 1)
+      await dbAssert.assertHas('secure_notes', { body: 'Note from the second tab' })
     } finally {
       await secondTab.close()
     }
@@ -247,6 +249,7 @@ test.group('secure note confirmation', (group) => {
   test('account deletion clears a pending secure note before the next sign-in', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const password = 'SignupPass123!'
     const firstUser = await User.create({ email: 'first-note@example.test', password })
@@ -265,8 +268,8 @@ test.group('secure note confirmation', (group) => {
     await page.goto('/account/delete')
     await page.getByRole('button', { name: 'Delete my account' }).click()
     await page.waitForURL('**/login')
-    assert.lengthOf(await db.from('account_sessions').where('user_id', firstUser.id), 0)
-    assert.lengthOf(await db.from('pending_secure_notes'), 0)
+    await dbAssert.assertMissing('account_sessions', { user_id: firstUser.id })
+    await dbAssert.assertCount('pending_secure_notes', 0)
 
     await page.getByLabel('Email').fill('next-note@example.test')
     await page.getByLabel('Password').fill(password)
@@ -278,7 +281,11 @@ test.group('secure note confirmation', (group) => {
     assert.equal(await page.getByRole('button', { name: 'Save confirmed note' }).count(), 0)
   })
 
-  test('a delayed save response cannot erase a newer confirmation', async ({ visit, assert }) => {
+  test('a delayed save response cannot erase a newer confirmation', async ({
+    visit,
+    assert,
+    db: dbAssert,
+  }) => {
     const password = 'SignupPass123!'
     const page = await visit('/signup')
     await page.getByLabel('Email').fill('overlapping-notes@example.test')
@@ -324,9 +331,8 @@ test.group('secure note confirmation', (group) => {
           throw new Error(`Save responded with ${response.status()} before reaching the barrier`)
         }),
       ])
-      assert.deepEqual(await db.from('secure_notes').select('body'), [
-        { body: 'First confirmed note' },
-      ])
+      await dbAssert.assertCount('secure_notes', 1)
+      await dbAssert.assertHas('secure_notes', { body: 'First confirmed note' })
       await secondTab.goto(`${origin}/settings/secure-note`)
       await secondTab.getByLabel('New note').fill('Second confirmed note')
       await secondTab.getByLabel('Current password').fill(password)
@@ -350,9 +356,8 @@ test.group('secure note confirmation', (group) => {
       )
       await secondTab.getByRole('button', { name: 'Save confirmed note' }).click()
       await secondTab.getByText('Saved note: Second confirmed note', { exact: false }).waitFor()
-      assert.deepEqual(await db.from('secure_notes').select('body'), [
-        { body: 'Second confirmed note' },
-      ])
+      await dbAssert.assertCount('secure_notes', 1)
+      await dbAssert.assertHas('secure_notes', { body: 'Second confirmed note' })
     } finally {
       releaseResponse.resolve()
       SecureNotesController.prototype.update = update
@@ -363,6 +368,7 @@ test.group('secure note confirmation', (group) => {
   test('a masquerading operator cannot confirm a sensitive note action', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const password = 'MasqueradePass123!'
     masqueradeOperatorEmails.add('operator@example.test')
@@ -396,7 +402,7 @@ test.group('secure note confirmation', (group) => {
     }
     assert.equal(payload.errors[0]?.code, 'E_MASQUERADE_ACTION_BLOCKED')
     assert.equal(payload.errors[0]?.blockedBy, 'sensitive')
-    assert.lengthOf(await db.from('secure_notes'), 0)
-    assert.lengthOf(await db.from('password_confirmations'), 0)
+    await dbAssert.assertCount('secure_notes', 0)
+    await dbAssert.assertCount('password_confirmations', 0)
   })
 })

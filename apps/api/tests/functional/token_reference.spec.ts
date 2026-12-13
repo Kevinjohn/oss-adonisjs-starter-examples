@@ -15,6 +15,7 @@ test.group('Token reference', (group) => {
   group.each.setup(truncateDatabase)
 
   test('bearer logout revokes only the current token and repeat is unauthenticated', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -62,10 +63,11 @@ test.group('Token reference', (group) => {
       Object.keys((current.body() as unknown as { data: Record<string, unknown> }).data).sort(),
       ['active', 'email', 'hasPassword', 'id', 'unverifiedEmail']
     )
-    assert.lengthOf(await db.from('auth_access_tokens').where('tokenable_id', user.id), 1)
+    await dbAssert.assertHas('auth_access_tokens', { tokenable_id: user.id }, 1)
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('password change keeps the calling bearer token and revokes the others', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -90,7 +92,7 @@ test.group('Token reference', (group) => {
     assert.equal(change.status(), 200)
     assert.equal((await client.get('/api/v1/account/profile').bearerToken(tokens[0])).status(), 200)
     assert.equal((await client.get('/api/v1/account/profile').bearerToken(tokens[1])).status(), 401)
-    assert.lengthOf(await db.from('auth_access_tokens').where('tokenable_id', user.id), 1)
+    await dbAssert.assertHas('auth_access_tokens', { tokenable_id: user.id }, 1)
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('account errors use stable JSON and JSON:API envelopes while Vine errors retain 422', async ({

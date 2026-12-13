@@ -111,6 +111,7 @@ test.group('Masquerade HTTP API', (group) => {
   })
 
   test('non-operator cannot start masquerade and creates no active mode', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -133,10 +134,11 @@ test.group('Masquerade HTTP API', (group) => {
     assert.isFalse(
       responseBody<ModeView>(await client.get('/masquerade').bearerToken(actorToken)).isMasquerading
     )
-    assert.lengthOf(await db.from('masquerade_modes').where('state', 'active'), 0)
+    await dbAssert.assertMissing('masquerade_modes', { state: 'active' })
   })
 
   test('operator cannot masquerade as another operator and creates no active mode', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -161,10 +163,11 @@ test.group('Masquerade HTTP API', (group) => {
     assert.isFalse(
       responseBody<ModeView>(await client.get('/masquerade').bearerToken(actorToken)).isMasquerading
     )
-    assert.lengthOf(await db.from('masquerade_modes').where('state', 'active'), 0)
+    await dbAssert.assertMissing('masquerade_modes', { state: 'active' })
   })
 
   test('operator cannot start masquerade as a user without admission', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -190,7 +193,7 @@ test.group('Masquerade HTTP API', (group) => {
       responseBody<{ errors: [{ code: string }] }>(refused).errors[0].code,
       'E_MASQUERADE_NOT_ALLOWED'
     )
-    assert.lengthOf(await db.from('masquerade_modes').where('state', 'active'), 0)
+    await dbAssert.assertMissing('masquerade_modes', { state: 'active' })
   })
 
   test('revoked actor admission blocks effective requests without changing active mode', async ({
@@ -218,8 +221,7 @@ test.group('Masquerade HTTP API', (group) => {
       .from('masquerade_modes')
       .where('actor_id', String(actor.id))
       .where('state', 'active')
-      .first()
-    assert.isNotNull(modeBeforeRevocation)
+      .firstOrFail()
 
     await db
       .from('account_admissions')
@@ -240,7 +242,7 @@ test.group('Masquerade HTTP API', (group) => {
       .from('masquerade_modes')
       .where('actor_id', String(actor.id))
       .where('state', 'active')
-      .first()
+      .firstOrFail()
     assert.deepEqual(modeAfterRevocation, modeBeforeRevocation)
   })
 

@@ -153,9 +153,10 @@ test.group('standalone native proof response boundary', (group) => {
   async function completed(
     assert: Assert,
     family: Family,
-    proof: Awaited<ReturnType<typeof proofFor>>
+    proof: Awaited<ReturnType<typeof proofFor>>,
+    assertProofMissing: (proof: Awaited<ReturnType<typeof proofFor>>) => Promise<void>
   ) {
-    assert.notExists(await db.from(proof.table).where('hash', proof.hash).first())
+    await assertProofMissing(proof)
     if (family === 'confirm-email')
       assert.equal((await User.findOrFail(proof.user.id)).email, 'changed@example.test')
     else assert.equal((await User.verifyCredentials(proof.user.email, password)).id, proof.user.id)
@@ -227,7 +228,10 @@ test.group('standalone native proof response boundary', (group) => {
   for (const family of families) {
     const fallback = family === 'reset-password' ? '/forgot-password' : '/login'
 
-    test(`${family}: valid GET, successful POST and consumed recovery`, async ({ assert }) => {
+    test(`${family}: valid GET, successful POST and consumed recovery`, async ({
+      assert,
+      db: dbAssert,
+    }) => {
       const proof = await proofFor(family)
       const session = new ProofSession()
       await session.prime()
@@ -235,14 +239,16 @@ test.group('standalone native proof response boundary', (group) => {
       protectedResponse(assert, read)
       assert.equal(read.status, 200)
       assert.include(await read.text(), `action="/${family}/${proof.token}"`)
-      assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+      await dbAssert.assertHas(proof.table, { hash: proof.hash })
       const done = await session.request(`${proof.path}?token=${proof.token}`, { form })
       protectedResponse(assert, done)
       const signedOut = await destination(assert, session, done, '/login')
       const body = await signedOut.text()
       assert.notInclude(body, proof.token)
       assert.notInclude(body, password)
-      await completed(assert, family, proof)
+      await completed(assert, family, proof, (proofRecord) =>
+        dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+      )
       const consumed = await session.request(proof.path)
       protectedResponse(assert, consumed)
       assert.equal(consumed.status, 200)
@@ -254,7 +260,10 @@ test.group('standalone native proof response boundary', (group) => {
     })
 
     for (const expired of [false, true]) {
-      test(`${family}: ${expired ? 'expired' : 'malformed'} GET and POST`, async ({ assert }) => {
+      test(`${family}: ${expired ? 'expired' : 'malformed'} GET and POST`, async ({
+        assert,
+        db: dbAssert,
+      }) => {
         const proof = await proofFor(family, expired)
         const path = expired ? proof.path : `/${family}/not-a-proof`
         const session = new ProofSession()
@@ -272,12 +281,12 @@ test.group('standalone native proof response boundary', (group) => {
         const feedback = await recovered.text()
         assert.match(feedback, /This (reset|verification|email) link is invalid/)
         assert.notInclude(feedback, proof.token)
-        assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+        await dbAssert.assertHas(proof.table, { hash: proof.hash })
       })
     }
 
     for (const variant of ['encoded', 'trailing-slash', 'encoded-separator'] as const) {
-      test(`${family}: ${variant} canonical recovery`, async ({ assert }) => {
+      test(`${family}: ${variant} canonical recovery`, async ({ assert, db: dbAssert }) => {
         const proof = await proofFor(family)
         const session = new ProofSession()
         await session.prime()
@@ -303,7 +312,7 @@ test.group('standalone native proof response boundary', (group) => {
         const feedback = await recovered.text()
         assert.include(feedback, csrfMessage)
         assert.notInclude(feedback, password)
-        assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+        await dbAssert.assertHas(proof.table, { hash: proof.hash })
       })
     }
 
@@ -322,7 +331,7 @@ test.group('standalone native proof response boundary', (group) => {
       assert.notInclude(feedback, password)
     })
 
-    test(`${family}: genuine malformed body precedes CSRF`, async ({ assert }) => {
+    test(`${family}: genuine malformed body precedes CSRF`, async ({ assert, db: dbAssert }) => {
       const proof = await proofFor(family)
       const session = new ProofSession()
       await session.prime()
@@ -333,12 +342,13 @@ test.group('standalone native proof response boundary', (group) => {
       const retried = await session.request(proof.path)
       assert.equal(retried.status, 200)
       protectedResponse(assert, retried)
-      assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+      await dbAssert.assertHas(proof.table, { hash: proof.hash })
     })
 
     for (const referer of [undefined, 'https://untrusted.example/steal']) {
       test(`${family}: genuine CSRF correction with ${referer ? 'hostile' : 'absent'} Referer`, async ({
         assert,
+        db: dbAssert,
       }) => {
         const proof = await proofFor(family)
         const session = new ProofSession()
@@ -353,11 +363,13 @@ test.group('standalone native proof response boundary', (group) => {
         const feedback = await recovered.text()
         assert.include(feedback, csrfMessage)
         assert.notInclude(feedback, password)
-        assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+        await dbAssert.assertHas(proof.table, { hash: proof.hash })
         const corrected = await session.request(proof.path, { form })
         protectedResponse(assert, corrected)
         await destination(assert, session, corrected, '/login')
-        await completed(assert, family, proof)
+        await completed(assert, family, proof, (proofRecord) =>
+          dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+        )
       })
     }
 
@@ -365,11 +377,12 @@ test.group('standalone native proof response boundary', (group) => {
       for (const state of ['malformed', 'expired', 'consumed'] as const) {
         test(`${family} HTML: ${state} proof validation has visible renewal feedback`, async ({
           assert,
+          db: dbAssert,
         }) => {
           const proof = await proofFor(family, state === 'expired')
           if (state === 'consumed') await db.from(proof.table).where('hash', proof.hash).delete()
           const path = state === 'malformed' ? `/${family}/not-a-proof` : proof.path
-          const before = await db.from('users').where('id', proof.user.id).first()
+          const before = await db.from('users').where('id', proof.user.id).firstOrFail()
           const session = new ProofSession()
           await session.prime()
           const observed = await capturedFlashes(() =>
@@ -391,17 +404,19 @@ test.group('standalone native proof response boundary', (group) => {
           assert.include(feedback, 'This link is invalid or has expired.')
           for (const secret of [proof.token, password, 'MismatchedSecret123!'])
             assert.notInclude(feedback, secret)
-          assert.deepEqual(await db.from('users').where('id', proof.user.id).first(), before)
-          assert.equal(
-            Boolean(await db.from(proof.table).where('hash', proof.hash).first()),
-            state !== 'consumed'
-          )
+          await dbAssert.assertHas('users', before)
+          if (state === 'consumed') {
+            await dbAssert.assertMissing(proof.table, { hash: proof.hash })
+          } else {
+            await dbAssert.assertHas(proof.table, { hash: proof.hash })
+          }
         })
       }
 
       for (const referer of [undefined, 'https://untrusted.example/steal']) {
         test(`${family}: validation and correction with ${referer ? 'hostile' : 'absent'} Referer`, async ({
           assert,
+          db: dbAssert,
         }) => {
           const proof = await proofFor(family)
           const session = new ProofSession()
@@ -417,11 +432,13 @@ test.group('standalone native proof response boundary', (group) => {
           assert.notInclude(feedback, 'This link is invalid or has expired.')
           assert.notInclude(feedback, password)
           assert.notInclude(feedback, 'MismatchedSecret123!')
-          assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+          await dbAssert.assertHas(proof.table, { hash: proof.hash })
           const corrected = await session.request(proof.path, { form })
           protectedResponse(assert, corrected)
           await destination(assert, session, corrected, '/login')
-          await completed(assert, family, proof)
+          await completed(assert, family, proof, (proofRecord) =>
+            dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+          )
         })
       }
     }
@@ -434,12 +451,13 @@ test.group('standalone native proof response boundary', (group) => {
       ]) {
         test(`${family}: body _method=${method} without CSRF keeps canonical recovery with ${referer === undefined ? 'absent' : referer.startsWith(origin) ? 'same-origin query' : 'hostile'} Referer`, async ({
           assert,
+          db: dbAssert,
         }) => {
           const proof = await proofFor(family)
           const session = new ProofSession()
           await session.prime()
-          const beforeProof = await db.from(proof.table).where('hash', proof.hash).first()
-          const beforeUser = await db.from('users').where('id', proof.user.id).first()
+          const beforeProof = await db.from(proof.table).where('hash', proof.hash).firstOrFail()
+          const beforeUser = await db.from('users').where('id', proof.user.id).firstOrFail()
           const input = {
             ...form,
             _method: method,
@@ -466,15 +484,14 @@ test.group('standalone native proof response boundary', (group) => {
             'private-referer-query',
           ])
           assert.include(observed.flashes.join(), 'E_BAD_CSRF_TOKEN')
-          assert.deepEqual(
-            await db.from(proof.table).where('hash', proof.hash).first(),
-            beforeProof
-          )
-          assert.deepEqual(await db.from('users').where('id', proof.user.id).first(), beforeUser)
+          await dbAssert.assertHas(proof.table, beforeProof)
+          await dbAssert.assertHas('users', beforeUser)
           const corrected = await session.request(proof.path, { form })
           protectedResponse(assert, corrected)
           await destination(assert, session, corrected, '/login')
-          await completed(assert, family, proof)
+          await completed(assert, family, proof, (proofRecord) =>
+            dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+          )
         })
       }
     }
@@ -482,12 +499,13 @@ test.group('standalone native proof response boundary', (group) => {
     for (const method of ['PUT', 'PATCH']) {
       test(`${family}: body _method=${method} keeps expired proof recovery fixed and private`, async ({
         assert,
+        db: dbAssert,
       }) => {
         const proof = await proofFor(family, true)
         const session = new ProofSession()
         await session.prime()
-        const beforeProof = await db.from(proof.table).where('hash', proof.hash).first()
-        const beforeUser = await db.from('users').where('id', proof.user.id).first()
+        const beforeProof = await db.from(proof.table).where('hash', proof.hash).firstOrFail()
+        const beforeUser = await db.from('users').where('id', proof.user.id).firstOrFail()
         const input = {
           ...form,
           _method: method,
@@ -530,8 +548,8 @@ test.group('standalone native proof response boundary', (group) => {
         const feedback = await recovered.text()
         assert.include(feedback, invalidMessage)
         for (const secret of secrets) assert.notInclude(feedback, secret)
-        assert.deepEqual(await db.from(proof.table).where('hash', proof.hash).first(), beforeProof)
-        assert.deepEqual(await db.from('users').where('id', proof.user.id).first(), beforeUser)
+        await dbAssert.assertHas(proof.table, beforeProof)
+        await dbAssert.assertHas('users', beforeUser)
       })
     }
 
@@ -544,12 +562,13 @@ test.group('standalone native proof response boundary', (group) => {
         ]) {
           test(`${family}: body _method=${method} with valid CSRF retains validation and correction with ${referer === undefined ? 'absent' : referer.startsWith(origin) ? 'same-origin query' : 'hostile'} Referer`, async ({
             assert,
+            db: dbAssert,
           }) => {
             const proof = await proofFor(family)
             const session = new ProofSession()
             await session.prime()
-            const beforeProof = await db.from(proof.table).where('hash', proof.hash).first()
-            const beforeUser = await db.from('users').where('id', proof.user.id).first()
+            const beforeProof = await db.from(proof.table).where('hash', proof.hash).firstOrFail()
+            const beforeUser = await db.from('users').where('id', proof.user.id).firstOrFail()
             const observed = await capturedFlashes(() =>
               session.request(`${proof.path}?token=${proof.token}`, {
                 form: {
@@ -580,15 +599,14 @@ test.group('standalone native proof response boundary', (group) => {
               ]
             )
             assert.include(observed.flashes.join(), 'passwordConfirmation')
-            assert.deepEqual(
-              await db.from(proof.table).where('hash', proof.hash).first(),
-              beforeProof
-            )
-            assert.deepEqual(await db.from('users').where('id', proof.user.id).first(), beforeUser)
+            await dbAssert.assertHas(proof.table, beforeProof)
+            await dbAssert.assertHas('users', beforeUser)
             const corrected = await session.request(proof.path, { form })
             protectedResponse(assert, corrected)
             await destination(assert, session, corrected, '/login')
-            await completed(assert, family, proof)
+            await completed(assert, family, proof, (proofRecord) =>
+              dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+            )
           })
         }
       }
@@ -597,6 +615,7 @@ test.group('standalone native proof response boundary', (group) => {
     test(`${family}: native correction, identity and referrer protection without JavaScript`, async ({
       browser,
       assert,
+      db: dbAssert,
     }) => {
       const proof = await proofFor(family)
       const other = await User.create({
@@ -665,7 +684,9 @@ test.group('standalone native proof response boundary', (group) => {
           .waitFor()
         await page.goto('/dashboard')
         await page.getByText('Signed in as other@example.test.', { exact: false }).waitFor()
-        await completed(assert, family, proof)
+        await completed(assert, family, proof, (proofRecord) =>
+          dbAssert.assertMissing(proofRecord.table, { hash: proofRecord.hash })
+        )
         assert.equal((await User.verifyCredentials(other.email, 'OldPass123!')).id, other.id)
         if (process.env.PROOF_HEADER_EVIDENCE)
           appendFileSync(
@@ -723,6 +744,7 @@ test.group('standalone native proof response boundary', (group) => {
     test(`${recoveryFamily}: expired validation renders renewal feedback without JavaScript`, async ({
       browser,
       assert,
+      db: dbAssert,
     }) => {
       const proof = await proofFor(recoveryFamily)
       const context = await createBrowserContext(browser, {
@@ -758,7 +780,7 @@ test.group('standalone native proof response boundary', (group) => {
           (await User.verifyCredentials(proof.user.email, 'OldPass123!')).id,
           proof.user.id
         )
-        assert.exists(await db.from(proof.table).where('hash', proof.hash).first())
+        await dbAssert.assertHas(proof.table, { hash: proof.hash })
       } finally {
         await context.close()
       }

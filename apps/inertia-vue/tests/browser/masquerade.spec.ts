@@ -124,6 +124,7 @@ test.group('masquerade in the browser', (group) => {
   test('an expired persisted mode hides acting-as controls and recovers through a fresh start', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     masqueradeOperatorEmails.add('operator@example.test')
     await User.create({ email: 'operator@example.test', password })
@@ -170,9 +171,7 @@ test.group('masquerade in the browser', (group) => {
     // Status hides the expired mode, but its context token safely clears it before a new start.
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await page.getByText('This page was out of date. Try again.', { exact: false }).waitFor()
-    const cleared = await database.from('masquerade_modes').first()
-    assert.equal(cleared.state, 'idle')
-    assert.isNull(cleared.mode_id)
+    await dbAssert.assertHas('masquerade_modes', { state: 'idle', mode_id: null }, 1)
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await page.waitForURL('**/dashboard')
     await page.goto('/masquerade/accounts')

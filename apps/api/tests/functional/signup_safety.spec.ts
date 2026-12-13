@@ -58,6 +58,7 @@ test.group('Signup safety', (group) => {
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('committed signup delivery and observer failures return recovery guidance', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -84,8 +85,7 @@ test.group('Signup safety', (group) => {
         },
       ])
       const user = await User.findByOrFail('email', email)
-      const proofs = await db.from('email_verification_tokens').where('tokenable_id', user.id)
-      assert.lengthOf(proofs, 1)
+      await dbAssert.assertHas('email_verification_tokens', { tokenable_id: user.id }, 1)
       notifications.failVerification = false
       notifications.failLifecycle = false
       notifications.events.length = 0
@@ -112,6 +112,7 @@ test.group('Signup safety', (group) => {
   }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 
   test('committed signup survives credential throttling and guard failure', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -149,8 +150,7 @@ test.group('Signup safety', (group) => {
           },
         ])
         const user = await User.findByOrFail('email', email)
-        const proofs = await db.from('email_verification_tokens').where('tokenable_id', user.id)
-        assert.lengthOf(proofs, 1)
+        await dbAssert.assertHas('email_verification_tokens', { tokenable_id: user.id }, 1)
       } finally {
         if (original) Object.defineProperty(kit, 'authentication', original)
         else Reflect.deleteProperty(kit, 'authentication')

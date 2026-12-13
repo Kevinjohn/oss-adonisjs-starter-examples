@@ -21,6 +21,7 @@ test.group('native password reset journeys', (group) => {
     browser,
     visit,
     assert,
+    db: dbAssert,
   }) => {
     accountKitNotifications.clear()
     const user = await User.create({
@@ -136,10 +137,7 @@ test.group('native password reset journeys', (group) => {
           .isVisible()
       )
       assert.isNotNull(await User.verifyCredentials(user.email, 'NewPassword123!'))
-      assert.equal(
-        (await db.from('users').select('password').where('id', user.id).first())!.password,
-        newPasswordHash
-      )
+      await dbAssert.assertHas('users', { id: user.id, password: newPasswordHash })
 
       await assertCurrentSession()
       await requester.goto(resetPath)
@@ -155,6 +153,7 @@ test.group('native password reset journeys', (group) => {
     visit,
     browserContext,
     assert,
+    db: dbAssert,
   }) => {
     accountKitNotifications.clear()
     const user = await User.create({
@@ -178,8 +177,8 @@ test.group('native password reset journeys', (group) => {
       .from('password_reset_tokens')
       .where('tokenable_id', user.id)
       .where('hash', expiredHash)
-      .first()
-    assert.isNotNull(expiredProof)
+      .firstOrFail()
+    await dbAssert.assertHas('password_reset_tokens', { hash: expiredHash })
     const formOwner = await User.create({
       fullName: 'Reset Form Owner',
       email: 'reset-form-owner@example.test',
@@ -209,8 +208,8 @@ test.group('native password reset journeys', (group) => {
       .from('password_reset_tokens')
       .where('tokenable_id', formOwner.id)
       .where('hash', validHash)
-      .first()
-    assert.isNotNull(validProof)
+      .firstOrFail()
+    await dbAssert.assertHas('password_reset_tokens', { hash: validHash })
 
     const activeSession = await browserContext.visit('/login')
     await activeSession.goto('/login')
@@ -236,32 +235,12 @@ test.group('native password reset journeys', (group) => {
       await page.getByLabel('New password').fill('ReplacementPass123!')
       await page.getByLabel('Confirm password').fill('ReplacementPass123!')
       await page.getByRole('button', { name: 'Reset password' }).click()
-      assert.equal(
-        (await db.from('users').select('password').where('id', user.id).first())!.password,
-        originalHash
-      )
-      assert.equal(
-        (await db.from('users').select('password').where('id', formOwner.id).first())!.password,
-        formOwnerHash
-      )
+      await dbAssert.assertHas('users', { id: user.id, password: originalHash })
+      await dbAssert.assertHas('users', { id: formOwner.id, password: formOwnerHash })
       await page.getByText(/This reset link is invalid, already used, or expired/).waitFor()
       assert.isNotNull(await User.verifyCredentials(user.email, 'OldPassword123!'))
-      assert.deepEqual(
-        await db
-          .from('password_reset_tokens')
-          .where('tokenable_id', user.id)
-          .where('hash', expiredHash)
-          .first(),
-        expiredProof
-      )
-      assert.deepEqual(
-        await db
-          .from('password_reset_tokens')
-          .where('tokenable_id', formOwner.id)
-          .where('hash', validHash)
-          .first(),
-        validProof
-      )
+      await dbAssert.assertHas('password_reset_tokens', expiredProof)
+      await dbAssert.assertHas('password_reset_tokens', validProof)
       await assertActiveSession()
     }
   })
@@ -269,6 +248,7 @@ test.group('native password reset journeys', (group) => {
   test('a mismatched reset submission clears password fields and preserves the current password', async ({
     browser,
     assert,
+    db: dbAssert,
   }) => {
     accountKitNotifications.clear()
     const user = await User.create({
@@ -299,8 +279,8 @@ test.group('native password reset journeys', (group) => {
         .from('password_reset_tokens')
         .where('tokenable_id', user.id)
         .where('hash', proofHash)
-        .first()
-      assert.isNotNull(expectedProof)
+        .firstOrFail()
+      await dbAssert.assertHas('password_reset_tokens', { hash: proofHash })
       await requester.goto('/login')
       await requester.getByLabel('Email').fill(user.email)
       await requester.getByLabel('Password').fill('OldPassword123!')
@@ -310,14 +290,7 @@ test.group('native password reset journeys', (group) => {
         const response = await requester.request.get(`${origin}/dashboard`, { maxRedirects: 0 })
         assert.equal(response.status(), 200)
         assert.equal(new URL(response.url()).pathname, '/dashboard')
-        assert.deepEqual(
-          await db
-            .from('password_reset_tokens')
-            .where('tokenable_id', user.id)
-            .where('hash', proofHash)
-            .first(),
-          expectedProof
-        )
+        await dbAssert.assertHas('password_reset_tokens', expectedProof)
       }
       await assertPreserved()
 
@@ -330,17 +303,14 @@ test.group('native password reset journeys', (group) => {
       assert.equal(await requester.getByLabel('New password').inputValue(), '')
       assert.equal(await requester.getByLabel('Confirm password').inputValue(), '')
       assert.isNotNull(await User.verifyCredentials(user.email, 'OldPassword123!'))
-      assert.equal(
-        (await db.from('users').select('password').where('id', user.id).first())!.password,
-        originalHash
-      )
+      await dbAssert.assertHas('users', { id: user.id, password: originalHash })
       await assertPreserved()
       await requester.getByLabel('New password').fill('ReplacementPass123!')
       await requester.getByLabel('Confirm password').fill('ReplacementPass123!')
       await requester.getByRole('button', { name: 'Reset password' }).click()
       await requester.getByRole('heading', { name: 'Sign in' }).waitFor()
       assert.isNotNull(await User.verifyCredentials(user.email, 'ReplacementPass123!'))
-      assert.notExists(await db.from('password_reset_tokens').where('hash', proofHash).first())
+      await dbAssert.assertMissing('password_reset_tokens', { hash: proofHash })
     } finally {
       await context.close()
     }
@@ -349,6 +319,7 @@ test.group('native password reset journeys', (group) => {
   test('requesting a replacement reset link invalidates the first without changing credentials', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     accountKitNotifications.clear()
     const user = await User.create({
@@ -392,8 +363,8 @@ test.group('native password reset journeys', (group) => {
       .from('password_reset_tokens')
       .where('tokenable_id', user.id)
       .where('hash', proofHash)
-      .first()
-    assert.isNotNull(expectedProof)
+      .firstOrFail()
+    await dbAssert.assertHas('password_reset_tokens', { hash: proofHash })
     await page.goto('/login')
     await page.getByLabel('Email').fill(user.email)
     await page.getByLabel('Password').fill('OldPassword123!')
@@ -403,14 +374,7 @@ test.group('native password reset journeys', (group) => {
       const response = await page.request.get(`${origin}/dashboard`, { maxRedirects: 0 })
       assert.equal(response.status(), 200)
       assert.equal(new URL(response.url()).pathname, '/dashboard')
-      assert.deepEqual(
-        await db
-          .from('password_reset_tokens')
-          .where('tokenable_id', user.id)
-          .where('hash', proofHash)
-          .first(),
-        expectedProof
-      )
+      await dbAssert.assertHas('password_reset_tokens', expectedProof)
     }
     await assertPreserved()
 
@@ -429,10 +393,7 @@ test.group('native password reset journeys', (group) => {
     await page.getByRole('button', { name: 'Reset password' }).click()
     await page.getByText(/This reset link is invalid, already used, or expired/).waitFor()
     assert.isNotNull(await User.verifyCredentials(user.email, 'OldPassword123!'))
-    assert.equal(
-      (await db.from('users').select('password').where('id', user.id).first())!.password,
-      originalHash
-    )
+    await dbAssert.assertHas('users', { id: user.id, password: originalHash })
     await assertPreserved()
   })
 })

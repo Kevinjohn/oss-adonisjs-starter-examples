@@ -110,6 +110,7 @@ test.group('Admission', (group) => {
   for (const action of ['list', 'approve'] as const) {
     for (const invalidation of ['deleted', 'expired', 'revision'] as const) {
       test(`admission ${action} refuses a credential ${invalidation} after HTTP authentication`, async ({
+        db: dbAssert,
         client,
         assert,
       }) => {
@@ -148,8 +149,7 @@ test.group('Admission', (group) => {
         const refused = await pending
         assert.equal(refused.status(), 401, JSON.stringify(refused.body()))
         assert.equal(refusal(refused).errors[0].code, 'E_INVALID_CREDENTIALS')
-        const record = await db.from('account_admissions').where('user_id', person.id).first()
-        assert.isNull(record ?? null)
+        await dbAssert.assertMissing('account_admissions', { user_id: person.id })
       }).skip(invalidation === 'revision' && !isSessionStrategy, 'Session credential revision only')
     }
   }
@@ -328,6 +328,7 @@ test.group('Admission', (group) => {
   })
 
   test('only an admitted owner lists and decides, and never for themselves', async ({
+    db: dbAssert,
     client,
     assert,
   }) => {
@@ -358,8 +359,7 @@ test.group('Admission', (group) => {
     )
     assert.equal((await byMember).status(), 403)
     assert.equal((await as(client.get('/api/v1/account/admissions'), memberSession)).status(), 403)
-    const row = await db.from('account_admissions').where('user_id', person.id).first()
-    assert.isNull(row ?? null)
+    await dbAssert.assertMissing('account_admissions', { user_id: person.id })
   })
 
   test('a rejected person sees the decision and stays out', async ({ client, assert }) => {
@@ -375,7 +375,7 @@ test.group('Admission', (group) => {
     assert.equal((await as(client.get('/api/v1/reports'), session)).status(), 403)
   })
 
-  test('a revoked owner cannot send an invitation', async ({ client, assert }) => {
+  test('a revoked owner cannot send an invitation', async ({ db: dbAssert, client, assert }) => {
     const { credential: owner } = await createOwner(client)
     const { owner: other, scope, credential: otherSession } = await createOwner(client)
     const revoked = await as(client.post(`/api/v1/account/admissions/${other.id}/revoke`), owner)
@@ -387,7 +387,7 @@ test.group('Admission', (group) => {
       scope,
     })
     assert.equal(sent.status(), 403)
-    assert.lengthOf(await db.from('account_invitations'), 0)
+    await dbAssert.assertCount('account_invitations', 0)
   })
 
   test('an invited address that first signs in through a provider meets the invitation', async ({

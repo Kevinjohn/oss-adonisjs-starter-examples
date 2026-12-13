@@ -164,6 +164,7 @@ test.group('Signup recovery in the browser', (group) => {
   test('resend delivery errors reach the real global handler with committed proof feedback', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const email = `global-delivery-${Date.now()}@example.test`
     const owner = await User.create({ email, unverifiedEmail: email, password: 'GlobalPass123!' })
@@ -187,7 +188,7 @@ test.group('Signup recovery in the browser', (group) => {
         )
         .waitFor()
       assert.equal(deliveries, 1)
-      assert.lengthOf(await db.from('email_verification_tokens').where('tokenable_id', owner.id), 1)
+      await dbAssert.assertHas('email_verification_tokens', { tokenable_id: owner.id }, 1)
       assert.notInclude(await page.locator('body').innerText(), 'private global transport detail')
     } finally {
       notifyOverrides.accountActivationProvision = previous

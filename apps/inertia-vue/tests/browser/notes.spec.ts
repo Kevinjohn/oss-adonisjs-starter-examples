@@ -1,5 +1,4 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import User from '#models/user'
 import { setupAccountDatabase } from '#tests/helpers/account_database'
@@ -16,6 +15,7 @@ test.group('notes in the browser', (group) => {
   test('the retry form submits one note and displays the replay result', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const user = await User.create({ email: 'notes@example.test', password })
     const page = await visit('/login')
@@ -30,16 +30,16 @@ test.group('notes in the browser', (group) => {
     await page.getByRole('button', { name: 'Create and retry' }).click()
     await page.getByText(/retry returned the same result/).waitFor()
 
-    const rows = await db.from('notes').where('user_id', user.id).select('body')
-    assert.deepEqual(rows, [{ body: 'Remember the meeting' }])
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
+    await dbAssert.assertHas('notes', { user_id: user.id, body: 'Remember the meeting' }, 1)
     assert.equal(await page.locator('[data-note-id]').count(), 1)
-    const receiptCount = await db.from('request_receipts').count('* as total')
-    assert.equal(receiptCount[0].total, 1)
+    await dbAssert.assertCount('request_receipts', 1)
   })
 
   test('a lost response can be retried without changing or duplicating the note', async ({
     visit,
     assert,
+    db: dbAssert,
   }) => {
     const user = await User.create({ email: 'notes@example.test', password })
     const page = await visit('/login')
@@ -76,7 +76,8 @@ test.group('notes in the browser', (group) => {
     try {
       await create.click()
       assert.equal(await responseReceived.promise, 201)
-      assert.deepEqual(await db.from('notes').where('user_id', user.id).select('body'), expected)
+      await dbAssert.assertHas('notes', { user_id: user.id }, 1)
+      await dbAssert.assertHas('notes', { user_id: user.id, body: expected[0].body }, 1)
       assert.isFalse(await draft.isEditable())
       assert.isTrue(await create.isDisabled())
     } finally {
@@ -92,15 +93,19 @@ test.group('notes in the browser', (group) => {
     await page.getByRole('button', { name: 'Retry submission' }).click()
     await page.getByText(/retry returned the same result/).waitFor()
 
-    assert.deepEqual(await db.from('notes').where('user_id', user.id).select('body'), expected)
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
+    await dbAssert.assertHas('notes', { user_id: user.id, body: expected[0].body }, 1)
     assert.deepEqual(await page.locator('[data-note-id]').allTextContents(), [expected[0].body])
-    const receiptCount = await db.from('request_receipts').count('* as total')
-    assert.equal(receiptCount[0].total, 1)
+    await dbAssert.assertCount('request_receipts', 1)
     assert.isTrue(await draft.isEditable())
     assert.equal(await draft.inputValue(), '')
   })
 
-  test('a definite rejection allows the draft to be corrected', async ({ visit, assert }) => {
+  test('a definite rejection allows the draft to be corrected', async ({
+    visit,
+    assert,
+    db: dbAssert,
+  }) => {
     const user = await User.create({ email: 'notes@example.test', password })
     const page = await visit('/login')
     await page.getByLabel('Email').fill(user.email)
@@ -129,7 +134,7 @@ test.group('notes in the browser', (group) => {
     await draft.fill('Corrected note')
     await create.click()
     await page.getByText(/retry returned the same result/).waitFor()
-    const rows = await db.from('notes').where('user_id', user.id).select('body')
-    assert.deepEqual(rows, [{ body: 'Corrected note' }])
+    await dbAssert.assertHas('notes', { user_id: user.id }, 1)
+    await dbAssert.assertHas('notes', { user_id: user.id, body: 'Corrected note' }, 1)
   })
 })

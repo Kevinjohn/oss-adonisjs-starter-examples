@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
-import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { masqueradeOperatorEmails } from '#config/operators'
 import { grantAdmission } from '#tests/helpers/admission'
@@ -97,6 +96,7 @@ test.group('Masquerade blocks actor-owned API mutations', (group) => {
   })
 
   test('an actor token without masquerade ability cannot create a team in edit mode', async ({
+    db,
     client,
     assert,
   }) => {
@@ -127,7 +127,7 @@ test.group('Masquerade blocks actor-owned API mutations', (group) => {
       },
     ])
 
-    assert.lengthOf(await db.from('teams'), 0)
+    await db.assertCount('teams', 0)
     assert.isNotNull(await User.find(actor.id))
     assert.isNotNull(await User.find(target.id))
     const modeAfterRefusal = await mode(client, token)
