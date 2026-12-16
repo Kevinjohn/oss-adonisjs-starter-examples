@@ -21,8 +21,7 @@ defineProps<{
       <h1 class="page__title">{{ team.name }}</h1>
     </header>
     <p>
-      Your role: <strong>{{ role }}</strong
-      >.
+      Your role: <strong>{{ role }}</strong>.
     </p>
 
     <template v-if="canWrite">
