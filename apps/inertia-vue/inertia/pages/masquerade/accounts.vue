@@ -51,8 +51,7 @@ onUnmounted(() => {
       <h1 class="page__title">Masquerade</h1>
     </header>
     <p>
-      Signed in as <strong>{{ operatorEmail }}</strong
-      >.
+      Signed in as <strong>{{ operatorEmail }}</strong>.
     </p>
     <p v-if="outcome" :role="outcome.type === 'error' ? 'alert' : 'status'">
       {{ outcome.message }}
@@ -68,8 +67,7 @@ onUnmounted(() => {
           You are acting as <strong>{{ targetEmail ?? `account ${mode.targetId}` }}</strong> ({{
             mode.access === 'edit' ? 'can edit' : 'view only'
           }}) until
-          <time :datetime="mode.expiresAt">{{ new Date(mode.expiresAt).toLocaleString() }}</time
-          >.
+          <time :datetime="mode.expiresAt">{{ new Date(mode.expiresAt).toLocaleString() }}</time>.
         </p>
         <p><Link route="dashboard">Open their dashboard</Link></p>
       </template>

@@ -1,6 +1,6 @@
 # Working on Starter Examples
 
-Use Node 24 and pnpm 11.23.0. Install root tooling with `pnpm install --frozen-lockfile`.
+Use Node 24 and pnpm 11.29.1. Install root tooling with `pnpm install --frozen-lockfile`.
 
 Edit the runnable examples under `apps/api`, `apps/hypermedia`, `apps/inertia-react` and
 `apps/inertia-vue` here. Each app owns its manifest, frozen lockfile and integration tests.
