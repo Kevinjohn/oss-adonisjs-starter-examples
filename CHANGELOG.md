@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Update Lucid Soft Delete to 0.9.4 in all four example apps, the downloadable Inertia React
+  starter and the adoption cookbook.
+
 ## v0.26.0
 
 - Adopt `@kevinjohn/adonisjs-audit-log` `0.2.2` across all four example apps (`apps/api`,
