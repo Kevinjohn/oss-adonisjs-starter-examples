@@ -1,12 +1,13 @@
 import { Form } from '@adonisjs/inertia/react'
-import { usePage } from '@inertiajs/react'
+import { WhenMounted, useProp } from '@inertiajs/react'
+import type { MasqueradeStatus } from '#middleware/inertia_middleware'
 
 /**
  * Shown on every page while the signed-in operator acts as another account. The status comes
  * from `ShareMasqueradeStatusMiddleware`, which shares it only on effective-guard pages.
  */
 export default function MasqueradeBanner() {
-  const { masquerade } = usePage().props
+  const { value: masquerade } = useProp<MasqueradeStatus>('masquerade')
   if (!masquerade?.isMasquerading) return null
   return (
     <aside className="masquerade-banner" role="status" aria-live="polite">
@@ -18,7 +19,9 @@ export default function MasqueradeBanner() {
       <p>
         Fixed deadline:{' '}
         <time dateTime={masquerade.expiresAt}>
-          {new Date(masquerade.expiresAt).toLocaleString()}
+          <WhenMounted fallback={masquerade.expiresAt}>
+            {() => new Date(masquerade.expiresAt).toLocaleString()}
+          </WhenMounted>
         </time>
       </p>
       <Form route="masquerade_form.destroy">

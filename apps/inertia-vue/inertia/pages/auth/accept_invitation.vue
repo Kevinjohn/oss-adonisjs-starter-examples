@@ -24,8 +24,7 @@ const fields = [
   <template v-else>
     <h1 class="auth__title">Join the team</h1>
     <p class="auth__sub">
-      Choose a password for <strong>{{ email }}</strong
-      >. The invitation can be used once.
+      Choose a password for <strong>{{ email }}</strong>. The invitation can be used once.
     </p>
     <Form
       v-slot="{ errors, processing }"

@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { Form } from '@adonisjs/inertia/vue'
-import { usePage } from '@inertiajs/vue3'
+import { WhenMounted, useProp } from '@inertiajs/vue3'
 
 type MasqueradeStatus =
   | { isMasquerading: false; contextToken: string }
@@ -17,8 +16,7 @@ type MasqueradeStatus =
  * Shown on every page while the signed-in operator acts as another account. The status comes
  * from `ShareMasqueradeStatusMiddleware`, which shares it only on effective-guard pages.
  */
-const page = usePage()
-const masquerade = computed(() => (page.props as { masquerade?: MasqueradeStatus }).masquerade)
+const { value: masquerade } = useProp<MasqueradeStatus>('masquerade')
 </script>
 
 <template>
@@ -32,9 +30,12 @@ const masquerade = computed(() => (page.props as { masquerade?: MasqueradeStatus
     <p>Access: {{ masquerade.access === 'edit' ? 'Can edit' : 'View only' }}.</p>
     <p>
       Fixed deadline:
-      <time :datetime="masquerade.expiresAt">{{
-        new Date(masquerade.expiresAt).toLocaleString()
-      }}</time>
+      <time :datetime="masquerade.expiresAt">
+        <WhenMounted>
+          {{ new Date(masquerade.expiresAt).toLocaleString() }}
+          <template #fallback>{{ masquerade.expiresAt }}</template>
+        </WhenMounted>
+      </time>
     </p>
     <Form route="masquerade.stop">
       <input type="hidden" name="_masqueradeContext" :value="masquerade.contextToken" />

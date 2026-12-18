@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.26.1
+
+- Refresh the example apps and downloadable Inertia React starter with the latest compatible
+  archives. Update the adoption guide and development tooling.
+- Use Account Kit 0.17.5, Access Control 0.10.5, Account Admission 0.10.5, Confirm Action with
+  Password 0.13.2 and Masquerade 0.13.5 where installed.
+- Update Audit Log to 0.2.3, Request Deduplication to 0.11.2, Lucid Checked Columns to 0.7.5,
+  Lucid Soft Delete to 0.9.5, Origin Guard to 0.8.3 and SQLite Backup to 0.11.3 where installed.
+
 ## v0.26.0
 
 - Adopt `@kevinjohn/adonisjs-audit-log` `0.2.2` across all four example apps (`apps/api`,

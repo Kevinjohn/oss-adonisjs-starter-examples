@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Form, Link } from '@adonisjs/inertia/react'
+import { WhenMounted, useProp } from '@inertiajs/react'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
@@ -31,6 +32,7 @@ export default function MasqueradeAccounts({
   outcome: { type: 'success' | 'error'; message: string } | null
 }) {
   const [expired, setExpired] = useState(initiallyExpired)
+  const { loading: refreshingMode } = useProp<Mode>('mode')
   useEffect(() => {
     if (!mode.isMasquerading) return
     const update = () => setExpired(Date.parse(mode.expiresAt) <= Date.now())
@@ -57,7 +59,13 @@ export default function MasqueradeAccounts({
                 The persisted masquerade mode has expired. Refresh status or stop it.
               </p>
               <p>
-                <Link route="masquerade.accounts">Refresh status</Link>
+                <Link
+                  route="masquerade.accounts"
+                  only={['mode', 'expired', 'accounts', 'targetEmail', 'outcome']}
+                  aria-busy={refreshingMode || undefined}
+                >
+                  {refreshingMode ? 'Refreshing status…' : 'Refresh status'}
+                </Link>
               </p>
             </>
           ) : (
@@ -65,7 +73,12 @@ export default function MasqueradeAccounts({
               <p>
                 You are acting as <strong>{targetEmail ?? `account ${mode.targetId}`}</strong> (
                 {mode.access === 'edit' ? 'can edit' : 'view only'}) until{' '}
-                <time dateTime={mode.expiresAt}>{new Date(mode.expiresAt).toLocaleString()}</time>.
+                <time dateTime={mode.expiresAt}>
+                  <WhenMounted fallback={mode.expiresAt}>
+                    {() => new Date(mode.expiresAt).toLocaleString()}
+                  </WhenMounted>
+                </time>
+                .
               </p>
               <p>
                 <Link route="dashboard">Open their dashboard</Link>

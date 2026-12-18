@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { Form, Link } from '@adonisjs/inertia/vue'
-import { Head } from '@inertiajs/vue3'
+import { Head, WhenMounted, useProp } from '@inertiajs/vue3'
 import AppLayout from '~/layouts/app.vue'
 defineOptions({ layout: AppLayout })
 
@@ -25,6 +25,7 @@ const props = defineProps<{
   outcome: { type: 'success' | 'error'; message: string } | null
 }>()
 const now = ref(Date.now())
+const { loading: refreshingMode } = useProp<Mode>('mode')
 const expired = computed(
   () =>
     props.mode.isMasquerading && (props.expired || Date.parse(props.mode.expiresAt) <= now.value)
@@ -51,8 +52,7 @@ onUnmounted(() => {
       <h1 class="page__title">Masquerade</h1>
     </header>
     <p>
-      Signed in as <strong>{{ operatorEmail }}</strong
-      >.
+      Signed in as <strong>{{ operatorEmail }}</strong>.
     </p>
     <p v-if="outcome" :role="outcome.type === 'error' ? 'alert' : 'status'">
       {{ outcome.message }}
@@ -61,15 +61,28 @@ onUnmounted(() => {
     <template v-if="mode.isMasquerading">
       <template v-if="expired">
         <p role="status">The persisted masquerade mode has expired. Refresh status or stop it.</p>
-        <p><Link route="masquerade.accounts">Refresh status</Link></p>
+        <p>
+          <Link
+            route="masquerade.accounts"
+            :only="['mode', 'expired', 'accounts', 'targetEmail', 'outcome']"
+            :aria-busy="refreshingMode || undefined"
+          >
+            {{ refreshingMode ? 'Refreshing status…' : 'Refresh status' }}
+          </Link>
+        </p>
       </template>
       <template v-else>
         <p>
           You are acting as <strong>{{ targetEmail ?? `account ${mode.targetId}` }}</strong> ({{
             mode.access === 'edit' ? 'can edit' : 'view only'
           }}) until
-          <time :datetime="mode.expiresAt">{{ new Date(mode.expiresAt).toLocaleString() }}</time
-          >.
+          <time :datetime="mode.expiresAt">
+            <WhenMounted>
+              {{ new Date(mode.expiresAt).toLocaleString() }}
+              <template #fallback>{{ mode.expiresAt }}</template>
+            </WhenMounted>
+          </time>
+          .
         </p>
         <p><Link route="dashboard">Open their dashboard</Link></p>
       </template>
