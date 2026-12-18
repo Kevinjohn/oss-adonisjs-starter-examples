@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
-import { urlFor } from '~/client'
+import { TuyauHTTPError } from '@tuyau/core/client'
+import { client, type Route } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 
 type Note = { id: number; body: string }
-type Submission = { body: string; commandId: string; requestKey: string }
-type Result = { replayed: boolean; result: { noteId: number } }
 
 const props = defineProps<{ csrfToken: string; notes: Note[] }>()
 defineOptions({ layout: AppLayout })
@@ -14,7 +13,7 @@ const notes = ref([...props.notes])
 const body = ref('')
 const message = ref('')
 const pending = ref(false)
-const submission = ref<Submission>()
+const submission = ref<Route.Body<'notes.store'>>()
 
 async function createAndRetry() {
   if (pending.value) return
@@ -32,23 +31,24 @@ async function createAndRetry() {
   pending.value = true
   message.value = ''
   let rejected = false
-  const send = async (allowCorrection = false): Promise<Result> => {
-    const response = await fetch(urlFor('notes.store'), {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'content-type': 'application/json',
-        'x-csrf-token': props.csrfToken,
-      },
-      body: JSON.stringify(payload),
-    })
-    if (allowCorrection && (response.status === 400 || response.status === 413)) {
-      rejected = true
-      throw new Error(`HTTP ${response.status}`)
+  const send = async (allowCorrection = false): Promise<Route.Response<'notes.store'>> => {
+    try {
+      return await client.request('notes.store', {
+        body: payload,
+        credentials: 'same-origin',
+        headers: { 'x-csrf-token': props.csrfToken },
+        retry: 0,
+      })
+    } catch (error) {
+      if (
+        allowCorrection &&
+        error instanceof TuyauHTTPError &&
+        (error.status === 400 || error.status === 413)
+      ) {
+        rejected = true
+      }
+      throw error
     }
-    const result = await response.json()
-    if (!response.ok) throw new Error(JSON.stringify(result))
-    return result
   }
   try {
     const first = await send(!previousSubmission)
