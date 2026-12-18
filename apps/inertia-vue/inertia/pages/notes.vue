@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
+import { urlFor } from '~/client'
 import AppLayout from '~/layouts/app.vue'
 
 type Note = { id: number; body: string }
@@ -32,7 +33,7 @@ async function createAndRetry() {
   message.value = ''
   let rejected = false
   const send = async (allowCorrection = false): Promise<Result> => {
-    const response = await fetch('/notes', {
+    const response = await fetch(urlFor('notes.store'), {
       method: 'POST',
       credentials: 'same-origin',
       headers: {

@@ -142,7 +142,7 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
       vite:
-        specifier: ^8.3.0
+        specifier: ^8.4.4
         version: 8.4.4(@types/node@26.6.12)
       youch:
         specifier: ^4.1.1

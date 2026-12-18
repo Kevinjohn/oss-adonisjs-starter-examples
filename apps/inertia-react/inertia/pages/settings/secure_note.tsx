@@ -13,7 +13,7 @@ export default function SecureNote({
   return (
     <Section title="Secure note" description="Save a note after confirming your current password.">
       <p>Saved note: {body}</p>
-      <Form method="post" action="/settings/secure-note/confirm">
+      <Form route="secure_notes.confirm">
         {({ processing }) => (
           <div className="auth__form">
             <label htmlFor="body">New note</label>
@@ -27,7 +27,7 @@ export default function SecureNote({
         )}
       </Form>
       {pending && (
-        <Form method="post" action="/settings/secure-note">
+        <Form route="secure_notes.update">
           {({ processing }) => (
             <>
               <p>Confirmed note: {pending.body}</p>

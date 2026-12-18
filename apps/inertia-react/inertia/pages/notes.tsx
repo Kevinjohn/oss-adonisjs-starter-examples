@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { urlFor } from '~/client'
 import Page from '~/components/page'
 import AppLayout from '~/layouts/app'
 
@@ -37,7 +38,7 @@ export default function Notes({
     setMessage('')
     let rejected = false
     const send = async (allowCorrection = false): Promise<Result> => {
-      const response = await fetch('/notes', {
+      const response = await fetch(urlFor('notes.store'), {
         method: 'POST',
         credentials: 'same-origin',
         headers: {

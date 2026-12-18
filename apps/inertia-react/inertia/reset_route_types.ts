@@ -1,15 +1,13 @@
-import type { Route } from '@tuyau/core/types'
-import { client } from './client'
+import { client, type Path, type Route } from './client'
 
 /** Compile-time proof that the application-owned reset route stays inferred by Tuyau. */
 export async function checkResetRouteTypes(token: string) {
-  const request = client.api.passwordResets.update({
-    params: { token },
-    body: {
-      password: 'Replacement123!',
-      passwordConfirmation: 'Replacement123!',
-    },
-  })
+  const params: Path.Params<'POST', '/reset-password/:token'> = { token }
+  const body: Path.Body<'POST', '/reset-password/:token'> = {
+    password: 'Replacement123!',
+    passwordConfirmation: 'Replacement123!',
+  }
+  const request = client.api.passwordResets.update({ params, body })
 
   client.api.passwordResets.update({
     params: { token },
