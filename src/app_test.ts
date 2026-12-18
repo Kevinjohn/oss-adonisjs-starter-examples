@@ -22,6 +22,7 @@ import { readBrowserDiagnostics } from './e2e_metrics.ts'
 import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
+import { type PreparedArchive, verifyInstalledArchives } from './archive_candidates.ts'
 
 /** Database settings for a disposable copy. The single-app CLI supplies these for PostgreSQL. */
 export interface AppTestDatabase {
@@ -47,6 +48,7 @@ export interface AppTestOptions {
   vitePort?: number
   productionAssets?: boolean
   candidates?: ReleaseCandidates
+  candidateArchives?: readonly PreparedArchive[]
   onTestOutput?: (chunk: string) => void
   onBrowserDiagnostics?: (report: ReturnType<typeof readBrowserDiagnostics>) => void
   /** Path of the Playwright CLI that the app's `@japa/browser-client` uses. */
@@ -97,7 +99,9 @@ export async function waitForUrl(
 /**
  * Installs, checks and tests one app in a private copy under `tmp/test-app/`.
  */
-export async function testApp(options: AppTestOptions): Promise<void> {
+export async function testApp(
+  options: AppTestOptions
+): Promise<Record<string, string> | undefined> {
   options.signal?.throwIfAborted()
   if (!(SUPPORTED_KITS as readonly string[]).includes(options.kit)) {
     throw new SandboxError(`Unknown kit ${options.kit}`)
@@ -151,6 +155,7 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   }
   options.signal?.addEventListener('abort', onAbort, { once: true })
   const failures: unknown[] = []
+  let exercised: Record<string, string> | undefined
   try {
     cpSync(source, app, {
       recursive: true,
@@ -168,6 +173,9 @@ export async function testApp(options: AppTestOptions): Promise<void> {
       'install',
       options.candidates ? '--no-frozen-lockfile' : '--frozen-lockfile',
     ])
+    if (options.candidateArchives) {
+      exercised = await verifyInstalledArchives(app, options.candidateArchives, options.runner)
+    }
     copyFileSync(join(app, '.env.example'), join(app, '.env'))
     await run('pnpm', ['exec', 'node', 'ace', 'generate:key', '--force'])
     await run('pnpm', ['exec', 'node', 'ace', 'codegen'])
@@ -265,4 +273,5 @@ export async function testApp(options: AppTestOptions): Promise<void> {
   }
   if (failures.length > 1) throw new AggregateError(failures, 'App check and cleanup failed')
   if (failures.length === 1) throw failures[0]
+  return exercised
 }
