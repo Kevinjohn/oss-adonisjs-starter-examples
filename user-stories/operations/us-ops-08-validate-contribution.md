@@ -40,4 +40,4 @@ flowchart TD
     F --> G["Selected app check result"]
 ```
 
-**Code references:** [Check scripts](../../package.json), [Changed-file check command](../../bin/check_changed.ts), [Changed-check planner](../../src/check_changed_plan.ts), [Repository instructions](../../AGENTS.md).
+**Code references:** [Check scripts](../../package.json), [Changed-file check command](../../bin/check_changed.ts), [Changed-check planner](../../src/check_changed_plan.ts).
