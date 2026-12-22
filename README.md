@@ -185,8 +185,7 @@ sign-in. See the [soft-delete recipe](docs/cookbook/soft-delete-with-account-kit
   from these apps.
 - **User stories**: [user-stories/README.md](user-stories/README.md) — source-reviewed cross-package
   journeys and Mermaid diagrams.
-- **Coding agents**: [AGENTS.md](AGENTS.md) and [DECISIONS.md](DECISIONS.md).
-- **Project files**: [CHANGELOG.md](CHANGELOG.md).
+- **Project files**: [CHANGELOG.md](CHANGELOG.md), [DECISIONS.md](DECISIONS.md).
 
 ## License
 
