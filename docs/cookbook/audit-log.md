@@ -1,6 +1,6 @@
 # Transactional security and domain audit logging
 
-All four example apps pin `@kevinjohn/adonisjs-audit-log` `v0.2.3` and record security and domain
+All four example apps pin `@kevinjohn/adonisjs-audit-log` `v0.2.4` and record security and domain
 events across Account Kit, Access Control, Masquerade, Account Admission (API) and Confirm Action
 with Password (browser apps).
 
