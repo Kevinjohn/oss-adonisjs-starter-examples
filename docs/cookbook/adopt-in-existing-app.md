@@ -19,10 +19,10 @@ package's README explains its options and what the command writes.
 node ace add @adonisjs/limiter
 node ace add @adonisjs/bouncer
 pnpm add \
-  https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.17.5/kevinjohn-adonisjs-account-kit-0.17.5.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.5/kevinjohn-adonisjs-access-control-0.10.5.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.5/kevinjohn-adonisjs-masquerade-0.13.5.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.2/kevinjohn-adonisjs-confirm-action-with-password-0.13.2.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.17.6/kevinjohn-adonisjs-account-kit-0.17.6.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.10.6/kevinjohn-adonisjs-access-control-0.10.6.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.13.6/kevinjohn-adonisjs-masquerade-0.13.6.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.3/kevinjohn-adonisjs-confirm-action-with-password-0.13.3.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz \
   https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.4/kevinjohn-adonisjs-origin-guard-0.8.4.tgz
 node ace configure @kevinjohn/adonisjs-account-kit

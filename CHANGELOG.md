@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+## v0.26.2
+
 - Require Node.js 24.11.1 or later.
+- Use Account Kit 0.17.6, Access Control 0.10.6, Account Admission 0.10.6, Confirm Action with
+  Password 0.13.3 and Masquerade 0.13.6 where installed.
+- Update Audit Log to 0.2.4, Request Deduplication to 0.11.3, Lucid Checked Columns to 0.7.6,
+  Lucid Soft Delete to 0.9.6, Origin Guard to 0.8.4 and SQLite Backup to 0.11.4 where installed.
+- Move the React and Vue example apps and the starter to Inertia 3.11 and the Tuyau 1.3 helpers, and
+  raise their Vite, React, Vue and Lucide version floors.
 
 ## v0.26.1
 
