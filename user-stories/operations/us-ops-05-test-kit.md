@@ -3,7 +3,7 @@
 As an app maintainer, I want to check one selected committed app in a disposable copy so that I can assess that kit without modifying its app tree.
 
 **Status:** Operator; source-reviewed availability, not runtime-tested.
-**Access:** App maintainer with the selected committed app, supported Node 24/pnpm toolchain and filesystem access.
+**Access:** App maintainer with the selected committed app, supported Node.js 24.11.1+/pnpm toolchain and filesystem access.
 **Entry:** `pnpm test:app --kit NAME [--install-browsers]`.
 **Documentation:** [Run an app](../../README.md#run-an-app).
 **Source:** [Test CLI](../../bin/test_app.ts).

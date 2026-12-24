@@ -3,7 +3,7 @@
 As a repository contributor, I want to scaffold and check the committed Inertia React starter in isolation so that I can catch template drift and setup failures before publishing a release.
 
 **Status:** Operator; source-reviewed availability, not runtime-tested here.
-**Access:** Repository contributor on Node.js 24 with pnpm 11.29.1, installed root dependencies, Git and network access. The default source path requires a clean committed `starters/inertia-react` tree.
+**Access:** Repository contributor on Node.js 24 (24.11.1 or later) with pnpm 11.29.1, installed root dependencies, Git and network access. The default source path requires a clean committed `starters/inertia-react` tree.
 **Entry:** From the repository root, run `pnpm install --frozen-lockfile`, then `pnpm test:starter`.
 **Documentation:** [Starter README](../../starters/inertia-react/README.md), [getting-started guide](../../starters/inertia-react/docs/getting-started.md).
 **Source:** [Starter command](../../bin/test_starter.ts), [starter verification runner](../../src/starter_test.ts), [starter CI workflow](../../.github/workflows/starter.yml).

@@ -3,7 +3,7 @@
 As a repository contributor, I want to run repository checks and direct app checks for affected kits so that I can catch documentation, tooling and app issues before submitting changes.
 
 **Status:** Operator; source-reviewed availability, not runtime-tested.
-**Access:** Repository contributor with the supported Node 24/pnpm toolchain and installed dependencies.
+**Access:** Repository contributor with the supported Node.js 24.11.1+/pnpm toolchain and installed dependencies.
 **Entry:** `pnpm check`, followed by `pnpm test:app --kit NAME [--install-browsers]` for each affected kit.
 **Documentation:** [Run an app](../../README.md#run-an-app), [repository check scripts](../../package.json).
 **Source:** [Check scripts](../../package.json), [App test command](../../bin/test_app.ts), [App test runner](../../src/app_test.ts).

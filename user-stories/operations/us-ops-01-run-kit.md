@@ -3,7 +3,7 @@
 As an app operator, I want to install and start one committed app so that I can try its configured account and business journeys locally.
 
 **Status:** Operator; source-reviewed availability, not runtime-tested.
-**Access:** App operator with the selected app, supported Node 24/pnpm toolchain and filesystem access.
+**Access:** App operator with the selected app, supported Node.js 24.11.1+/pnpm toolchain and filesystem access.
 **Entry:** From `apps/<kit>`: `pnpm install --frozen-lockfile`, copy `.env.example` to `.env`, `node ace generate:key`, `node ace codegen`, `node ace migration:run`, then `pnpm dev`.
 **Documentation:** [Run an app](../../README.md#run-an-app).
 **Source:** [Hypermedia app manifest](../../apps/hypermedia/package.json), [Hypermedia Ace entry](../../apps/hypermedia/ace.js).
