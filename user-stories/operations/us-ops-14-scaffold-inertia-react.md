@@ -3,7 +3,7 @@
 As an application developer, I want to scaffold the released Inertia React starter so that I can begin with its account and team integrations already wired.
 
 **Status:** Operator; the starter is available from release `v0.24.0` onward.
-**Access:** Developer with Node.js 24 or newer, pnpm, network access to the public GitHub repository and an empty destination directory.
+**Access:** Developer with Node.js 24.11.1 or newer, pnpm, network access to the public GitHub repository and an empty destination directory.
 **Entry:** From a parent directory, run `pnpm create adonisjs@latest my-app -K=github:Kevinjohn/oss-adonisjs-starter-examples/starters/inertia-react#v0.26.1`.
 **Documentation:** [Starter README](../../starters/inertia-react/README.md), [getting started and deployment checklist](../../starters/inertia-react/docs/getting-started.md).
 **Source:** [Starter README at v0.24.0](https://github.com/Kevinjohn/oss-adonisjs-starter-examples/blob/v0.24.0/starters/inertia-react/README.md), [create-adonisjs CLI options at v3.4.1](https://github.com/adonisjs/create-adonisjs/blob/v3.4.1/README.md).

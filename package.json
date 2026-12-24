@@ -5,7 +5,7 @@
   "license": "MIT",
   "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=24.11.1"
   },
   "scripts": {
     "test:app": "node --import=@poppinss/ts-exec --enable-source-maps bin/test_app.ts",

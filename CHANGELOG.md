@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require Node.js 24.11.1 or later.
+
 ## v0.26.1
 
 - Refresh the example apps and downloadable Inertia React starter with the latest compatible
