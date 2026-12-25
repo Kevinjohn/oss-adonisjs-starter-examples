@@ -102,8 +102,8 @@ test.group('Masquerade blocks actor-owned hypermedia routes', (group) => {
     const receipts = await database.from('request_receipts')
     const proofs = await database.from('password_confirmations')
     const drafts = await database.from('pending_secure_notes')
-    assert.equal(receipts.length, 1)
-    assert.equal(drafts.length, 1)
+    await db.assertCount('request_receipts', 1)
+    await db.assertCount('pending_secure_notes', 1)
 
     await startMasquerade(session, target, 'view')
     await session.request('/dashboard')

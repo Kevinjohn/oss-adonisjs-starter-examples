@@ -64,7 +64,7 @@ test.group('password-confirmed receipts', (group) => {
     const first = await issue()
     assert.deepEqual(await save(first.confirmationId), { replayed: false, result: { saved: true } })
     const receipts = await db.from('request_receipts')
-    assert.lengthOf(receipts, 1)
+    await dbAssert.assertCount('request_receipts', 1)
     const serialized = JSON.stringify(receipts)
     for (const secret of [password, first.confirmationId, request.intent.body]) {
       assert.notInclude(serialized, secret)

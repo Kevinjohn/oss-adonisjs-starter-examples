@@ -82,6 +82,7 @@ test.group('guarded notes', (group) => {
   test('revoked admission refuses a previously completed command without disclosing its result', async ({
     client,
     assert,
+    db: dbAssert,
   }) => {
     const user = await User.create({
       email: 'previously-admitted@example.test',
@@ -97,8 +98,8 @@ test.group('guarded notes', (group) => {
     assert.isFalse(created.body().replayed)
     const receipts = await db.from('request_receipts')
     const notes = await db.from('notes')
-    assert.lengthOf(receipts, 1)
-    assert.lengthOf(notes, 1)
+    await dbAssert.assertCount('request_receipts', 1)
+    await dbAssert.assertCount('notes', 1)
     assert.notInclude(JSON.stringify(receipts), input.body)
 
     await db
