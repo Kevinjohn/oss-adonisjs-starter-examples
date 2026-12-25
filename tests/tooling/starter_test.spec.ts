@@ -259,7 +259,12 @@ test.group('starter smoke test', () => {
     assert.match(servedUrl, /^http:\/\/127\.0\.0\.1:\d+\/inertia-react\.tar\.gz$/)
     assert.isTrue(served, 'create-adonisjs can reach the archive while scaffolding')
     assert.include(calls[2].args, `--kit=${servedUrl}`)
-    await assert.rejects(() => fetch(servedUrl, { method: 'HEAD' }))
+    const failure = await fetch(servedUrl, { method: 'HEAD' }).then(
+      () => undefined,
+      (error: unknown) => error
+    )
+    assert.instanceOf(failure, TypeError)
+    assert.equal((failure as TypeError & { cause?: { code?: string } }).cause?.code, 'ECONNREFUSED')
   })
 
   test('passes the download token to create-adonisjs only', async ({ assert, cleanup }) => {

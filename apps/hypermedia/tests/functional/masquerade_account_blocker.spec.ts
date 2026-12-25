@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from '@japa/runner'
 import database from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
+import accessControl from '#config/access_control'
 import Team from '#models/team'
 import User from '#models/user'
 import { accountKitNotifications } from '#services/account_kit_notifications'
@@ -128,6 +129,116 @@ test.group('Masquerade blocks actor-owned hypermedia routes', (group) => {
     assert.deepEqual(await replay.json(), { replayed: true, result: original.result })
     await db.assertCount('notes', 1)
     await db.assertCount('request_receipts', 1)
+  })
+
+  test('an invited viewer stays blocked through masquerade and loses access in a stale session after revocation', async ({
+    db,
+  }) => {
+    masqueradeOperatorEmails.add('operator@example.test')
+    const operator = await User.create({ email: 'operator@example.test', password })
+    const operatorSession = new FormSession()
+    await operatorSession.login(operator.email, password)
+
+    await operatorSession.request('/teams')
+    const teamCreated = await operatorSession.request('/teams', { name: 'Rockets' })
+    assert.equal(teamCreated.status, 302)
+    const teamId = Number(teamCreated.headers.get('location')!.split('/').at(-1))
+
+    await operatorSession.request(`/teams/${teamId}`)
+    const invited = await operatorSession.request(`/teams/${teamId}/invitations`, {
+      email: 'viewer@example.test',
+      role: 'viewer',
+    })
+    assert.equal(invited.headers.get('location'), `/teams/${teamId}`)
+    const invitationToken = accountKitNotifications.tokenFor(
+      'invitationProvision',
+      'viewer@example.test'
+    )
+    assert.ok(invitationToken)
+
+    const viewerSession = new FormSession()
+    await viewerSession.request(`/invitation/${encodeURIComponent(invitationToken)}`)
+    const accepted = await viewerSession.request(
+      `/invitation/${encodeURIComponent(invitationToken)}`,
+      { password, passwordConfirmation: password }
+    )
+    assert.equal(accepted.headers.get('location'), '/login')
+    await viewerSession.login('viewer@example.test', password)
+    const viewer = await User.findByOrFail('email', 'viewer@example.test')
+    await db.assertHas('memberships', { scope_id: teamId, user_id: viewer.id, role: 'viewer' })
+
+    const beforeRemoval = await viewerSession.request(`/teams/${teamId}`)
+    assert.equal(beforeRemoval.status, 200)
+    assert.ok(viewerSession.html.includes('Your role: <strong>viewer</strong>'))
+
+    await operatorSession.request('/notes')
+    const note = {
+      body: 'Operator receipt survives the lifecycle',
+      commandId: 'operator-command',
+      requestKey: 'lifecycle',
+    }
+    const createdNote = await operatorSession.request('/notes', note, 'application/json')
+    assert.equal(createdNote.status, 201)
+    const originalReceipt = (await createdNote.json()) as {
+      replayed: boolean
+      result: { noteId: number }
+    }
+    assert.equal(originalReceipt.replayed, false)
+    await db.assertHas('notes', {
+      id: originalReceipt.result.noteId,
+      user_id: operator.id,
+      body: note.body,
+    })
+
+    await startMasquerade(operatorSession, viewer, 'edit')
+    const viewerTeam = await operatorSession.request(`/teams/${teamId}`)
+    assert.equal(viewerTeam.status, 200)
+    assert.ok(operatorSession.html.includes('Your role: <strong>viewer</strong>'))
+    const refusedRename = await operatorSession.request(
+      `/teams/${teamId}`,
+      {
+        name: 'Viewer was here',
+        _masqueradeContext: operatorSession.field('_masqueradeContext') ?? '',
+      },
+      'application/vnd.api+json'
+    )
+    assert.equal(refusedRename.status, 403)
+    const refusal = (await refusedRename.json()) as { errors: Array<{ code: string }> }
+    assert.equal(refusal.errors[0].code, 'E_AUTHORIZATION_FAILURE')
+    await db.assertHas('teams', { id: teamId, name: 'Rockets' })
+
+    await operatorSession.request('/masquerade/accounts')
+    const stopped = await operatorSession.request('/masquerade/stop', {
+      _masqueradeContext: operatorSession.field('_masqueradeContext') ?? '',
+    })
+    assert.equal(stopped.headers.get('location'), '/masquerade/accounts')
+    await operatorSession.request('/dashboard')
+    assert.ok(operatorSession.html.includes('Signed in as <strong>operator@example.test</strong>'))
+
+    await accessControl.memberships.remove({
+      actor: { id: operator.id },
+      scopeId: teamId,
+      userId: viewer.id,
+    })
+    await db.assertMissing('memberships', { scope_id: teamId, user_id: viewer.id })
+    const stillSignedIn = await viewerSession.request('/dashboard')
+    assert.equal(stillSignedIn.status, 200)
+    const staleTeamAccess = await viewerSession.request(
+      `/teams/${teamId}`,
+      undefined,
+      'application/json'
+    )
+    assert.equal(staleTeamAccess.status, 403)
+    const denied = (await staleTeamAccess.json()) as { errors: Array<{ code: string }> }
+    assert.equal(denied.errors[0].code, 'E_ACCESS_CONTROL_FORBIDDEN')
+
+    await operatorSession.request('/notes')
+    const replay = await operatorSession.request('/notes', note, 'application/json')
+    assert.equal(replay.status, 201)
+    assert.deepEqual(await replay.json(), { replayed: true, result: originalReceipt.result })
+    await db.assertCount('notes', 1)
+    await db.assertCount('request_receipts', 1)
+    await db.assertHas('teams', { id: teamId, name: 'Rockets' })
   })
 
   test('blocks the account deletion form in view mode', async () => {

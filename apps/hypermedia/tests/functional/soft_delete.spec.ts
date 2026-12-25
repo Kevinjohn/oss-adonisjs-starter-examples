@@ -58,7 +58,18 @@ test.group('soft delete', (group) => {
     assert.isNull(await User.find(member.id))
     const signedOut = await session.request('/dashboard')
     assert.equal(signedOut.headers.get('location'), '/login')
-    await assert.rejects(() => new FormSession().login(member.email, password))
+    const refusedLogin = new FormSession()
+    await refusedLogin.request('/login')
+    const refused = await refusedLogin.request(
+      '/login',
+      { email: member.email, password },
+      'text/html',
+      { referer: new URL('/login', process.env.APP_URL).href }
+    )
+    assert.equal(refused.status, 302)
+    assert.equal(refused.headers.get('location'), '/login')
+    await refusedLogin.request('/login')
+    assert.include(refusedLogin.html, 'The email or password is incorrect.')
 
     const admin = new FormSession()
     await admin.login('admin@example.test', password)

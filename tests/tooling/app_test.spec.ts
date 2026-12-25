@@ -614,16 +614,19 @@ test.group('test:app', (group) => {
     writeFileSync(unreadable, 'x\n')
     chmodSync(unreadable, 0o000)
     try {
-      await assert.rejects(() =>
-        testApp({
-          root: world.sandboxRoot,
-          kit: 'inertia-react',
-          installBrowsers: false,
-          runner: fakeRunner().runner,
-          waitForUrl: async () => {},
-          log: () => {},
-        })
+      const failure = await testApp({
+        root: world.sandboxRoot,
+        kit: 'inertia-react',
+        installBrowsers: false,
+        runner: fakeRunner().runner,
+        waitForUrl: async () => {},
+        log: () => {},
+      }).then(
+        () => undefined,
+        (error: unknown) => error
       )
+      assert.instanceOf(failure, Error)
+      assert.isTrue(['EACCES', 'EPERM'].includes((failure as NodeJS.ErrnoException).code ?? ''))
     } finally {
       chmodSync(unreadable, 0o644)
     }
