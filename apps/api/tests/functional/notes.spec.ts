@@ -3,6 +3,7 @@ import db from '@adonisjs/lucid/services/db'
 import { errors, requestDeduplicator } from '@kevinjohn/adonisjs-request-deduplication'
 import User from '#models/user'
 import { truncateDatabase } from '#tests/helpers/database'
+import { responseBody } from '#tests/helpers/response_body'
 import { grantAdmittedOwner } from '#tests/helpers/admission'
 
 test.group('guarded notes', (group) => {
@@ -76,6 +77,54 @@ test.group('guarded notes', (group) => {
     assert.equal(afterDelete.status(), 201)
     assert.deepEqual(afterDelete.body(), replay.body())
     await dbAssert.assertMissing('notes', { user_id: user.id })
+  })
+
+  test('revoked admission refuses a previously completed command without disclosing its result', async ({
+    client,
+    assert,
+  }) => {
+    const user = await User.create({
+      email: 'previously-admitted@example.test',
+      password: 'NotesPass123!',
+    })
+    await grantAdmittedOwner(user)
+    const token = await User.accessTokens.create(user)
+    const bearer = token.value!.release()
+    const input = { body: 'Private note', commandId: 'original', requestKey: 'attempt' }
+    const write = () => client.post('/api/v1/notes').bearerToken(bearer).json(input)
+    const created = await write()
+    created.assertStatus(201)
+    assert.isFalse(created.body().replayed)
+    const receipts = await db.from('request_receipts')
+    const notes = await db.from('notes')
+    assert.lengthOf(receipts, 1)
+    assert.lengthOf(notes, 1)
+    assert.notInclude(JSON.stringify(receipts), input.body)
+
+    await db
+      .from('account_admissions')
+      .where('user_id', user.id)
+      .update({ approval_status: 'revoked' })
+    const refused = await write()
+    refused.assertStatus(403)
+    assert.equal(
+      responseBody<{ errors: Array<{ code: string }> }>(refused).errors[0].code,
+      'E_ACCOUNT_KIT_ADMISSION_REQUIRED'
+    )
+    assert.notProperty(refused.body(), 'result')
+    assert.notInclude(JSON.stringify(refused.body()), input.body)
+    assert.deepEqual(await db.from('notes'), notes)
+    assert.deepEqual(await db.from('request_receipts'), receipts)
+
+    await db
+      .from('account_admissions')
+      .where('user_id', user.id)
+      .update({ approval_status: 'approved' })
+    const replay = await write()
+    replay.assertStatus(201)
+    assert.deepEqual(replay.body(), { replayed: true, result: created.body().result })
+    assert.deepEqual(await db.from('notes'), notes)
+    assert.deepEqual(await db.from('request_receipts'), receipts)
   })
 
   test('an operator can recover one orphaned receipt so the same bearer request writes once', async ({

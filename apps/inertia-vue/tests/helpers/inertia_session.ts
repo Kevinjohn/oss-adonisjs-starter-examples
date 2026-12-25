@@ -8,8 +8,13 @@ export class InertiaSession {
   private cookies = new Map<string, string>()
   private version: string | undefined
 
-  async request(path: string, body?: Record<string, unknown>) {
+  async request(
+    path: string,
+    body?: Record<string, unknown>,
+    metadata: Record<string, string> = {}
+  ) {
     const headers = new Headers({
+      ...metadata,
       'accept': 'text/html, application/xhtml+xml',
       'cookie': [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; '),
       'x-inertia': 'true',

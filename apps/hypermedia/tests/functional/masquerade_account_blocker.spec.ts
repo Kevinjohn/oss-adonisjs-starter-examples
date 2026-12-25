@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from '@japa/runner'
+import database from '@adonisjs/lucid/services/db'
 import limiter from '@adonisjs/limiter/services/main'
 import Team from '#models/team'
 import User from '#models/user'
@@ -70,6 +71,63 @@ test.group('Masquerade blocks actor-owned hypermedia routes', (group) => {
       for (const email of originalOperators) masqueradeOperatorEmails.add(email)
       await cleanup()
     }
+  })
+
+  test('view mode cannot replay a note receipt or spend the operator’s existing proof', async ({
+    db,
+  }) => {
+    masqueradeOperatorEmails.add('operator@example.test')
+    const actor = await User.create({ email: 'operator@example.test', password })
+    const target = await User.create({ email: 'target@example.test', password })
+    const session = new FormSession()
+    await session.login(actor.email, password)
+    await session.request('/notes')
+    const note = { body: 'Operator only', commandId: 'operator-command', requestKey: 'original' }
+    const created = await session.request('/notes', note, 'application/json')
+    assert.equal(created.status, 201)
+    const original = (await created.json()) as { replayed: boolean; result: { noteId: number } }
+    assert.equal(original.replayed, false)
+    await db.assertHas('notes', { id: original.result.noteId, user_id: actor.id, body: note.body })
+
+    await session.request('/settings/secure-note')
+    const confirmed = await session.request('/settings/secure-note/confirm', {
+      body: 'Private draft',
+      password,
+    })
+    assert.equal(confirmed.headers.get('location'), '/settings/secure-note')
+    await session.request('/settings/secure-note')
+    const confirmationId = session.field('confirmationId')
+    assert.ok(confirmationId)
+    await db.assertHas('password_confirmations', { id: confirmationId, consumed_at: null })
+    const receipts = await database.from('request_receipts')
+    const proofs = await database.from('password_confirmations')
+    const drafts = await database.from('pending_secure_notes')
+    assert.equal(receipts.length, 1)
+    assert.equal(drafts.length, 1)
+
+    await startMasquerade(session, target, 'view')
+    await session.request('/dashboard')
+    const json = 'application/vnd.api+json'
+    await assertBlocked(await session.request('/notes', note, json))
+    await assertBlocked(await session.request('/settings/secure-note', { confirmationId }, json))
+    await db.assertEmpty('secure_notes')
+    await db.assertCount('notes', 1)
+    await db.assertMissing('notes', { user_id: target.id })
+    assert.deepEqual(await database.from('request_receipts'), receipts)
+    assert.deepEqual(await database.from('password_confirmations'), proofs)
+    assert.deepEqual(await database.from('pending_secure_notes'), drafts)
+
+    await session.request('/masquerade/accounts')
+    const stopped = await session.request('/masquerade/stop', {
+      _masqueradeContext: session.field('_masqueradeContext') ?? '',
+    })
+    assert.equal(stopped.headers.get('location'), '/masquerade/accounts')
+    await session.request('/notes')
+    const replay = await session.request('/notes', note, 'application/json')
+    assert.equal(replay.status, 201)
+    assert.deepEqual(await replay.json(), { replayed: true, result: original.result })
+    await db.assertCount('notes', 1)
+    await db.assertCount('request_receipts', 1)
   })
 
   test('blocks the account deletion form in view mode', async () => {
