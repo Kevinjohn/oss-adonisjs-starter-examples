@@ -39,6 +39,9 @@ test.group('account kit and masquerade with soft delete', (group) => {
     const loginPage = await refusedLogin.request('/login')
     const login = (await loginPage.json()) as { flash?: { error?: string } }
     assert.equal(login.flash?.error, 'Invalid email or password.')
+    const refusedDashboard = await refusedLogin.request('/dashboard')
+    assert.equal(refusedDashboard.status, 302)
+    assert.equal(refusedDashboard.headers.get('location'), '/login')
 
     const session = new InertiaSession()
     await session.login(operator.email, password)

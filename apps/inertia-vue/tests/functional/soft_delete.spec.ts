@@ -71,6 +71,9 @@ test.group('soft delete', (group) => {
     const loginPage = await refusedLogin.request('/login')
     const login = (await loginPage.json()) as { flash?: { error?: string } }
     assert.equal(login.flash?.error, 'Invalid email or password.')
+    const refusedDashboard = await refusedLogin.request('/dashboard')
+    assert.equal(refusedDashboard.status, 302)
+    assert.equal(refusedDashboard.headers.get('location'), '/login')
 
     const admin = new InertiaSession()
     await admin.login('admin@example.test', password)

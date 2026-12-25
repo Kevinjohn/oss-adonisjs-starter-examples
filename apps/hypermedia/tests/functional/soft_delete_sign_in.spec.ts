@@ -37,6 +37,9 @@ test.group('account kit and masquerade with soft delete', (group) => {
     assert.equal(refused.headers.get('location'), loginUrl)
     await refusedLogin.request('/login')
     assert.include(refusedLogin.html, 'The email or password is incorrect.')
+    const refusedDashboard = await refusedLogin.request('/dashboard')
+    assert.equal(refusedDashboard.status, 302)
+    assert.equal(refusedDashboard.headers.get('location'), '/login')
 
     const session = new FormSession()
     await session.login(operator.email, password)
