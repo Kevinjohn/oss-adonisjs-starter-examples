@@ -24,16 +24,17 @@ test.group('account kit and masquerade with soft delete', (group) => {
     await new FormSession().login(member.email, password)
 
     await member.delete()
+    const loginUrl = new URL('/login', process.env.APP_URL).href
     const refusedLogin = new FormSession()
     await refusedLogin.request('/login')
     const refused = await refusedLogin.request(
       '/login',
       { email: member.email, password },
       'text/html',
-      { referer: new URL('/login', process.env.APP_URL).href }
+      { referer: loginUrl }
     )
     assert.equal(refused.status, 302)
-    assert.equal(refused.headers.get('location'), '/login')
+    assert.equal(refused.headers.get('location'), loginUrl)
     await refusedLogin.request('/login')
     assert.include(refusedLogin.html, 'The email or password is incorrect.')
 
