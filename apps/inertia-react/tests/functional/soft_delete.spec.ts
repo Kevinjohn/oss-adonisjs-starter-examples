@@ -58,7 +58,22 @@ test.group('soft delete', (group) => {
     assert.isNull(await User.find(member.id))
     const signedOut = await session.request('/dashboard')
     assert.equal(signedOut.headers.get('location'), '/login')
-    await assert.rejects(() => new InertiaSession().login(member.email, password))
+    const loginUrl = new URL('/login', process.env.APP_URL).href
+    const refusedLogin = new InertiaSession()
+    await refusedLogin.props('/login')
+    const refused = await refusedLogin.request(
+      '/login',
+      { email: member.email, password },
+      { referer: loginUrl }
+    )
+    assert.equal(refused.status, 302)
+    assert.equal(refused.headers.get('location'), loginUrl)
+    const loginPage = await refusedLogin.request('/login')
+    const login = (await loginPage.json()) as { flash?: { error?: string } }
+    assert.equal(login.flash?.error, 'Invalid email or password.')
+    const refusedDashboard = await refusedLogin.request('/dashboard')
+    assert.equal(refusedDashboard.status, 302)
+    assert.equal(refusedDashboard.headers.get('location'), '/login')
 
     const admin = new InertiaSession()
     await admin.login('admin@example.test', password)

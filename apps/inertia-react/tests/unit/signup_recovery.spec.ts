@@ -130,7 +130,7 @@ test.group('Signup recovery', () => {
     })
 
     try {
-      await assert.rejects(() => new NewAccountController().store(ctx))
+      await assert.rejects(() => new NewAccountController().store(ctx), E_ACCOUNT_KIT_INVALID_INPUT)
     } finally {
       restoreRegistration()
       restoreAuthentication()

@@ -6,8 +6,14 @@ export class FormSession {
   private csrf?: string
   html = ''
 
-  async request(path: string, form?: Record<string, string>, accept = 'text/html') {
+  async request(
+    path: string,
+    form?: Record<string, string>,
+    accept = 'text/html',
+    metadata: Record<string, string> = {}
+  ) {
     const headers = new Headers({
+      ...metadata,
       accept,
       cookie: [...this.cookies].map(([key, value]) => `${key}=${value}`).join('; '),
     })
