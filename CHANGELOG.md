@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.26.3
+
+- Use Account Kit 0.18.0, Access Control 0.11.0, Account Admission 0.11.0, Confirm Action with
+  Password 0.13.4 and Masquerade 0.13.7 where installed.
+- Update Audit Log to 0.2.5, Request Deduplication to 0.11.4 and Origin Guard to 0.8.5 where
+  installed.
+- Extend the example app tests for receipt replay, confirmation, account admission and origin checks.
+- Pin pnpm in the example apps.
+
 ## v0.26.2
 
 - Require Node.js 24.11.1 or later.

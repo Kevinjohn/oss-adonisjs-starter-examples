@@ -72,7 +72,7 @@ Generate `commandId` and `requestKey` once for an intended command and reuse bot
 
 ## Install the receipt table
 
-The app manifests pin the 0.11.3 release archive for `@kevinjohn/adonisjs-request-deduplication`, published from the [oss-adonisjs-duplicate-request-guard repository](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/tag/v0.11.3). Each app includes a receipts migration and a notes migration. Run the app's migrations before serving requests; the migrations-generated database schema must include `request_receipts` and `notes`.
+The app manifests pin the 0.11.4 release archive for `@kevinjohn/adonisjs-request-deduplication`, published from the [oss-adonisjs-duplicate-request-guard repository](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/tag/v0.11.4). Each app includes a receipts migration and a notes migration. Run the app's migrations before serving requests; the migrations-generated database schema must include `request_receipts` and `notes`.
 
 The receipt migration keeps unique indexes on `(operation, command_id)` and `(operation, request_key)` to arbitrate concurrent reservations. Keep both indexes in place. See the [receipt migration](../../apps/hypermedia/database/migrations/1810000001000_create_request_receipts_table.ts).
 
