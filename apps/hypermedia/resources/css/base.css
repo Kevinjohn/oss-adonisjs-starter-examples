@@ -23,9 +23,14 @@
   --field: #ffffff;
   --ok: #18794e;
   --masquerade-accent: #e11d48;
+  --masquerade-border: rgba(220, 38, 38, 0.58);
   --masquerade-edit-bg: rgba(225, 29, 72, 0.1);
   --masquerade-edit-fg: #be123c;
   --masquerade-edit-border: rgba(225, 29, 72, 0.28);
+  --masquerade-glow:
+    0 0 0 1px rgba(220, 38, 38, 0.25),
+    0 0 24px rgba(220, 38, 38, 0.42),
+    0 10px 28px -8px rgba(9, 9, 11, 0.2);
   --masquerade-shadow:
     0 0 0 1px rgba(9, 9, 11, 0.04),
     0 12px 32px -8px rgba(9, 9, 11, 0.18),
@@ -52,9 +57,14 @@
   --field: #0c0c0f;
   --ok: #3ecf8e;
   --masquerade-accent: #fb7185;
+  --masquerade-border: rgba(239, 68, 68, 0.55);
   --masquerade-edit-bg: rgba(244, 63, 94, 0.18);
   --masquerade-edit-fg: #fda4af;
   --masquerade-edit-border: rgba(244, 63, 94, 0.35);
+  --masquerade-glow:
+    0 0 0 1px rgba(239, 68, 68, 0.45),
+    0 0 28px rgba(239, 68, 68, 0.52),
+    0 14px 32px -8px rgba(0, 0, 0, 0.7);
   --masquerade-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.06),
     0 16px 40px -10px rgba(0, 0, 0, 0.65),

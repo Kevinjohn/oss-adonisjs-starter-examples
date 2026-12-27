@@ -69,7 +69,7 @@ test.group('masquerade', (group) => {
     assert.include(barFragment, 'Masquerading as ')
     assert.include(barFragment, 'customer@example.test')
     assert.include(barFragment, 'View only')
-    assert.include(barFragment, '>Exit</button>')
+    assert.include(barFragment, '<span data-masquerade-exit-label>Exit</span>')
 
     await session.request('/settings/password')
     const refused = await session.request('/settings/password', {

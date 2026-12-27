@@ -59,10 +59,10 @@ kit has no pages; use the [API section](#api) instead.
 2. Sign out, sign in as the operator, and open `/masquerade/accounts`. Choose **Can edit** and
    start masquerading as Alice. Open the team's URL from step 1 directly; team listing is
    blocked during masquerade. Try renaming the team, then stop masquerading before switching accounts.
-   In `hypermedia`, the package injects its single-line bright red masquerade bar automatically; run
-   `hypermedia` with `MASQUERADE_BAR_SOURCE=resources/masquerade-bar` to try the ShadCN-styled
-   custom HTML/CSS/JS bar override instead (`inertia-react` and `inertia-vue` set `bar: false` and
-   render their own framework-native banners).
+   In `hypermedia`, the package injects its floating red-glow masquerade dock automatically; run
+   `hypermedia` with `MASQUERADE_BAR_SOURCE=resources/masquerade-bar` to try the custom neutral
+   HTML/CSS/JS dock override instead (`inertia-react` and `inertia-vue` set `bar: false` and render
+   their own framework-native banners).
 3. Sign in as Bob, open `/account/delete`, and confirm deletion. His account can no longer sign in.
 4. Grant a separate existing verified account deleted-account administration through a trusted database operation by setting its `is_soft_delete_admin` field to true. Sign in as that account, open `/admin/deleted-users`, and restore Bob. Sign in as Bob again.
 
