@@ -320,43 +320,62 @@
 @media (max-width: 640px) {
   :host {
     inset: auto 0 10px 0 !important;
-    padding: 0 8px env(safe-area-inset-bottom) !important;
+    padding: 0 6px env(safe-area-inset-bottom) !important;
   }
 
   :host([data-position='top']) {
     inset: 10px 0 auto 0 !important;
-    padding: env(safe-area-inset-top) 8px 0 !important;
+    padding: env(safe-area-inset-top) 6px 0 !important;
   }
 
   .masquerade-dock {
     width: 100%;
-    padding: 6px 8px 6px 10px;
+    padding: 6px 8px;
+    font-size: 12px;
   }
 
   .masquerade-dock__row {
-    gap: 8px;
+    gap: 6px;
   }
 
   .masquerade-dock__left {
-    gap: 6px;
+    gap: 5px;
   }
 
   .masquerade-dock__muted,
   .masquerade-dock__sep,
-  .masquerade-dock__timer {
+  .masquerade-dock__timer,
+  .masquerade-dock__route-suffix,
+  .masquerade-dock__no-stop-suffix {
     display: none;
   }
 
   .masquerade-dock__identity {
     max-width: none;
-    min-width: 64px;
+    min-width: 0;
+  }
+
+  .masquerade-dock__badge {
+    height: 20px;
+    padding: 0 5px;
+    font-size: 10px;
   }
 
   .masquerade-dock__badge--route {
-    flex: 0 2 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
+  }
+
+  .masquerade-dock[data-route-kind='raw'] .masquerade-dock__badge--route {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .masquerade-dock__no-stop {
+    font-size: 10px;
+  }
+
+  .masquerade-dock__exit .masquerade-dock__icon {
+    display: none;
   }
 
   .masquerade-dock__exit-label {
@@ -368,6 +387,8 @@
   }
 
   .masquerade-dock__exit {
-    padding: 0 10px;
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
   }
 }

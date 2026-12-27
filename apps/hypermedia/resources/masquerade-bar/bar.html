@@ -27,7 +27,9 @@
       </span>
       <span class="masquerade-dock__sep" aria-hidden="true"></span>
       <span class="masquerade-dock__badge" data-access="{{access}}">{{accessLabel}}</span>
-      <span class="masquerade-dock__badge masquerade-dock__badge--route">Operator page</span>
+      <span class="masquerade-dock__badge masquerade-dock__badge--route"
+        >Operator<span class="masquerade-dock__route-suffix"> page</span></span
+      >
     </div>
 
     <div class="masquerade-dock__right">
@@ -47,7 +49,9 @@
         </svg>
         <time data-masquerade-countdown datetime="{{expiresAt}}">{{expiresAt}}</time>
       </span>
-      <span class="masquerade-dock__no-stop">No stop route</span>
+      <span class="masquerade-dock__no-stop"
+        >No stop<span class="masquerade-dock__no-stop-suffix"> route</span></span
+      >
       <form class="masquerade-dock__form" method="post" action="{{stopUrl}}" data-masquerade-stop>
         <input type="hidden" name="_csrf" value="{{csrfToken}}" />
         <input type="hidden" name="_masqueradeContext" value="{{contextToken}}" />
