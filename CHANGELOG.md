@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.26.4
+
+- Use Account Kit 0.18.1, Access Control 0.11.1, Account Admission 0.12.0, Confirm Action with
+  Password 0.13.5 and Masquerade 0.14.0 where installed.
+- Set `bar: false` for Masquerade. The browser apps render their own banner, and the API serves JSON.
+
 ## v0.26.3
 
 - Use Account Kit 0.18.0, Access Control 0.11.0, Account Admission 0.11.0, Confirm Action with

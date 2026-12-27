@@ -58,4 +58,6 @@ export default defineConfig<User, HttpContext>({
   contextEnforcement: 'enforce',
   reason: 'optional',
   retention: 'host-managed',
+  // This API serves JSON, so there is no page for the built-in masquerade bar.
+  bar: false,
 })
