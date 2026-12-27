@@ -1,103 +1,293 @@
+/*
+ * ShadCN-styled floating masquerade dock.
+ *
+ * Inherits the application's CSS custom properties (--card, --paper, --ink, --ink-2, --muted,
+ * --line-2, --btn, --btn-fg, --sans, --mono) across the Shadow DOM boundary so light and dark
+ * themes stay in sync automatically, with ShadCN Zinc fallbacks when used standalone.
+ */
+
 :host {
   all: initial;
   position: fixed !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
+  inset: auto 0 16px 0 !important;
   z-index: 2147483647 !important;
-  display: block !important;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex !important;
+  justify-content: center !important;
+  padding: 0 16px env(safe-area-inset-bottom) !important;
+  pointer-events: none !important;
+  font-family: var(--sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  -webkit-font-smoothing: antialiased;
 }
 
-.custom-bar {
+:host([data-position='top']) {
+  inset: 16px 0 auto 0 !important;
+  padding: env(safe-area-inset-top) 16px 0 !important;
+}
+
+.masquerade-dock {
+  --dock-bg: color-mix(in srgb, var(--card, #ffffff) 92%, transparent);
+  --dock-border: var(--line-2, #e4e4e7);
+  --dock-fg: var(--ink, #09090b);
+  --dock-fg-soft: var(--ink-2, #27272a);
+  --dock-muted: var(--muted, #71717a);
+  --dock-secondary-bg: var(--paper, #f4f4f5);
+  --dock-btn-bg: var(--btn, #18181b);
+  --dock-btn-fg: var(--btn-fg, #fafafa);
+  --dock-accent: #e11d48;
+  --dock-edit-bg: rgba(225, 29, 72, 0.1);
+  --dock-edit-fg: #be123c;
+  --dock-edit-border: rgba(225, 29, 72, 0.28);
+  --dock-shadow:
+    0 0 0 1px rgba(9, 9, 11, 0.04),
+    0 12px 32px -8px rgba(9, 9, 11, 0.18),
+    0 4px 12px -4px rgba(9, 9, 11, 0.08);
+
   box-sizing: border-box;
+  pointer-events: auto;
+  width: fit-content;
+  max-width: min(820px, 100%);
+  max-height: 40vh;
+  overflow-y: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 20px max(10px, env(safe-area-inset-bottom));
-  background: #111827;
-  color: #f9fafb;
-  border-top: 3px solid #f59e0b;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
-  font-size: 14px;
+  gap: 10px 16px;
+  padding: 8px 10px 8px 14px;
+  background: var(--dock-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--dock-fg);
+  border: 1px solid var(--dock-border);
+  border-radius: 12px;
+  box-shadow: var(--dock-shadow);
+  font-size: 13px;
   line-height: 1.4;
 }
 
-.custom-bar__summary,
-.custom-bar__actions {
+:host-context([data-theme='dark']) .masquerade-dock {
+  --dock-bg: color-mix(in srgb, var(--card, #111114) 92%, transparent);
+  --dock-border: var(--line-2, #27272a);
+  --dock-fg: var(--ink, #fafafa);
+  --dock-fg-soft: var(--ink-2, #d4d4d8);
+  --dock-muted: var(--muted, #a1a1aa);
+  --dock-secondary-bg: var(--paper, #18181b);
+  --dock-btn-bg: var(--btn, #fafafa);
+  --dock-btn-fg: var(--btn-fg, #09090b);
+  --dock-accent: #fb7185;
+  --dock-edit-bg: rgba(244, 63, 94, 0.16);
+  --dock-edit-fg: #fda4af;
+  --dock-edit-border: rgba(244, 63, 94, 0.35);
+  --dock-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 16px 40px -10px rgba(0, 0, 0, 0.65),
+    0 4px 12px -2px rgba(0, 0, 0, 0.4);
+}
+
+.masquerade-dock__left,
+.masquerade-dock__right {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 10px;
+  min-width: 0;
 }
 
-.custom-bar__tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #f59e0b;
-  color: #111827;
+.masquerade-dock__indicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.masquerade-dock__ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--dock-accent);
+  opacity: 0.35;
+  animation: dock-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.masquerade-dock__dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--dock-accent);
+}
+
+@keyframes dock-ping {
+  75%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masquerade-dock__ping {
+    animation: none;
+  }
+}
+
+.masquerade-dock__eyebrow {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.masquerade-dock__identity {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.masquerade-dock__muted {
+  color: var(--dock-muted);
+  font-weight: 400;
+}
+
+.masquerade-dock__target {
+  color: var(--dock-fg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.masquerade-dock__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--dock-border);
+  flex: none;
+}
+
+.masquerade-dock__badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
   font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: var(--dock-secondary-bg);
+  color: var(--dock-fg-soft);
+  border: 1px solid var(--dock-border);
+  white-space: nowrap;
 }
 
-.custom-bar__access,
-.custom-bar__route {
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #1f2937;
-  color: #f9fafb;
-  border: 1px solid #4b5563;
-  font-size: 12px;
+.masquerade-dock__badge[data-access='edit'] {
+  background: var(--dock-edit-bg);
+  color: var(--dock-edit-fg);
+  border-color: var(--dock-edit-border);
   font-weight: 600;
 }
 
-.custom-bar__route {
+.masquerade-dock__badge--route {
   display: none;
 }
 
-.custom-bar[data-route-kind='raw'] .custom-bar__route {
-  display: inline-block;
+.masquerade-dock[data-route-kind='raw'] .masquerade-dock__badge--route {
+  display: inline-flex;
 }
 
-.custom-bar__expiry {
+.masquerade-dock__timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
-  color: #e5e7eb;
+  color: var(--dock-muted);
+  white-space: nowrap;
 }
 
-.custom-bar__feedback {
-  font-size: 12px;
-  font-weight: 700;
-  color: #fcd34d;
+.masquerade-dock__icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
 }
 
-.custom-bar__feedback:empty {
+.masquerade-dock__feedback {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--dock-edit-bg);
+  color: var(--dock-edit-fg);
+  border: 1px solid var(--dock-edit-border);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.masquerade-dock__feedback:empty {
   display: none;
 }
 
-.custom-bar__form {
+.masquerade-dock__no-stop {
+  display: none;
+  font-size: 12px;
+  color: var(--dock-muted);
+}
+
+.masquerade-dock[data-stop-url=''] .masquerade-dock__no-stop {
+  display: inline;
+}
+
+.masquerade-dock__form {
   margin: 0;
 }
 
-.custom-bar__form[action=''] {
+.masquerade-dock__form[action=''] {
   display: none;
 }
 
-.custom-bar__exit {
+.masquerade-dock__exit {
   appearance: none;
   cursor: pointer;
-  padding: 6px 14px;
-  border-radius: 6px;
-  border: 1px solid #f59e0b;
-  background: #f59e0b;
-  color: #111827;
-  font-weight: 700;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--dock-btn-bg);
+  color: var(--dock-btn-fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s ease,
+    transform 0.1s ease;
 }
 
-.custom-bar__exit:hover {
-  background: #fbbf24;
+.masquerade-dock__exit:hover {
+  opacity: 0.88;
+}
+
+.masquerade-dock__exit:active {
+  transform: scale(0.98);
+}
+
+.masquerade-dock__exit:focus-visible {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.masquerade-dock__exit:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
