@@ -105,16 +105,31 @@ The integration tests exercise this recipe in [API](../../apps/api/tests/functio
 The starter examples demonstrate all three masquerade bar modes:
 
 1. **Built-in automatic bar (default)** — [Hypermedia](../../apps/hypermedia/config/masquerade.ts)
-   uses the package's bright-red bottom bar on authenticated HTML pages with no layout component
-   required.
-2. **Custom HTML/CSS/JS folder override (`bar.source`)** — Hypermedia includes a custom bar in
-   [resources/masquerade-bar](../../apps/hypermedia/resources/masquerade-bar/bar.html) and copies it
-   in production builds via `metaFiles`. Set `MASQUERADE_BAR_SOURCE=resources/masquerade-bar` (or
-   set `source` directly) to switch to it.
+   uses the package's single-line bright red bottom bar on authenticated HTML pages with no layout
+   component required.
+2. **Custom HTML/CSS/JS folder override (`bar.source`)** — Hypermedia includes a ShadCN-styled
+   floating dock in
+   [resources/masquerade-bar](../../apps/hypermedia/resources/masquerade-bar/bar.html) (inheriting
+   the app's Zinc theme variables across Shadow DOM for automatic light and dark mode support) and
+   copies it into production builds via `metaFiles`. Set
+   `MASQUERADE_BAR_SOURCE=resources/masquerade-bar` (or set `source` directly) to switch to it.
 3. **Turned off (`bar: false`)** — [Inertia React](../../apps/inertia-react/config/masquerade.ts),
    [Inertia Vue](../../apps/inertia-vue/config/masquerade.ts) and
    [API](../../apps/api/config/masquerade.ts) disable automatic HTML injection because Inertia renders
    its own framework-native banner from shared props and the API serves JSON only.
+
+![Default single-line bright red masquerade bar pinned to the bottom of the Hypermedia dashboard.](../assets/masquerade-bar/default_bar.png)
+
+_Default automatic bar (`MASQUERADE_BAR_SOURCE` unset): intentionally garish, single-line, pinned to
+the bottom with an **Exit** button._
+
+![Custom ShadCN-styled floating dock masquerade bar in light mode using bar.source.](../assets/masquerade-bar/custom_bar_light.png)
+
+_Custom `bar.source` override (`MASQUERADE_BAR_SOURCE=resources/masquerade-bar`) in light mode._
+
+![Custom ShadCN-styled floating dock masquerade bar in dark mode inheriting app theme tokens.](../assets/masquerade-bar/custom_bar_dark.png)
+
+_The same custom bar automatically adapts to dark mode via the app's CSS custom properties._
 
 <!-- prettier-ignore-start -->
 
