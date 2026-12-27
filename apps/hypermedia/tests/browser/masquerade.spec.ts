@@ -110,53 +110,65 @@ test.group('masquerade in the browser', (group) => {
     await bar.getByText('customer@example.test', { exact: false }).waitFor()
     await bar.getByText('View only', { exact: false }).waitFor()
 
-    // Verify 320px and 375px mobile layouts on raw operator page (with Exit and no-stop) and after 409 failure.
-    await page.setViewportSize({ width: 320, height: 568 })
+    // Verify 320px, 375px, 641px and 675px layouts on raw operator page for both Account #2 and
+    // Account #123 in both Exit and no-stop states without target or route-badge overflow.
     await page.goto('/masquerade/accounts')
     const rawBar = page.getByRole('region', { name: 'Masquerade mode active' })
     await rawBar.waitFor()
-    const rawExitBtn = rawBar.getByRole('button', { name: 'Exit', exact: true })
-    const rawExitBox = await rawExitBtn.boundingBox()
-    assert.isNotNull(rawExitBox)
-    assert.isAtMost(rawExitBox!.x + rawExitBox!.width, 320)
-    const rawMetrics320 = await rawBar.evaluate((aside) => {
-      const msg = aside.querySelector('.mb-message')!
-      const routeBadge = aside.querySelector('.mb-route-badge')!
-      return {
-        msgScroll: msg.scrollWidth,
-        msgClient: msg.clientWidth,
-        routeScroll: routeBadge.scrollWidth,
-        routeClient: routeBadge.clientWidth,
-      }
-    })
-    assert.isAtMost(rawMetrics320.msgScroll, rawMetrics320.msgClient + 1)
-    assert.isAtMost(rawMetrics320.routeScroll, rawMetrics320.routeClient + 1)
-
-    // Also verify no-stop state at 320px and 375px preserves the full identifier and never clips right edge.
-    for (const width of [320, 375]) {
+    for (const width of [320, 375, 641, 675]) {
       await page.setViewportSize({ width, height: 667 })
-      const noStopMetrics = await rawBar.evaluate((aside) => {
-        const prev = aside.getAttribute('data-stop-url') ?? ''
-        const form = aside.querySelector('.mb-form')!
-        const prevAction = form.getAttribute('action') ?? ''
-        aside.setAttribute('data-stop-url', '')
-        form.setAttribute('action', '')
-        const msg = aside.querySelector('.mb-message')!
-        const noStop = aside.querySelector('.mb-no-stop')!
-        const result = {
-          msgScroll: msg.scrollWidth,
-          msgClient: msg.clientWidth,
-          noStopRight: noStop.getBoundingClientRect().right,
+      for (const sampleLabel of ['Account #2', 'Account #123']) {
+        for (const hasStop of [true, false]) {
+          const metrics = await rawBar.evaluate(
+            (aside, { label, showStop }) => {
+              const target = aside.querySelector('.mb-target')!
+              const prevTarget = target.textContent ?? ''
+              const prevStop = aside.getAttribute('data-stop-url') ?? ''
+              const form = aside.querySelector('.mb-form')!
+              const prevAction = form.getAttribute('action') ?? ''
+              target.textContent = label
+              if (!showStop) {
+                aside.setAttribute('data-stop-url', '')
+                form.setAttribute('action', '')
+              }
+              const msg = aside.querySelector('.mb-message')!
+              const routeBadge = aside.querySelector('.mb-route-badge')!
+              const rightEl = aside.querySelector(showStop ? '.mb-exit' : '.mb-no-stop')!
+              const result = {
+                msgScroll: msg.scrollWidth,
+                msgClient: msg.clientWidth,
+                routeScroll: routeBadge.scrollWidth,
+                routeClient: routeBadge.clientWidth,
+                rightEnd: rightEl.getBoundingClientRect().right,
+              }
+              target.textContent = prevTarget
+              aside.setAttribute('data-stop-url', prevStop)
+              form.setAttribute('action', prevAction)
+              return result
+            },
+            { label: sampleLabel, showStop: hasStop }
+          )
+          assert.isAtMost(
+            metrics.msgScroll,
+            metrics.msgClient + 1,
+            `default ${width}px ${sampleLabel} stop=${hasStop}`
+          )
+          assert.isAtMost(
+            metrics.routeScroll,
+            metrics.routeClient + 1,
+            `default route badge ${width}px ${sampleLabel} stop=${hasStop}`
+          )
+          assert.isAtMost(
+            metrics.rightEnd,
+            width,
+            `default right edge ${width}px ${sampleLabel} stop=${hasStop}`
+          )
         }
-        aside.setAttribute('data-stop-url', prev)
-        form.setAttribute('action', prevAction)
-        return result
-      })
-      assert.isAtMost(noStopMetrics.msgScroll, noStopMetrics.msgClient + 1)
-      assert.isAtMost(noStopMetrics.noStopRight, width)
+      }
     }
 
     await page.setViewportSize({ width: 320, height: 568 })
+    const rawExitBtn = rawBar.getByRole('button', { name: 'Exit', exact: true })
     let interceptedOnce = false
     await page.route('**/masquerade/stop', async (route) => {
       if (!interceptedOnce) {
@@ -193,7 +205,7 @@ test.group('masquerade in the browser', (group) => {
       .waitFor({ state: 'detached' })
   })
 
-  test('the custom ShadCN bar loaded via MASQUERADE_BAR_SOURCE handles countdown, mobile layouts, 503/409 failures, dark mode and exit', async ({
+  test('the custom ShadCN bar loaded via MASQUERADE_BAR_SOURCE handles countdown, desktop and mobile layouts, 409 recovery, dark mode and exit', async ({
     visit,
     assert,
   }) => {
@@ -296,46 +308,83 @@ test.group('masquerade in the browser', (group) => {
       assert.isAtMost(exitBox!.x + exitBox!.width, 320)
       assert.isAtMost(exitBox!.y + exitBox!.height, 568)
 
-      // On the raw operator route at 320x568, the full Account #<id> identifier and Operator badge fit without truncation.
+      // Verify desktop operator badge renders with a space ("Operator page") and mobile layouts
+      // at 320px/375px preserve Account #2 and Account #123 in both Exit and no-stop states.
+      await page.setViewportSize({ width: 1280, height: 720 })
       await page.goto(`${customOrigin}/masquerade/accounts`)
       const rawDock = page.getByRole('region', { name: 'Custom masquerade bar' })
       await rawDock.waitFor()
-      const rawDockMetrics = await rawDock.evaluate((aside) => {
-        const idEl = aside.querySelector('.masquerade-dock__identity')!
-        const routeEl = aside.querySelector('.masquerade-dock__badge--route')!
-        const exitEl = aside.querySelector('.masquerade-dock__exit')!
-        return {
-          idScroll: idEl.scrollWidth,
-          idClient: idEl.clientWidth,
-          routeScroll: routeEl.scrollWidth,
-          routeClient: routeEl.clientWidth,
-          exitRight: exitEl.getBoundingClientRect().right,
-        }
-      })
-      assert.isAtMost(rawDockMetrics.idScroll, rawDockMetrics.idClient + 1)
-      assert.isAtMost(rawDockMetrics.routeScroll, rawDockMetrics.routeClient + 1)
-      assert.isAtMost(rawDockMetrics.exitRight, 320)
+      const desktopBadgeText = await rawDock.locator('.masquerade-dock__badge--route').innerText()
+      assert.equal(desktopBadgeText.trim(), 'Operator page')
 
-      // 503 and 409 responses surface distinct recovery guidance without leaving the page.
-      const rawExitBtn = rawDock.getByRole('button', { name: 'Exit', exact: true })
-      let stopStep = 0
-      await page.route('**/masquerade/stop', async (route) => {
-        stopStep++
-        if (stopStep === 1) {
-          await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
-          return
+      for (const width of [320, 375, 641, 675]) {
+        await page.setViewportSize({ width, height: 568 })
+        for (const sampleLabel of ['Account #2', 'Account #123']) {
+          for (const hasStop of [true, false]) {
+            const metrics = await rawDock.evaluate(
+              (aside, { label, showStop }) => {
+                const target = aside.querySelector('.masquerade-dock__target')!
+                const prevTarget = target.textContent ?? ''
+                const prevStop = aside.getAttribute('data-stop-url') ?? ''
+                const form = aside.querySelector('.masquerade-dock__form')!
+                const prevAction = form.getAttribute('action') ?? ''
+                target.textContent = label
+                if (!showStop) {
+                  aside.setAttribute('data-stop-url', '')
+                  form.setAttribute('action', '')
+                }
+                const idEl = aside.querySelector('.masquerade-dock__identity')!
+                const routeEl = aside.querySelector('.masquerade-dock__badge--route')!
+                const rightEl = aside.querySelector(
+                  showStop ? '.masquerade-dock__exit' : '.masquerade-dock__no-stop'
+                )!
+                const result = {
+                  idScroll: idEl.scrollWidth,
+                  idClient: idEl.clientWidth,
+                  routeScroll: routeEl.scrollWidth,
+                  routeClient: routeEl.clientWidth,
+                  rightEnd: rightEl.getBoundingClientRect().right,
+                }
+                target.textContent = prevTarget
+                aside.setAttribute('data-stop-url', prevStop)
+                form.setAttribute('action', prevAction)
+                return result
+              },
+              { label: sampleLabel, showStop: hasStop }
+            )
+            assert.isAtMost(
+              metrics.idScroll,
+              metrics.idClient + 1,
+              `custom ${width}px ${sampleLabel} stop=${hasStop}`
+            )
+            assert.isAtMost(
+              metrics.routeScroll,
+              metrics.routeClient + 1,
+              `custom route badge ${width}px ${sampleLabel} stop=${hasStop}`
+            )
+            assert.isAtMost(
+              metrics.rightEnd,
+              width,
+              `custom right edge ${width}px ${sampleLabel} stop=${hasStop}`
+            )
+          }
         }
-        if (stopStep === 2) {
+      }
+
+      // 409 response surfaces recovery guidance without leaving the page (503 is covered in the
+      // functional suite so browser E2E diagnostics stay free of synthetic 5xx errors).
+      await page.setViewportSize({ width: 320, height: 568 })
+      const rawExitBtn = rawDock.getByRole('button', { name: 'Exit', exact: true })
+      let intercepted409 = false
+      await page.route('**/masquerade/stop', async (route) => {
+        if (!intercepted409) {
+          intercepted409 = true
           await route.fulfill({ status: 409, contentType: 'application/json', body: '{}' })
           return
         }
         await route.continue()
       })
 
-      await rawExitBtn.click()
-      await rawDock
-        .getByText('Could not confirm exit — reload to check status.', { exact: true })
-        .waitFor()
       await rawExitBtn.click()
       await rawDock.getByText('Session changed — reload to refresh.', { exact: true }).waitFor()
 

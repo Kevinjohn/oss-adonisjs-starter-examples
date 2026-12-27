@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { runInNewContext } from 'node:vm'
+import app from '@adonisjs/core/services/app'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import limiter from '@adonisjs/limiter/services/main'
@@ -173,5 +176,167 @@ test.group('masquerade', (group) => {
     assert.include(session.html, 'You cannot act as that account.')
     await session.request('/dashboard')
     assert.include(session.html, 'Signed in as <strong>operator@example.test</strong>')
+  })
+
+  test('custom masquerade bar script handles 503, 429, 409, timeout, JSONP and countdown expiry', async ({
+    assert,
+  }) => {
+    const scriptSource = await readFile(app.makePath('resources/masquerade-bar/bar.js'), 'utf8')
+    const runScript = (options: {
+      now?: number
+      expiresAt: string
+      fetchImpl?: (url: string, init: Record<string, unknown>) => Promise<unknown>
+    }) => {
+      const countdown = { textContent: '' }
+      const feedback = { textContent: '', title: '' }
+      const desktopLabel = {
+        textContent: 'Exit support view',
+        classList: { contains: (name: string) => name === 'masquerade-dock__exit-label' },
+      }
+      const mobileLabel = {
+        textContent: 'Exit',
+        classList: { contains: (name: string) => name === 'masquerade-dock__exit-short' },
+      }
+      const button = {
+        disabled: false,
+        querySelectorAll: () => [desktopLabel, mobileLabel],
+      }
+      let submitHandler: ((event: { preventDefault: () => void }) => Promise<void>) | undefined
+      const form = {
+        querySelector: () => button,
+        addEventListener: (
+          event: string,
+          fn: (e: { preventDefault: () => void }) => Promise<void>
+        ) => {
+          if (event === 'submit') submitHandler = fn
+        },
+      }
+      const assignedUrls: string[] = []
+      let intervalFn: (() => void) | undefined
+      let intervalCleared = false
+      let currentNow = options.now ?? Date.now()
+      const windowObj = {
+        fetch: options.fetchImpl ?? (async () => ({ ok: true, status: 200, type: 'basic' })),
+        location: {
+          href: 'https://app.test/dashboard#top',
+          assign: (url: string) => assignedUrls.push(url),
+        },
+        setInterval: (fn: () => void) => {
+          intervalFn = fn
+          return 1
+        },
+        clearInterval: () => {
+          intervalCleared = true
+        },
+        setTimeout: () => 2,
+        clearTimeout: () => {},
+      }
+      const root = {
+        querySelector: (selector: string) => {
+          if (selector === '[data-masquerade-countdown]') return countdown
+          if (selector === '[data-masquerade-feedback]') return feedback
+          if (selector === '[data-masquerade-stop]') return form
+          return null
+        },
+      }
+      const fn = runInNewContext(`(function(root, state, host){ ${scriptSource} })`, {
+        window: windowObj,
+        URL,
+        URLSearchParams,
+        AbortController,
+        Date: { now: () => currentNow, parse: (value: string) => Date.parse(value) },
+        Math,
+        Number,
+        String,
+        Array,
+      }) as (r: unknown, s: unknown, h: unknown) => void
+      fn(
+        root,
+        {
+          expiresAt: options.expiresAt,
+          stopUrl: '/masquerade/stop',
+          redirectAfterStop: '/masquerade/accounts',
+          contextToken: '1.abc',
+          csrfToken: 'csrf-1',
+        },
+        { isConnected: true }
+      )
+      return {
+        countdown,
+        feedback,
+        button,
+        desktopLabel,
+        mobileLabel,
+        assignedUrls,
+        submit: () => submitHandler?.({ preventDefault: () => {} }),
+        advanceNow: (ms: number) => {
+          currentNow += ms
+        },
+        tick: () => intervalFn?.(),
+        wasIntervalCleared: () => intervalCleared,
+      }
+    }
+
+    const baseNow = Date.parse('2026-12-27T12:00:00.000Z')
+    const timerRun = runScript({
+      now: baseNow,
+      expiresAt: new Date(baseNow + 2000).toISOString(),
+    })
+    assert.equal(timerRun.countdown.textContent, '0:02')
+    timerRun.advanceNow(2500)
+    timerRun.tick()
+    assert.equal(timerRun.countdown.textContent, 'Expired')
+    assert.isTrue(timerRun.wasIntervalCleared())
+
+    const errorCases: Array<[string, () => Promise<unknown>, string]> = [
+      ['503', async () => ({ ok: false, status: 503, type: 'basic' }), 'Could not confirm exit'],
+      ['429', async () => ({ ok: false, status: 429, type: 'basic' }), 'Too many attempts'],
+      ['409', async () => ({ ok: false, status: 409, type: 'basic' }), 'Session changed'],
+      [
+        'jsonp',
+        async () => ({
+          ok: true,
+          status: 200,
+          type: 'basic',
+          headers: new Headers({ 'content-type': 'application/jsonp' }),
+          json: async () => ({ isMasquerading: false }),
+        }),
+        'Could not confirm exit',
+      ],
+      [
+        'timeout',
+        async () => {
+          const error = new Error('aborted')
+          error.name = 'AbortError'
+          throw error
+        },
+        'Request timed out',
+      ],
+    ]
+    for (const [label, fetchImpl, expected] of errorCases) {
+      const run = runScript({
+        expiresAt: new Date(baseNow + 60_000).toISOString(),
+        fetchImpl,
+      })
+      await run.submit()
+      assert.deepEqual(run.assignedUrls, [], label)
+      assert.include(run.feedback.textContent, expected, label)
+      assert.isFalse(run.button.disabled, label)
+      assert.equal(run.desktopLabel.textContent, 'Exit support view', label)
+      assert.equal(run.mobileLabel.textContent, 'Exit', label)
+    }
+
+    const okRun = runScript({
+      expiresAt: new Date(baseNow + 60_000).toISOString(),
+      fetchImpl: async () => ({
+        ok: true,
+        status: 200,
+        type: 'basic',
+        headers: new Headers({ 'content-type': 'application/json; charset=utf-8' }),
+        json: async () => ({ isMasquerading: false }),
+      }),
+    })
+    await okRun.submit()
+    assert.deepEqual(okRun.assignedUrls, ['/masquerade/accounts'])
   })
 })

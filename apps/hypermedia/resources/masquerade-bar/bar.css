@@ -317,6 +317,18 @@
   cursor: wait;
 }
 
+@media (max-width: 780px) {
+  .masquerade-dock__muted,
+  .masquerade-dock__sep,
+  .masquerade-dock__exit-label {
+    display: none;
+  }
+
+  .masquerade-dock__exit-short {
+    display: inline;
+  }
+}
+
 @media (max-width: 640px) {
   :host {
     inset: auto 0 10px 0 !important;
