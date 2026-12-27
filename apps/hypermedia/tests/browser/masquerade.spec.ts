@@ -1,3 +1,6 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import app from '@adonisjs/core/services/app'
 import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 import database from '@adonisjs/lucid/services/db'
@@ -64,9 +67,17 @@ test.group('masquerade in the browser', (group) => {
       .getByText('Can edit', { exact: false })
       .waitFor()
 
+    await page.setViewportSize({ width: 375, height: 667 })
     await page.getByRole('button', { name: 'Rename team' }).click()
-    await page.getByText(modeChanged).waitFor()
-    await page.getByRole('region', { name: 'Masquerade mode active' }).waitFor()
+    const recoveryAlert = page.getByText(modeChanged)
+    await recoveryAlert.waitFor()
+    const mobileBar = page.getByRole('region', { name: 'Masquerade mode active' })
+    await mobileBar.waitFor()
+    const alertBox = await recoveryAlert.boundingBox()
+    const mobileBarBox = await mobileBar.boundingBox()
+    assert.isNotNull(alertBox)
+    assert.isNotNull(mobileBarBox)
+    assert.isBelow(alertBox!.y + alertBox!.height, mobileBarBox!.y)
     assert.equal(new URL(page.url()).pathname, '/dashboard')
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
@@ -78,7 +89,10 @@ test.group('masquerade in the browser', (group) => {
     await db.assertHas('teams', { id: team.id, name: 'Comets' })
   })
 
-  test('an operator starts, sees the banner, and stops', async ({ visit }) => {
+  test('an operator starts, sees the bar on desktop and mobile viewports, and stops', async ({
+    visit,
+    assert,
+  }) => {
     masqueradeOperatorEmails.add('operator@example.test')
     await User.create({ email: 'operator@example.test', password })
     await User.create({ email: 'customer@example.test', password })
@@ -96,7 +110,46 @@ test.group('masquerade in the browser', (group) => {
     await bar.getByText('customer@example.test', { exact: false }).waitFor()
     await bar.getByText('View only', { exact: false }).waitFor()
 
-    await bar.getByRole('button', { name: 'Exit masquerade' }).click()
+    // Verify 320px narrow mobile layout on raw operator page and after a 409 stop failure.
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.goto('/masquerade/accounts')
+    const rawBar = page.getByRole('region', { name: 'Masquerade mode active' })
+    await rawBar.waitFor()
+    const rawExitBtn = rawBar.getByRole('button', { name: 'Exit', exact: true })
+    const rawExitBox = await rawExitBtn.boundingBox()
+    const rawTargetBox = await rawBar.locator('.mb-message').boundingBox()
+    assert.isNotNull(rawExitBox)
+    assert.isNotNull(rawTargetBox)
+    assert.isAtMost(rawExitBox!.x + rawExitBox!.width, 320)
+    assert.isAtLeast(rawTargetBox!.width, 60)
+
+    let interceptedOnce = false
+    await page.route('**/masquerade/stop', async (route) => {
+      if (!interceptedOnce) {
+        interceptedOnce = true
+        await route.fulfill({
+          status: 409,
+          contentType: 'application/json',
+          body: JSON.stringify({ errors: [{ code: 'E_MASQUERADE_CONTEXT_CHANGED' }] }),
+        })
+        return
+      }
+      await route.continue()
+    })
+    await rawExitBtn.click()
+    const feedbackEl = rawBar.locator('[data-masquerade-feedback]')
+    await feedbackEl.waitFor()
+    assert.include(await feedbackEl.textContent(), 'context changed')
+    const after409ExitBox = await rawExitBtn.boundingBox()
+    assert.isNotNull(after409ExitBox)
+    assert.isAtMost(after409ExitBox!.x + after409ExitBox!.width, 320)
+    const isFeedbackTruncated = await feedbackEl.evaluate(
+      (el) => el.scrollWidth > el.clientWidth + 1
+    )
+    assert.isFalse(isFeedbackTruncated)
+
+    // Real unintercepted click exits masquerade and restores the operator.
+    await rawExitBtn.click()
     await page.waitForURL('**/masquerade/accounts')
     await page.getByRole('button', { name: 'Act as customer@example.test' }).waitFor()
     await page.goto('/dashboard')
@@ -104,6 +157,120 @@ test.group('masquerade in the browser', (group) => {
     await page
       .getByRole('region', { name: 'Masquerade mode active' })
       .waitFor({ state: 'detached' })
+  })
+
+  test('the custom ShadCN bar handles countdown, long names on mobile, 503/409 failures, dark mode and exit', async ({
+    visit,
+    assert,
+  }) => {
+    masqueradeOperatorEmails.add('operator@example.test')
+    await User.create({ email: 'operator@example.test', password })
+    const longName = `${'Customer'.repeat(30)} Longname`
+    await User.create({ email: 'long@example.test', fullName: longName, password })
+
+    const barDir = app.makePath('resources/masquerade-bar')
+    const [customHtml, customCss, customJs] = await Promise.all([
+      readFile(join(barDir, 'bar.html'), 'utf8'),
+      readFile(join(barDir, 'bar.css'), 'utf8'),
+      readFile(join(barDir, 'bar.js'), 'utf8'),
+    ])
+
+    const page = await visit('/login')
+    await page.getByLabel('Email').fill('operator@example.test')
+    await page.getByLabel('Password').fill(password)
+    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByRole('heading', { name: 'Your account' }).waitFor()
+
+    await page.goto('/masquerade/accounts')
+    await page.getByLabel('Access').selectOption('edit')
+    await page.getByRole('button', { name: 'Act as long@example.test' }).click()
+    await page.getByText('Signed in as long@example.test.', { exact: false }).waitFor()
+
+    // Swap the injected shadow root with the real custom bar assets on disk while keeping the
+    // server-emitted state payload and live /masquerade/stop endpoint.
+    await page.route('**/dashboard', async (route) => {
+      const response = await route.fetch()
+      const html = await response.text()
+      const stateMatch = html.match(
+        /<script type="application\/json" data-masquerade-state>([\s\S]*?)<\/script>/
+      )
+      assert.isNotNull(stateMatch)
+      const state = JSON.parse(stateMatch![1])
+      const escape = (value: string) =>
+        value
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+      const interpolated = customHtml.replace(/\{\{(\w+)\}\}/g, (match, key) =>
+        Object.hasOwn(state, key) ? escape(String(state[key] ?? '')) : match
+      )
+      const customElement = `<adonisjs-masquerade-bar id="adonisjs-masquerade-bar" data-masquerade-bar data-position="${escape(state.position)}"><template shadowrootmode="open"><style>${customCss}</style>${interpolated}</template><script type="application/json" data-masquerade-state>${stateMatch![1]}</script><script>(function(){var s=document.currentScript,h=s&&s.parentElement;if(!h)return;var r=h.shadowRoot;var d=h.querySelector('script[data-masquerade-state]');var st=d?JSON.parse(d.textContent||'{}'):{};(function(root,state,host){${customJs}})(r,st,h);})();</script></adonisjs-masquerade-bar>`
+      const replaced = html.replace(
+        /<adonisjs-masquerade-bar\b[^>]*>[\s\S]*?<\/adonisjs-masquerade-bar>/,
+        () => customElement
+      )
+      await route.fulfill({ response, body: replaced })
+    })
+
+    await page.goto('/dashboard')
+    const dock = page.getByRole('region', { name: 'Custom masquerade bar' })
+    await dock.waitFor()
+    const timerText = await dock.locator('[data-masquerade-countdown]').textContent()
+    assert.match(timerText ?? '', /^\d+:\d{2}$/)
+
+    // Dark-mode edit badge inherits accessible light-rose colour via app CSS variables.
+    await page.evaluate(() => {
+      const browser = globalThis as unknown as {
+        document: { documentElement: { setAttribute: (name: string, value: string) => void } }
+      }
+      browser.document.documentElement.setAttribute('data-theme', 'dark')
+    })
+    const editColor = await dock
+      .locator('.masquerade-dock__badge[data-access="edit"]')
+      .evaluate((el) => {
+        const browser = globalThis as unknown as {
+          getComputedStyle: (node: unknown) => { color: string }
+        }
+        return browser.getComputedStyle(el).color
+      })
+    assert.equal(editColor, 'rgb(253, 164, 175)')
+
+    // At 320x568 with a 250-char name, the Exit button remains inside the visible viewport.
+    await page.setViewportSize({ width: 320, height: 568 })
+    const exitBtn = dock.getByRole('button', { name: 'Exit', exact: true })
+    const exitBox = await exitBtn.boundingBox()
+    assert.isNotNull(exitBox)
+    assert.isAtMost(exitBox!.x + exitBox!.width, 320)
+    assert.isAtMost(exitBox!.y + exitBox!.height, 568)
+
+    // 503 and 409 responses surface distinct recovery guidance without leaving the page.
+    let stopStep = 0
+    await page.route('**/masquerade/stop', async (route) => {
+      stopStep++
+      if (stopStep === 1) {
+        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' })
+        return
+      }
+      if (stopStep === 2) {
+        await route.fulfill({ status: 409, contentType: 'application/json', body: '{}' })
+        return
+      }
+      await route.continue()
+    })
+
+    await exitBtn.click()
+    await dock
+      .getByText('Could not confirm exit — reload to check status.', { exact: true })
+      .waitFor()
+    await exitBtn.click()
+    await dock.getByText('Session changed — reload to refresh.', { exact: true }).waitFor()
+
+    // Unintercepted click exits masquerade via the live endpoint.
+    await exitBtn.click()
+    await page.waitForURL('**/masquerade/accounts')
+    await page.getByRole('button', { name: 'Act as long@example.test' }).waitFor()
   })
 
   test('an expired persisted mode hides acting-as controls and recovers through a fresh start', async ({

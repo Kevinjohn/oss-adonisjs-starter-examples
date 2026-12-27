@@ -2,8 +2,10 @@
  * ShadCN-styled floating masquerade dock.
  *
  * Inherits the application's CSS custom properties (--card, --paper, --ink, --ink-2, --muted,
- * --line-2, --btn, --btn-fg, --sans, --mono) across the Shadow DOM boundary so light and dark
- * themes stay in sync automatically, with ShadCN Zinc fallbacks when used standalone.
+ * --line-2, --btn, --btn-fg, --sans, --mono, --masquerade-accent, --masquerade-edit-bg,
+ * --masquerade-edit-fg, --masquerade-edit-border, --masquerade-shadow) across the Shadow DOM
+ * boundary so light and dark themes stay in sync across Chromium, Firefox and WebKit without
+ * relying on :host-context().
  */
 
 :host {
@@ -13,19 +15,28 @@
   z-index: 2147483647 !important;
   display: flex !important;
   justify-content: center !important;
-  padding: 0 16px env(safe-area-inset-bottom) !important;
+  padding: 0 12px env(safe-area-inset-bottom) !important;
   pointer-events: none !important;
-  font-family: var(--sans, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  font-family: var(
+    --sans,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif
+  );
   -webkit-font-smoothing: antialiased;
 }
 
 :host([data-position='top']) {
   inset: 16px 0 auto 0 !important;
-  padding: env(safe-area-inset-top) 16px 0 !important;
+  padding: env(safe-area-inset-top) 12px 0 !important;
 }
 
 .masquerade-dock {
-  --dock-bg: color-mix(in srgb, var(--card, #ffffff) 92%, transparent);
+  --dock-bg: color-mix(in srgb, var(--card, #ffffff) 94%, transparent);
   --dock-border: var(--line-2, #e4e4e7);
   --dock-fg: var(--ink, #09090b);
   --dock-fg-soft: var(--ink-2, #27272a);
@@ -33,26 +44,24 @@
   --dock-secondary-bg: var(--paper, #f4f4f5);
   --dock-btn-bg: var(--btn, #18181b);
   --dock-btn-fg: var(--btn-fg, #fafafa);
-  --dock-accent: #e11d48;
-  --dock-edit-bg: rgba(225, 29, 72, 0.1);
-  --dock-edit-fg: #be123c;
-  --dock-edit-border: rgba(225, 29, 72, 0.28);
-  --dock-shadow:
+  --dock-accent: var(--masquerade-accent, #e11d48);
+  --dock-edit-bg: var(--masquerade-edit-bg, rgba(225, 29, 72, 0.1));
+  --dock-edit-fg: var(--masquerade-edit-fg, #be123c);
+  --dock-edit-border: var(--masquerade-edit-border, rgba(225, 29, 72, 0.28));
+  --dock-shadow: var(
+    --masquerade-shadow,
     0 0 0 1px rgba(9, 9, 11, 0.04),
     0 12px 32px -8px rgba(9, 9, 11, 0.18),
-    0 4px 12px -4px rgba(9, 9, 11, 0.08);
+    0 4px 12px -4px rgba(9, 9, 11, 0.08)
+  );
 
   box-sizing: border-box;
   pointer-events: auto;
   width: fit-content;
   max-width: min(820px, 100%);
-  max-height: 40vh;
-  overflow-y: auto;
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
+  flex-direction: column;
+  gap: 8px;
   padding: 8px 10px 8px 14px;
   background: var(--dock-bg);
   backdrop-filter: blur(12px);
@@ -65,32 +74,35 @@
   line-height: 1.4;
 }
 
-:host-context([data-theme='dark']) .masquerade-dock {
-  --dock-bg: color-mix(in srgb, var(--card, #111114) 92%, transparent);
-  --dock-border: var(--line-2, #27272a);
-  --dock-fg: var(--ink, #fafafa);
-  --dock-fg-soft: var(--ink-2, #d4d4d8);
-  --dock-muted: var(--muted, #a1a1aa);
-  --dock-secondary-bg: var(--paper, #18181b);
-  --dock-btn-bg: var(--btn, #fafafa);
-  --dock-btn-fg: var(--btn-fg, #09090b);
-  --dock-accent: #fb7185;
-  --dock-edit-bg: rgba(244, 63, 94, 0.16);
-  --dock-edit-fg: #fda4af;
-  --dock-edit-border: rgba(244, 63, 94, 0.35);
-  --dock-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 16px 40px -10px rgba(0, 0, 0, 0.65),
-    0 4px 12px -2px rgba(0, 0, 0, 0.4);
+.masquerade-dock[data-position='top'] {
+  flex-direction: column-reverse;
 }
 
-.masquerade-dock__left,
+.masquerade-dock__row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.masquerade-dock__left {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .masquerade-dock__right {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
+  gap: 10px;
+  flex: 0 0 auto;
 }
 
 .masquerade-dock__indicator {
@@ -144,11 +156,12 @@
 }
 
 .masquerade-dock__identity {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
+  flex: 0 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .masquerade-dock__muted {
@@ -170,6 +183,7 @@
 }
 
 .masquerade-dock__badge {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   height: 22px;
@@ -200,6 +214,7 @@
 }
 
 .masquerade-dock__timer {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -217,16 +232,18 @@
 }
 
 .masquerade-dock__feedback {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
+  display: block;
+  min-height: 22px;
+  padding: 4px 10px;
+  border-radius: 7px;
   background: var(--dock-edit-bg);
   color: var(--dock-edit-fg);
   border: 1px solid var(--dock-edit-border);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .masquerade-dock__feedback:empty {
@@ -235,8 +252,10 @@
 
 .masquerade-dock__no-stop {
   display: none;
+  flex: 0 0 auto;
   font-size: 12px;
   color: var(--dock-muted);
+  white-space: nowrap;
 }
 
 .masquerade-dock[data-stop-url=''] .masquerade-dock__no-stop {
@@ -245,6 +264,7 @@
 
 .masquerade-dock__form {
   margin: 0;
+  flex: 0 0 auto;
 }
 
 .masquerade-dock__form[action=''] {
@@ -254,6 +274,7 @@
 .masquerade-dock__exit {
   appearance: none;
   cursor: pointer;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -274,6 +295,10 @@
     transform 0.1s ease;
 }
 
+.masquerade-dock__exit-short {
+  display: none;
+}
+
 .masquerade-dock__exit:hover {
   opacity: 0.88;
 }
@@ -290,4 +315,59 @@
 .masquerade-dock__exit:disabled {
   opacity: 0.6;
   cursor: wait;
+}
+
+@media (max-width: 640px) {
+  :host {
+    inset: auto 0 10px 0 !important;
+    padding: 0 8px env(safe-area-inset-bottom) !important;
+  }
+
+  :host([data-position='top']) {
+    inset: 10px 0 auto 0 !important;
+    padding: env(safe-area-inset-top) 8px 0 !important;
+  }
+
+  .masquerade-dock {
+    width: 100%;
+    padding: 6px 8px 6px 10px;
+  }
+
+  .masquerade-dock__row {
+    gap: 8px;
+  }
+
+  .masquerade-dock__left {
+    gap: 6px;
+  }
+
+  .masquerade-dock__muted,
+  .masquerade-dock__sep,
+  .masquerade-dock__timer {
+    display: none;
+  }
+
+  .masquerade-dock__identity {
+    max-width: none;
+    min-width: 64px;
+  }
+
+  .masquerade-dock__badge--route {
+    flex: 0 2 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .masquerade-dock__exit-label {
+    display: none;
+  }
+
+  .masquerade-dock__exit-short {
+    display: inline;
+  }
+
+  .masquerade-dock__exit {
+    padding: 0 10px;
+  }
 }

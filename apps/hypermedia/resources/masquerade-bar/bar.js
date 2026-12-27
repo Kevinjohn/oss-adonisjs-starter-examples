@@ -25,7 +25,10 @@ if (countdown && state.expiresAt) {
 const form = root.querySelector('[data-masquerade-stop]')
 const feedback = root.querySelector('[data-masquerade-feedback]')
 const setFeedback = (message) => {
-  if (feedback) feedback.textContent = message
+  if (feedback) {
+    feedback.textContent = message
+    feedback.title = message
+  }
 }
 
 if (form && state.stopUrl) {
@@ -36,10 +39,12 @@ if (form && state.stopUrl) {
     pending = true
     setFeedback('')
     const button = form.querySelector('button[type="submit"]')
-    const label = button ? button.querySelector('span') : null
-    const originalText = label ? label.textContent : ''
+    const labels = button
+      ? Array.from(button.querySelectorAll('.masquerade-dock__exit-label, .masquerade-dock__exit-short'))
+      : []
+    const originalTexts = labels.map((el) => el.textContent || '')
     if (button) button.disabled = true
-    if (label) label.textContent = 'Exiting...'
+    for (const el of labels) el.textContent = 'Exiting...'
 
     const controller = typeof AbortController === 'function' ? new AbortController() : null
     const timeoutId = controller ? window.setTimeout(() => controller.abort(), 15000) : null
@@ -94,7 +99,8 @@ if (form && state.stopUrl) {
       if (response.ok) {
         let confirmedIdle = false
         const type = response.headers?.get?.('content-type') || ''
-        if (type.toLowerCase().includes('application/json')) {
+        const mediaType = type.split(';')[0].trim().toLowerCase()
+        if (mediaType === 'application/json' || mediaType.endsWith('+json')) {
           const payload = await response.json().catch(() => null)
           if (payload && payload.isMasquerading === false) confirmedIdle = true
         }
@@ -107,6 +113,8 @@ if (form && state.stopUrl) {
         setFeedback('Session changed — reload to refresh.')
       } else if (response.status === 429) {
         setFeedback('Too many attempts — wait and retry.')
+      } else if (response.status === 503) {
+        setFeedback('Could not confirm exit — reload to check status.')
       } else {
         setFeedback('Could not exit — try again.')
       }
@@ -120,7 +128,11 @@ if (form && state.stopUrl) {
       if (timeoutId !== null) window.clearTimeout(timeoutId)
       pending = false
       if (button) button.disabled = false
-      if (label) label.textContent = originalText || 'Exit support view'
+      labels.forEach((el, index) => {
+        el.textContent =
+          originalTexts[index] ||
+          (el.classList.contains('masquerade-dock__exit-short') ? 'Exit' : 'Exit support view')
+      })
     }
   })
 }

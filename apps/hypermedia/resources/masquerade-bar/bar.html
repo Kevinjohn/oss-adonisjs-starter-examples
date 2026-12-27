@@ -7,49 +7,31 @@
   role="region"
   aria-label="Custom masquerade bar"
 >
-  <div class="masquerade-dock__left">
-    <span class="masquerade-dock__indicator" aria-hidden="true">
-      <span class="masquerade-dock__ping"></span>
-      <span class="masquerade-dock__dot"></span>
-    </span>
-    <span class="masquerade-dock__eyebrow">Support session</span>
-    <span class="masquerade-dock__identity">
-      <span class="masquerade-dock__muted">Viewing as</span>
-      <strong class="masquerade-dock__target">{{targetLabel}}</strong>
-    </span>
-    <span class="masquerade-dock__sep" aria-hidden="true"></span>
-    <span class="masquerade-dock__badge" data-access="{{access}}">{{accessLabel}}</span>
-    <span class="masquerade-dock__badge masquerade-dock__badge--route">Operator page</span>
-  </div>
+  <div
+    class="masquerade-dock__feedback"
+    data-masquerade-feedback
+    role="alert"
+    aria-live="assertive"
+  ></div>
 
-  <div class="masquerade-dock__right">
-    <span class="masquerade-dock__timer" title="Session expires at {{expiresAt}}">
-      <svg
-        class="masquerade-dock__icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="12" r="10"></circle>
-        <polyline points="12 6 12 12 16 14"></polyline>
-      </svg>
-      <time data-masquerade-countdown datetime="{{expiresAt}}">{{expiresAt}}</time>
-    </span>
-    <span
-      class="masquerade-dock__feedback"
-      data-masquerade-feedback
-      role="alert"
-      aria-live="assertive"
-    ></span>
-    <span class="masquerade-dock__no-stop">No stop route</span>
-    <form class="masquerade-dock__form" method="post" action="{{stopUrl}}" data-masquerade-stop>
-      <input type="hidden" name="_csrf" value="{{csrfToken}}" />
-      <input type="hidden" name="_masqueradeContext" value="{{contextToken}}" />
-      <button class="masquerade-dock__exit" type="submit">
+  <div class="masquerade-dock__row">
+    <div class="masquerade-dock__left">
+      <span class="masquerade-dock__indicator" aria-hidden="true">
+        <span class="masquerade-dock__ping"></span>
+        <span class="masquerade-dock__dot"></span>
+      </span>
+      <span class="masquerade-dock__eyebrow">Support session</span>
+      <span class="masquerade-dock__identity" title="Viewing as {{targetLabel}}">
+        <span class="masquerade-dock__muted">Viewing as </span>
+        <strong class="masquerade-dock__target">{{targetLabel}}</strong>
+      </span>
+      <span class="masquerade-dock__sep" aria-hidden="true"></span>
+      <span class="masquerade-dock__badge" data-access="{{access}}">{{accessLabel}}</span>
+      <span class="masquerade-dock__badge masquerade-dock__badge--route">Operator page</span>
+    </div>
+
+    <div class="masquerade-dock__right">
+      <span class="masquerade-dock__timer" title="Session expires at {{expiresAt}}">
         <svg
           class="masquerade-dock__icon"
           viewBox="0 0 24 24"
@@ -60,12 +42,34 @@
           stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-          <polyline points="16 17 21 12 16 7"></polyline>
-          <line x1="21" y1="12" x2="9" y2="12"></line>
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
         </svg>
-        <span>Exit support view</span>
-      </button>
-    </form>
+        <time data-masquerade-countdown datetime="{{expiresAt}}">{{expiresAt}}</time>
+      </span>
+      <span class="masquerade-dock__no-stop">No stop route</span>
+      <form class="masquerade-dock__form" method="post" action="{{stopUrl}}" data-masquerade-stop>
+        <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+        <input type="hidden" name="_masqueradeContext" value="{{contextToken}}" />
+        <button class="masquerade-dock__exit" type="submit">
+          <svg
+            class="masquerade-dock__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+          <span class="masquerade-dock__exit-label">Exit support view</span>
+          <span class="masquerade-dock__exit-short">Exit</span>
+        </button>
+      </form>
+    </div>
   </div>
 </aside>

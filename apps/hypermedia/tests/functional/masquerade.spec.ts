@@ -56,9 +56,17 @@ test.group('masquerade', (group) => {
     assert.equal(started.headers.get('location'), '/dashboard')
     await session.request('/dashboard')
     assert.include(session.html, 'Signed in as <strong>customer@example.test</strong>')
-    assert.include(session.html, '<adonisjs-masquerade-bar id="adonisjs-masquerade-bar"')
-    assert.include(session.html, 'MASQUERADE ACTIVE')
-    assert.include(session.html, 'customer@example.test')
+    const barMatch = session.html.match(
+      /<adonisjs-masquerade-bar\b[^>]*>[\s\S]*?<\/adonisjs-masquerade-bar>/
+    )
+    assert.isNotNull(barMatch)
+    const barFragment = barMatch![0]
+    assert.include(barFragment, 'id="adonisjs-masquerade-bar"')
+    assert.notInclude(barFragment, 'MASQUERADE ACTIVE')
+    assert.include(barFragment, 'Masquerading as ')
+    assert.include(barFragment, 'customer@example.test')
+    assert.include(barFragment, 'View only')
+    assert.include(barFragment, '>Exit</button>')
 
     await session.request('/settings/password')
     const refused = await session.request('/settings/password', {

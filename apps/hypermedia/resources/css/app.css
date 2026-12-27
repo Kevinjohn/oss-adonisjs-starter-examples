@@ -548,6 +548,10 @@
     padding-top: 12px;
   }
 }
+/* Reserve scroll clearance at the bottom of the page whenever a fixed masquerade bar is present. */
+body:has(adonisjs-masquerade-bar) .app-main {
+  padding-bottom: 96px;
+}
 .alert {
   display: flex;
   flex-direction: row;
