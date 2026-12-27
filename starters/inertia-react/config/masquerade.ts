@@ -76,4 +76,6 @@ export default defineConfig<User, HttpContext>({
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',
   retention: 'host-managed',
+  // This app renders its own masquerade banner, so the built-in bar stays off.
+  bar: false,
 })
