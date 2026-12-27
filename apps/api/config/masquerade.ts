@@ -58,4 +58,6 @@ export default defineConfig<User, HttpContext>({
   contextEnforcement: 'enforce',
   reason: 'optional',
   retention: 'host-managed',
+  // Bearer-token JSON API: disable HTML bar injection explicitly.
+  bar: false,
 })

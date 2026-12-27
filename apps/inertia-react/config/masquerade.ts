@@ -65,4 +65,7 @@ export default defineConfig<User, HttpContext>({
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',
   retention: 'host-managed',
+  // Turn off automatic HTML bar injection because this Inertia React app renders its own
+  // framework-native MasqueradeBanner component from shared props.
+  bar: false,
 })

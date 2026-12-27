@@ -56,7 +56,9 @@ test.group('masquerade', (group) => {
     assert.equal(started.headers.get('location'), '/dashboard')
     await session.request('/dashboard')
     assert.include(session.html, 'Signed in as <strong>customer@example.test</strong>')
-    assert.include(session.html, `You are viewing as account ${customer.id}.`)
+    assert.include(session.html, '<adonisjs-masquerade-bar id="adonisjs-masquerade-bar"')
+    assert.include(session.html, 'MASQUERADE ACTIVE')
+    assert.include(session.html, 'customer@example.test')
 
     await session.request('/settings/password')
     const refused = await session.request('/settings/password', {
@@ -98,7 +100,7 @@ test.group('masquerade', (group) => {
     assert.equal(stopped.headers.get('location'), '/masquerade/accounts')
     await session.request('/dashboard')
     assert.include(session.html, 'Signed in as <strong>operator@example.test</strong>')
-    assert.notInclude(session.html, 'You are viewing as account')
+    assert.notInclude(session.html, 'id="adonisjs-masquerade-bar"')
   })
 
   test('an account can change its password while idle', async ({ assert }) => {

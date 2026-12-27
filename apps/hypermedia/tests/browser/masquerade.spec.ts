@@ -60,14 +60,13 @@ test.group('masquerade in the browser', (group) => {
     await otherTab.getByLabel('Access').selectOption('edit')
     await otherTab.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await otherTab
-      .getByRole('status')
-      .filter({ hasText: 'You are viewing as account' })
-      .getByText('Access: Can edit.', { exact: false })
+      .getByRole('region', { name: 'Masquerade mode active' })
+      .getByText('Can edit', { exact: false })
       .waitFor()
 
     await page.getByRole('button', { name: 'Rename team' }).click()
     await page.getByText(modeChanged).waitFor()
-    await page.getByRole('status').filter({ hasText: 'You are viewing as account' }).waitFor()
+    await page.getByRole('region', { name: 'Masquerade mode active' }).waitFor()
     assert.equal(new URL(page.url()).pathname, '/dashboard')
     await db.assertHas('teams', { id: team.id, name: 'Rockets' })
 
@@ -93,15 +92,17 @@ test.group('masquerade in the browser', (group) => {
     await page.goto('/masquerade/accounts')
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
     await page.getByText('Signed in as customer@example.test.', { exact: false }).waitFor()
-    const banner = page.getByRole('status').filter({ hasText: 'You are viewing as account' })
-    await banner.getByText('Access: View only.', { exact: false }).waitFor()
+    const bar = page.getByRole('region', { name: 'Masquerade mode active' })
+    await bar.getByText('customer@example.test', { exact: false }).waitFor()
+    await bar.getByText('View only', { exact: false }).waitFor()
 
-    await banner.getByRole('button', { name: 'Stop masquerade' }).click()
-    await page.getByText('Masquerade stopped.', { exact: false }).waitFor()
+    await bar.getByRole('button', { name: 'Exit masquerade' }).click()
+    await page.waitForURL('**/masquerade/accounts')
+    await page.getByRole('button', { name: 'Act as customer@example.test' }).waitFor()
     await page.goto('/dashboard')
     await page.getByText('Signed in as operator@example.test.', { exact: false }).waitFor()
     await page
-      .getByText('You are viewing as account', { exact: false })
+      .getByRole('region', { name: 'Masquerade mode active' })
       .waitFor({ state: 'detached' })
   })
 

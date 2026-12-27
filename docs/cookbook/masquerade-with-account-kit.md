@@ -100,6 +100,59 @@ React and Vue use the same session guards and blocker as Hypermedia. The [API co
 
 The integration tests exercise this recipe in [API](../../apps/api/tests/functional/masquerade_account_blocker.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/masquerade_account_blocker.spec.ts), [React](../../apps/inertia-react/tests/functional/masquerade_account_blocker.spec.ts) and [Vue](../../apps/inertia-vue/tests/functional/masquerade_account_blocker.spec.ts).
 
+## Configure the masquerade bar
+
+The starter examples demonstrate all three masquerade bar modes:
+
+1. **Built-in automatic bar (default)** — [Hypermedia](../../apps/hypermedia/config/masquerade.ts)
+   uses the package's bright-red bottom bar on authenticated HTML pages with no layout component
+   required.
+2. **Custom HTML/CSS/JS folder override (`bar.source`)** — Hypermedia includes a custom bar in
+   [resources/masquerade-bar](../../apps/hypermedia/resources/masquerade-bar/bar.html) and copies it
+   in production builds via `metaFiles`. Set `MASQUERADE_BAR_SOURCE=resources/masquerade-bar` (or
+   set `source` directly) to switch to it.
+3. **Turned off (`bar: false`)** — [Inertia React](../../apps/inertia-react/config/masquerade.ts),
+   [Inertia Vue](../../apps/inertia-vue/config/masquerade.ts) and
+   [API](../../apps/api/config/masquerade.ts) disable automatic HTML injection because Inertia renders
+   its own framework-native banner from shared props and the API serves JSON only.
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/hypermedia/config/masquerade.ts -->
+```ts
+  bar: {
+    describeTarget: ({ target, targetId }) =>
+      target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    redirectAfterStop: '/masquerade/accounts',
+    ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
+  },
+```
+
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/hypermedia/adonisrc.ts -->
+```ts
+    {
+      pattern: 'resources/masquerade-bar/**',
+      reloadServer: false,
+    },
+```
+
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/inertia-react/config/masquerade.ts -->
+```ts
+  // Turn off automatic HTML bar injection because this Inertia React app renders its own
+  // framework-native MasqueradeBanner component from shared props.
+  bar: false,
+```
+
+<!-- prettier-ignore-end -->
+
 ## Replay the schema
 
 Each example creates the modes and events tables in separate migrations using the Masquerade v1

@@ -65,4 +65,14 @@ export default defineConfig<User, HttpContext>({
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',
   retention: 'host-managed',
+  // Option 1 (default): the built-in bottom bright-red masquerade bar appears automatically on
+  // authenticated HTML responses.
+  // Option 2 (custom HTML/CSS/JS folder): set MASQUERADE_BAR_SOURCE=resources/masquerade-bar (or
+  // pass `source: 'resources/masquerade-bar'` directly) to use the custom bar in this app.
+  bar: {
+    describeTarget: ({ target, targetId }) =>
+      target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    redirectAfterStop: '/masquerade/accounts',
+    ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
+  },
 })
