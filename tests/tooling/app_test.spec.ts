@@ -162,10 +162,28 @@ test.group('test:app', (group) => {
     }
     await testApp({ ...options, database, runner: fake.runner })
     const migration = fake.calls.find(({ args }) => args.includes('migration:run'))
-    const suite = fake.calls.find(({ args }) => args[0] === 'test')
+    const suites = fake.calls.filter(({ args }) => ['test', 'test:session'].includes(args[0]))
+    assert.deepEqual(
+      suites.map(({ args }) => args),
+      [['test'], ['test:session'], ['test', '--files=tests/functional/admission.spec.ts']]
+    )
     assert.include(migration?.env, { ...database, NODE_ENV: 'test' })
-    assert.include(suite?.env, database)
-    for (const { env } of fake.calls.filter((call) => call !== migration && call !== suite)) {
+    assert.include(suites[0].env, database)
+    assert.notProperty(suites[0].env, 'ACCOUNT_KIT_ADMISSION_DOMAINS')
+    assert.notProperty(suites[0].env, 'ACCOUNT_KIT_AUTH_STRATEGY')
+    assert.include(suites[1].env, {
+      ...database,
+      ACCOUNT_KIT_AUTH_STRATEGY: 'session',
+      SESSION_DRIVER: 'database',
+    })
+    assert.notProperty(suites[1].env, 'ACCOUNT_KIT_ADMISSION_DOMAINS')
+    assert.include(suites[2].env, {
+      ...database,
+      ACCOUNT_KIT_ADMISSION_DOMAINS: 'example.test',
+    })
+    for (const { env } of fake.calls.filter(
+      (call) => call !== migration && !suites.includes(call)
+    )) {
       for (const key of Object.keys(database)) assert.notProperty(env, key)
     }
     const browserInstall = fake.calls.find(({ args }) => args.includes('--with-deps'))
@@ -182,6 +200,35 @@ test.group('test:app', (group) => {
       exactly('PostgreSQL app checks require distinct DB_DATABASE and DB_TEST_DATABASE')
     )
     assert.lengthOf(unsafe.calls, 0)
+  })
+
+  test('requires a passing summary from the domain run even when both strategies pass', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot, {}, {}, 'api')
+    for (const last of ['', 'Tests  0 passed (0)\n', 'Tests  1 passed, 1 skipped (2)\n']) {
+      const { runner } = fakeRunner()
+      const run = runner.run
+      const summaries = ['Tests  5 passed (5)\n', 'Tests  2 passed (2)\n', last]
+      runner.run = async (command, args, settings) => {
+        await run(command, args, settings)
+        settings.onOutput?.(summaries.shift()!)
+      }
+      await assert.rejects(
+        () =>
+          testApp({
+            root: world.sandboxRoot,
+            kit: 'api',
+            installBrowsers: false,
+            runner,
+            waitForUrl: async () => {},
+            log: () => {},
+            onTestOutput: () => {},
+          }),
+        exactly('Incomplete test results for pnpm test --files=tests/functional/admission.spec.ts')
+      )
+      assert.isEmpty(summaries)
+    }
   })
 
   test('keeps release matrix copies isolated from ambient PostgreSQL settings', async ({

@@ -26,8 +26,8 @@
 3. **SEC-1 — Keep Masquerade's scaffolded limiters as generated.** In
    [`starters/inertia-react`](starters/inertia-react), `start/masquerade_limiter.ts` keeps the
    shape `node ace configure @kevinjohn/adonisjs-masquerade` writes: the named `masquerade_start`
-   and `masquerade_stop` throttles live in their own file beside the Masquerade routes, not in
-   `start/limiter.ts`. Keeping the generated file lets an adopter compare it with a fresh
+   and `masquerade_stop` throttles live in their own file beside the Masquerade routes.
+   Keeping the generated file lets an adopter compare it with a fresh
    configure run and take later stub changes.
 
 4. **VAL-4 and VAL-5 — Keep Masquerade's request negotiation ahead of form validation.** In

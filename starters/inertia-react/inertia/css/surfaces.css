@@ -319,25 +319,6 @@
   text-wrap: balance;
   max-width: 22ch;
 }
-.pitch__t {
-  font-weight: 560;
-  font-size: 15px;
-  margin-bottom: 5px;
-  letter-spacing: -0.01em;
-}
-.pitch__p {
-  color: var(--muted);
-  font-size: 13.5px;
-  line-height: 1.55;
-  text-wrap: pretty;
-  max-width: 36ch;
-}
-.pitch__a {
-  margin-top: 14px;
-  display: inline-block;
-  font-size: 13.5px;
-  white-space: nowrap;
-}
 
 /* ==========================================================================
    App layout
@@ -527,15 +508,6 @@
   font-size: 14.5px;
   line-height: 1.55;
   text-wrap: pretty;
-}
-.kbd {
-  font-family: var(--mono);
-  font-size: 12px;
-  background: var(--card);
-  border: 1px solid var(--line-2);
-  border-radius: 6px;
-  padding: 2px 7px;
-  color: var(--muted);
 }
 
 /* ==========================================================================

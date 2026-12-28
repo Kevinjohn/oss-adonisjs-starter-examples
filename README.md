@@ -54,6 +54,10 @@ pnpm test:app --kit api
 # Add --install-browsers on a fresh machine for hypermedia, inertia-react or inertia-vue
 ```
 
+The API check runs the default access-token suite followed by the session reference suite.
+The session run uses database-backed sessions. A separate admission run restricts admission
+to `example.test` to exercise the domain refusal case. All three runs use the selected database.
+
 `pnpm test:starter` creates an app from the committed starter with `create-adonisjs`, then runs its
 migrations, package checks, type check, lint, build and tests in a temporary folder.
 

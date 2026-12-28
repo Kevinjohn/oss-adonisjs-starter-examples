@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import User from '#models/user'
 import { notifications } from '#services/account_kit_notifications'
-import { SESSION_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 import { cookies as rawCookies } from '#tests/helpers/cookies'
 import { tokenFrom } from '#tests/helpers/link_tokens'
 import { truncateDatabase } from '#tests/helpers/database'
@@ -35,6 +35,8 @@ test.group('Paused session guard races', (group) => {
   }
 
   group.each.setup(truncateDatabase)
+
+  if (!isSessionStrategy) return
 
   test('a committed reset rejects a login paused inside the real session guard', async ({
     client,
@@ -80,7 +82,7 @@ test.group('Paused session guard races', (group) => {
     const replayCookies = rawCookies(rejected) || rawCookies(loginCsrf)
     const replay = await client.get('/api/v1/account/profile').header('cookie', replayCookies)
     assert.equal(replay.status(), 401)
-  }).skip(!isSessionStrategy, SESSION_ONLY)
+  })
 
   test('fresh-password claim rejects a login paused inside the real session guard', async ({
     client,
@@ -131,5 +133,5 @@ test.group('Paused session guard races', (group) => {
     const replayCookies = rawCookies(rejected) || rawCookies(loginCsrf)
     const replay = await client.get('/api/v1/account/profile').header('cookie', replayCookies)
     assert.equal(replay.status(), 401)
-  }).skip(!isSessionStrategy, SESSION_ONLY)
+  })
 })
