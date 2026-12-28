@@ -18,7 +18,7 @@ import {
   createCommandEnvironment,
 } from './command_runner.ts'
 import { SandboxError } from './errors.ts'
-import { readBrowserDiagnostics } from './e2e_metrics.ts'
+import { readBrowserDiagnostics, readTestCounts } from './e2e_metrics.ts'
 import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
@@ -242,7 +242,35 @@ export async function testApp(
       }
     }
 
-    await run('pnpm', ['test'], { env: { ...env, ...database }, onOutput: options.onTestOutput })
+    const runSuite = async (args: string[], profile: NodeJS.ProcessEnv = {}) => {
+      let output = ''
+      const observe = options.onTestOutput
+      await run('pnpm', args, {
+        env: { ...env, ...database, ...profile },
+        onOutput:
+          observe &&
+          ((chunk) => {
+            output += chunk
+            observe(chunk)
+          }),
+      })
+      if (observe) {
+        const counts = readTestCounts(output)
+        if (!counts?.passed || counts.cases !== counts.passed || counts.failed || counts.skipped) {
+          throw new SandboxError(`Incomplete test results for pnpm ${args.join(' ')}`)
+        }
+      }
+    }
+    await runSuite(['test'])
+    if (options.kit === 'api') {
+      await runSuite(['test:session'], {
+        ACCOUNT_KIT_AUTH_STRATEGY: 'session',
+        SESSION_DRIVER: 'database',
+      })
+      await runSuite(['test', '--files=tests/functional/admission.spec.ts'], {
+        ACCOUNT_KIT_ADMISSION_DOMAINS: 'example.test',
+      })
+    }
   } catch (error) {
     failures.push(error)
   } finally {

@@ -9,7 +9,7 @@ import {
   derivePkceChallenge as challenge,
   generatePkceVerifier as verifier,
 } from '#services/social_browser_transaction'
-import { ACCESS_TOKENS_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 import { truncateDatabase } from '#tests/helpers/database'
 
 type Body = Record<string, unknown>
@@ -19,6 +19,8 @@ test.group('Social reference policy', (group) => {
   const body = (response: { body(): unknown }) => response.body() as Body
 
   group.each.setup(truncateDatabase)
+
+  if (isSessionStrategy) return
 
   test('social request input is rejected by VineJS validators', async ({ client, assert }) => {
     const vineFields = (response: { body(): unknown }) =>
@@ -38,7 +40,7 @@ test.group('Social reference policy', (group) => {
       .json({ code: 'handoff' } as never)
     assert.equal(noVerifier.status(), 422)
     assert.deepEqual(vineFields(noVerifier), ['verifier'])
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('matching email requires linking proof and never signs into that account', async ({
     db: dbAssert,
@@ -68,7 +70,7 @@ test.group('Social reference policy', (group) => {
     assert.equal(callback.status(), 200, JSON.stringify(callback.body()))
     assert.deepEqual(body(callback), { kind: 'link_required', status: 'link_required' })
     await dbAssert.assertMissing('social_identities', { user_id: user.id })
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('password signup records the visitor hint only after credential establishment', async ({
     client,
@@ -108,7 +110,7 @@ test.group('Social reference policy', (group) => {
     } finally {
       notifications.failVerification = false
     }
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('social persistence failure has a generic public response and correlation ID', async ({
     client,
@@ -148,7 +150,7 @@ test.group('Social reference policy', (group) => {
         .connection()
         .schema.renameTable('social_transactions_unavailable', 'social_transactions')
     }
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('social starts and password proofs have explicit HTTP abuse budgets', async ({
     client,
@@ -196,5 +198,4 @@ test.group('Social reference policy', (group) => {
   })
     .setup(() => limiter.clear(['memory']))
     .teardown(() => limiter.clear(['memory']))
-    .skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
 })

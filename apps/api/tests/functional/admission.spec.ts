@@ -37,7 +37,6 @@ interface Decision {
 
 const password = 'AdmissionPass123!'
 const domains = process.env.ACCOUNT_KIT_ADMISSION_DOMAINS
-const DOMAINS_ONLY = 'Runs only with ACCOUNT_KIT_ADMISSION_DOMAINS=example.test'
 
 test.group('Admission', (group) => {
   function as(request: ApiRequest, credential: Credential): ApiRequest {
@@ -109,6 +108,7 @@ test.group('Admission', (group) => {
 
   for (const action of ['list', 'approve'] as const) {
     for (const invalidation of ['deleted', 'expired', 'revision'] as const) {
+      if (invalidation === 'revision' && !isSessionStrategy) continue
       test(`admission ${action} refuses a credential ${invalidation} after HTTP authentication`, async ({
         db: dbAssert,
         client,
@@ -150,7 +150,7 @@ test.group('Admission', (group) => {
         assert.equal(refused.status(), 401, JSON.stringify(refused.body()))
         assert.equal(refusal(refused).errors[0].code, 'E_INVALID_CREDENTIALS')
         await dbAssert.assertMissing('account_admissions', { user_id: person.id })
-      }).skip(invalidation === 'revision' && !isSessionStrategy, 'Session credential revision only')
+      })
     }
   }
 
@@ -414,6 +414,7 @@ test.group('Admission', (group) => {
     assert.equal(refusal(accepted).errors[0].code, 'E_ACCOUNT_KIT_INVALID_TOKEN')
   })
 
+  if (domains !== 'example.test') return
   test('an approved and invited person outside the allowed domains stays out', async ({
     client,
     assert,
@@ -431,5 +432,5 @@ test.group('Admission', (group) => {
       met: false,
       reason: 'not_allowed',
     })
-  }).skip(domains !== 'example.test', DOMAINS_ONLY)
+  })
 })

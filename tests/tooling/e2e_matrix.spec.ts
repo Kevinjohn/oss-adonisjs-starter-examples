@@ -3,7 +3,7 @@ import { type E2eObservers, parseE2eArgs, runE2eMatrix } from '../../src/e2e_mat
 import { readTestCounts } from '../../src/e2e_metrics.ts'
 
 function reportPass({ onTestOutput }: E2eObservers) {
-  onTestOutput('Tests  4 passed, 2 skipped (6)\n')
+  onTestOutput('Tests  4 passed (4)\n')
   return Promise.resolve()
 }
 
@@ -75,7 +75,7 @@ test.group('E2E matrix', () => {
     )
     assert.isFalse(passed)
     assert.include(rows[0], { Result: 'FAIL', Console: 2, Page: 1, Network: 0 })
-    assert.include(rows[1], { Result: 'PASS', Cases: 6, Passed: 4, Skipped: 2, Console: '—' })
+    assert.include(rows[1], { Result: 'PASS', Cases: 4, Passed: 4, Skipped: 0, Console: '—' })
   })
 
   test('fails fast and distinguishes an unrun kit from an empty successful command', async ({
@@ -94,9 +94,7 @@ test.group('E2E matrix', () => {
     assert.deepEqual(rows[1], { Kit: 'starter', Result: 'Not run' })
   })
 
-  test('records a target that ran passing tests alongside its ordinary skips', async ({
-    assert,
-  }) => {
+  test('records both API strategies and the domain run', async ({ assert }) => {
     const evidence: unknown[] = []
     const passed = await runE2eMatrix(
       [
@@ -104,6 +102,8 @@ test.group('E2E matrix', () => {
           name: 'apps/api',
           async run(observers) {
             await reportPass(observers)
+            observers.onTestOutput('Tests  3 passed (3)\n')
+            observers.onTestOutput('Tests  2 passed (2)\n')
             return { '@kevinjohn/adonisjs-example': 'a'.repeat(64) }
           },
         },
@@ -121,8 +121,32 @@ test.group('E2E matrix', () => {
         target: 'apps/api',
         status: 'passed',
         archives: { '@kevinjohn/adonisjs-example': 'a'.repeat(64) },
-        tests: 4,
+        tests: 9,
       },
     ])
+  })
+
+  test('a skipped case in the second strategy prevents release evidence', async ({ assert }) => {
+    const evidence: unknown[] = []
+    const passed = await runE2eMatrix(
+      [
+        {
+          name: 'apps/api',
+          async run(observers) {
+            await reportPass(observers)
+            observers.onTestOutput('Tests  2 passed, 1 skipped (3)\n')
+            return { '@kevinjohn/adonisjs-example': 'a'.repeat(64) }
+          },
+        },
+      ],
+      {
+        failFast: false,
+        log: () => {},
+        table: () => {},
+        evidence: (target) => evidence.push(target),
+      }
+    )
+    assert.isFalse(passed)
+    assert.lengthOf(evidence, 0)
   })
 })

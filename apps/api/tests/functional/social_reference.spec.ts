@@ -9,7 +9,7 @@ import {
   derivePkceChallenge as challenge,
   generatePkceVerifier as verifier,
 } from '#services/social_browser_transaction'
-import { ACCESS_TOKENS_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 import { truncateDatabase } from '#tests/helpers/database'
 
 type Body = Record<string, unknown>
@@ -26,6 +26,8 @@ test.group('Social reference', (group) => {
   }
 
   group.each.setup(truncateDatabase)
+
+  if (isSessionStrategy) return
 
   test('token client completes a verified social registration through one PKCE exchange', async ({
     db: dbAssert,
@@ -176,7 +178,7 @@ test.group('Social reference', (group) => {
       .json({ proof: body(passwordProof).proof as string })
     assert.equal(unlinked.status(), 204)
     await dbAssert.assertMissing('social_identities', { user_id: created.id })
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('missing provider email stays inactive until local proof and fresh provider confirmation', async ({
     db: dbAssert,
@@ -244,7 +246,7 @@ test.group('Social reference', (group) => {
     assert.equal(redeemed.status(), 200, JSON.stringify(redeemed.body()))
     const active = await db.from('social_identities').where('provider_user_id', subject).first()
     assert.isNotNull(active.confirmed_at)
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('token link and unlink use the authenticated actor and purpose-bound proof', async ({
     db: dbAssert,
@@ -381,5 +383,5 @@ test.group('Social reference', (group) => {
       .json({ proof: body(unlinkProof).proof })
     assert.equal(unlinked.status(), 204, JSON.stringify(unlinked.body()))
     await dbAssert.assertMissing('social_identities', { user_id: user.id })
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 })

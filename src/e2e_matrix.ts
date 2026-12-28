@@ -96,7 +96,8 @@ export async function runE2eMatrix(
         onBrowserDiagnostics: (report) => (diagnostics.report = report),
       })
       counts = readTestCounts(output)
-      if (!counts?.passed || counts.failed) throw new SandboxError('No passing Japa summary')
+      if (!counts?.passed || counts.failed || counts.skipped || counts.cases !== counts.passed)
+        throw new SandboxError('Expected every Japa case to pass')
       if (check.browser && !diagnostics.report) {
         throw new SandboxError('No browser diagnostics were collected')
       }

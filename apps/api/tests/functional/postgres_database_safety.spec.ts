@@ -42,6 +42,7 @@ test('refuses PostgreSQL test startup when it names the ordinary database', asyn
 })
 
 test.group('PostgreSQL receipt key migration', (group) => {
+  if (env.get('DB_CONNECTION', 'sqlite') !== 'postgres') return
   group.each.setup(truncateDatabase)
 
   test('keeps wide receipt columns through a rollback dry run', async ({ assert }) => {
@@ -61,10 +62,7 @@ test.group('PostgreSQL receipt key migration', (group) => {
        AND table_name = 'request_receipts' AND column_name = 'request_key'`
     )) as { rows: { data_type: string }[] }
     assert.equal(rows[0]?.data_type, 'text')
-  }).skip(
-    env.get('DB_CONNECTION', 'sqlite') !== 'postgres',
-    'The receipt migration is PostgreSQL-only'
-  )
+  })
 
   test('narrows and widens ordinary receipts without changing them', async ({ assert }) => {
     const transaction = await database.connection().transaction()
@@ -118,10 +116,7 @@ test.group('PostgreSQL receipt key migration', (group) => {
     } finally {
       await transaction.rollback()
     }
-  }).skip(
-    env.get('DB_CONNECTION', 'sqlite') !== 'postgres',
-    'The receipt migration is PostgreSQL-only'
-  )
+  })
 
   test('refuses to narrow a receipt key with excess trailing spaces', async ({ assert }) => {
     const client = database.connection()
@@ -156,8 +151,5 @@ test.group('PostgreSQL receipt key migration', (group) => {
     } finally {
       await transaction.rollback()
     }
-  }).skip(
-    env.get('DB_CONNECTION', 'sqlite') !== 'postgres',
-    'The receipt migration is PostgreSQL-only'
-  )
+  })
 })

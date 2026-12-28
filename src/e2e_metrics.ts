@@ -4,17 +4,18 @@ export function readTestCounts(output: string) {
   // Japa adds terminal colors when FORCE_COLOR is enabled.
   // eslint-disable-next-line no-control-regex
   const plain = output.replace(/\u001b\[[0-9;]*m/g, '')
-  const summary = /^\s*Tests[ \t]+(.+?)\s*\((\d+)\)[ \t]*$/m.exec(plain)
-  if (!summary) return
-
-  const count = (status: string) =>
-    Number(new RegExp(`(\\d+) ${status}\\b`).exec(summary[1])?.[1] ?? 0)
-  return {
-    cases: Number(summary[2]),
-    passed: count('passed'),
-    failed: count('failed') + count('regressions?'),
-    skipped: count('skipped') + count('todo'),
+  const totals = { cases: 0, passed: 0, failed: 0, skipped: 0 }
+  let found = false
+  for (const summary of plain.matchAll(/^[ \t]*Tests[ \t]+(.+?)\s*\((\d+)\)[ \t]*$/gm)) {
+    found = true
+    const count = (status: string) =>
+      Number(new RegExp(`(\\d+) ${status}\\b`).exec(summary[1])?.[1] ?? 0)
+    totals.cases += Number(summary[2])
+    totals.passed += count('passed')
+    totals.failed += count('failed') + count('regressions?')
+    totals.skipped += count('skipped') + count('todo')
   }
+  if (found) return totals
 }
 
 export function readBrowserDiagnostics(path: string) {

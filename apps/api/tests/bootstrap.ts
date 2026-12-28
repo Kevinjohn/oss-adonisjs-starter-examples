@@ -39,7 +39,17 @@ export const plugins: Config['plugins'] = [
  */
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
   setup: [removeSoftDeleteFaultInjection],
-  teardown: [],
+  teardown: [
+    (runner) => {
+      const { passed, skipped, todo } = runner.getSummary().aggregates
+      if (!passed || skipped || todo) {
+        console.error(
+          `Unexpected API test results: ${passed} passed, ${skipped} skipped, ${todo} todo`
+        )
+        process.exitCode = 1
+      }
+    },
+  ],
 }
 
 /**

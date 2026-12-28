@@ -6,7 +6,7 @@ import { captureNotifications } from '@kevinjohn/adonisjs-account-kit/testing/no
 import { UserFactory } from '#database/factories/user_factory'
 import { notifyOverrides } from '#config/account_kit'
 import { loginRequest } from '#tests/helpers/account_credentials'
-import { ACCESS_TOKENS_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 import { responseBody } from '#tests/helpers/response_body'
 import { truncateDatabase } from '#tests/helpers/database'
 
@@ -15,6 +15,8 @@ const replacementPassword = 'ReplacementPass123!'
 
 test.group('api password reset recipe', (group) => {
   group.each.setup(truncateDatabase)
+
+  if (isSessionStrategy) return
 
   test('the original login and both bearer credentials obey the complete reset lifecycle', async ({
     client,
@@ -158,7 +160,7 @@ test.group('api password reset recipe', (group) => {
       'E_ACCOUNT_KIT_INVALID_PASSWORD_TOKEN'
     )
     await unchanged()
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 
   test('a mixed-case native signup can sign in and request a reset', async ({
     client,
@@ -186,5 +188,5 @@ test.group('api password reset recipe', (group) => {
     const request = await client.visit('auth.password_resets.request').json({ email })
     assert.equal(request.status(), 202)
     assert.isString(capture.tokenFor('passwordResetProvision', email.toLowerCase()))
-  }).skip(isSessionStrategy, ACCESS_TOKENS_ONLY)
+  })
 })

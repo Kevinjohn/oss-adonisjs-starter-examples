@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import logger from '@adonisjs/core/services/logger'
 import { captureApplicationLogs } from '#tests/helpers/log_capture'
 import { test } from '@japa/runner'
-import { SESSION_ONLY, isSessionStrategy } from '#tests/helpers/strategy'
+import { isSessionStrategy } from '#tests/helpers/strategy'
 import { truncateDatabase } from '#tests/helpers/database'
 
 test.group('Proof headers', (group) => {
@@ -72,6 +72,8 @@ test.group('Proof headers', (group) => {
     assert.equal(malformed.header('referrer-policy'), 'no-referrer')
   })
 
+  if (!isSessionStrategy) return
+
   test('session CSRF rejection on a proof POST retains private response headers', async ({
     client,
     assert,
@@ -83,5 +85,5 @@ test.group('Proof headers', (group) => {
     assert.equal(rejected.status(), 403)
     assert.equal(rejected.header('cache-control'), 'no-store')
     assert.equal(rejected.header('referrer-policy'), 'no-referrer')
-  }).skip(!isSessionStrategy, SESSION_ONLY)
+  })
 })
