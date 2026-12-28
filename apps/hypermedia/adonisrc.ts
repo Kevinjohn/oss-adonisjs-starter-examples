@@ -133,7 +133,7 @@ export default defineConfig({
       reloadServer: false,
     },
     {
-      pattern: 'resources/masquerade-bar/**',
+      pattern: 'resources/masquerade_bar/**',
       reloadServer: false,
     },
     {

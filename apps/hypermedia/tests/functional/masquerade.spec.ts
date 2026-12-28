@@ -181,7 +181,7 @@ test.group('masquerade', (group) => {
   test('custom masquerade bar script handles 503, 429, 409, timeout, JSONP and countdown expiry', async ({
     assert,
   }) => {
-    const scriptSource = await readFile(app.makePath('resources/masquerade-bar/bar.js'), 'utf8')
+    const scriptSource = await readFile(app.makePath('resources/masquerade_bar/bar.js'), 'utf8')
     const runScript = (options: {
       now?: number
       expiresAt: string

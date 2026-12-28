@@ -108,8 +108,8 @@ When an operator acts as another account, the apps display the active session in
    default bar on authenticated HTML pages. The package inserts it automatically. Choose **Exit**
    to end the session and return to the accounts page.
 2. **Custom bar.** Restart Hypermedia from `apps/hypermedia` with
-   `MASQUERADE_BAR_SOURCE=resources/masquerade-bar pnpm dev`. The app passes that folder to
-   `bar.source`. Its [HTML, CSS and JavaScript](../../apps/hypermedia/resources/masquerade-bar)
+   `MASQUERADE_BAR_SOURCE=resources/masquerade_bar pnpm dev`. The app passes that folder to
+   `bar.source`. Its [HTML, CSS and JavaScript](../../apps/hypermedia/resources/masquerade_bar)
    provide a neutral bar that inherits the app's light and dark theme variables. The `metaFiles`
    setting below includes the folder in production builds. Unset the variable and restart the app
    to restore the default bar.
@@ -125,7 +125,7 @@ _The default bar appears when `MASQUERADE_BAR_SOURCE` is unset._
 
 ![Custom ShadCN-styled floating dock masquerade bar in light mode using bar.source.](../assets/masquerade-bar/custom_bar_light.png)
 
-_Custom `bar.source` override (`MASQUERADE_BAR_SOURCE=resources/masquerade-bar`) in light mode._
+_Custom `bar.source` override (`MASQUERADE_BAR_SOURCE=resources/masquerade_bar`) in light mode._
 
 ![Custom ShadCN-styled floating dock masquerade bar in dark mode inheriting app theme tokens.](../assets/masquerade-bar/custom_bar_dark.png)
 
@@ -150,7 +150,7 @@ _The same custom bar automatically adapts to dark mode via the app's CSS custom 
 <!-- source: apps/hypermedia/adonisrc.ts -->
 ```ts
     {
-      pattern: 'resources/masquerade-bar/**',
+      pattern: 'resources/masquerade_bar/**',
       reloadServer: false,
     },
 ```

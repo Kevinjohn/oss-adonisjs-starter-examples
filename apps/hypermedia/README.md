@@ -61,7 +61,7 @@ kit has no pages; use the [API section](#api) instead.
    blocked during masquerade. Try renaming the team, then stop masquerading before switching accounts.
    During masquerade, Hypermedia displays the built-in bar with a red glow. Choose **Exit** to
    return to the accounts page. To try the custom bar, restart the development server from
-   `apps/hypermedia` with `MASQUERADE_BAR_SOURCE=resources/masquerade-bar pnpm dev`, then repeat
+   `apps/hypermedia` with `MASQUERADE_BAR_SOURCE=resources/masquerade_bar pnpm dev`, then repeat
    this step. The [cookbook](../../docs/cookbook/masquerade-with-account-kit.md#configure-the-masquerade-bar)
    shows both bars and the Inertia configuration.
 3. Sign in as Bob, open `/account/delete`, and confirm deletion. His account can no longer sign in.

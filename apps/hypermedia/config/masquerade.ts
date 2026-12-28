@@ -66,7 +66,7 @@ export default defineConfig<User, HttpContext>({
   reason: 'optional',
   retention: 'host-managed',
   // During masquerade the package adds its default bar to authenticated HTML responses.
-  // Set MASQUERADE_BAR_SOURCE=resources/masquerade-bar to load the custom bar instead.
+  // Set MASQUERADE_BAR_SOURCE=resources/masquerade_bar to load the custom bar instead.
   bar: {
     describeTarget: ({ target, targetId }) =>
       target?.user.fullName || target?.user.email || `Account #${targetId}`,
