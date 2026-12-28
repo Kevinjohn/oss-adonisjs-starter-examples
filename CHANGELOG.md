@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.26.6
+
+- Update Lucid Checked Columns to 0.8.0, Masquerade to 0.15.0 and Origin Guard to 0.9.0 where
+  installed.
+
 ## v0.26.5
 
 - Update Audit Log to 0.2.6, Request Deduplication to 0.11.5, Lucid Checked Columns to 0.7.7,
