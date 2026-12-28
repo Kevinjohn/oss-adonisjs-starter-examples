@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v0.26.5
+
+- Update Audit Log to 0.2.6, Request Deduplication to 0.11.5, Lucid Checked Columns to 0.7.7,
+  Lucid Soft Delete to 0.9.7, Origin Guard to 0.8.6 and SQLite Backup to 0.11.5 where installed.
+
 ## v0.26.4
 
 - Use Account Kit 0.18.1, Access Control 0.11.1, Account Admission 0.12.0, Confirm Action with

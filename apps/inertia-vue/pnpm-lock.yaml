@@ -54,26 +54,26 @@ importers:
         specifier: https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.1/kevinjohn-adonisjs-account-kit-0.18.1.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.1/kevinjohn-adonisjs-account-kit-0.18.1.tgz(65eac13075407b3bcaef2e649496792e)
       '@kevinjohn/adonisjs-audit-log':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.5/kevinjohn-adonisjs-audit-log-0.2.5.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.5/kevinjohn-adonisjs-audit-log-0.2.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.6/kevinjohn-adonisjs-audit-log-0.2.6.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.6/kevinjohn-adonisjs-audit-log-0.2.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)
       '@kevinjohn/adonisjs-confirm-action-with-password':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.5/kevinjohn-adonisjs-confirm-action-with-password-0.13.5.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.5/kevinjohn-adonisjs-confirm-action-with-password-0.13.5.tgz(59e8ca5afa7dee8c843afab195ff7863)
       '@kevinjohn/adonisjs-lucid-checked-columns':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.7/kevinjohn-adonisjs-lucid-checked-columns-0.7.7.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.7/kevinjohn-adonisjs-lucid-checked-columns-0.7.7.tgz(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)
       '@kevinjohn/adonisjs-lucid-soft-delete':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.7/kevinjohn-adonisjs-lucid-soft-delete-0.9.7.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.7/kevinjohn-adonisjs-lucid-soft-delete-0.9.7.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)
       '@kevinjohn/adonisjs-masquerade':
         specifier: https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.14.0/kevinjohn-adonisjs-masquerade-0.14.0.tgz
         version: https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.14.0/kevinjohn-adonisjs-masquerade-0.14.0.tgz(c7dd56cc90716b38ba93f5b704650079)
       '@kevinjohn/adonisjs-origin-guard':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.5/kevinjohn-adonisjs-origin-guard-0.8.5.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.5/kevinjohn-adonisjs-origin-guard-0.8.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(typescript@6.0.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.6/kevinjohn-adonisjs-origin-guard-0.8.6.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.6/kevinjohn-adonisjs-origin-guard-0.8.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(typescript@6.0.3)
       '@kevinjohn/adonisjs-request-deduplication':
-        specifier: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.4/kevinjohn-adonisjs-request-deduplication-0.11.4.tgz
-        version: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.4/kevinjohn-adonisjs-request-deduplication-0.11.4.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)
+        specifier: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.5/kevinjohn-adonisjs-request-deduplication-0.11.5.tgz
+        version: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.5/kevinjohn-adonisjs-request-deduplication-0.11.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)
       '@tuyau/core':
         specifier: ^1.3.1
         version: 1.3.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))
@@ -925,9 +925,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-audit-log@https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.5/kevinjohn-adonisjs-audit-log-0.2.5.tgz':
-    resolution: {integrity: sha512-ldxedPaOwVDkNYBlxpAG5cDUnpevhDPgEjdks50Go5bbZ/rKQTNajcxLoej1g3po/fEZUs75sQHaik0LD67KKw==, tarball: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.5/kevinjohn-adonisjs-audit-log-0.2.5.tgz}
-    version: 0.2.5
+  '@kevinjohn/adonisjs-audit-log@https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.6/kevinjohn-adonisjs-audit-log-0.2.6.tgz':
+    resolution: {integrity: sha512-21eBS/6UIQesPyMsZ15x7JLSE+1Q4fbjpr4HeveRiVNlXEjBFR4TbhapSRApuzyq5nhj7nmuGUmBuri+3oNX9w==, tarball: https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.6/kevinjohn-adonisjs-audit-log-0.2.6.tgz}
+    version: 0.2.6
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -962,9 +962,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz':
-    resolution: {integrity: sha512-nZAaH9zPbKr2a3zCwZHgs58kX2laC/N8i/2oOwLN3YXvnTkaUnUyHO6B6iy+zbNR7JM+FSucYGXnpyvT17XBkQ==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz}
-    version: 0.7.6
+  '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.7/kevinjohn-adonisjs-lucid-checked-columns-0.7.7.tgz':
+    resolution: {integrity: sha512-FfKjVyFj5uU3qcQW2TTknf+bZLGJz2C8Cati4Nhtd+Kv59qWubq2nyFq0JIsmzbhekBwTUKXljwq/owYqp5t+A==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.7/kevinjohn-adonisjs-lucid-checked-columns-0.7.7.tgz}
+    version: 0.7.7
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/core': ^7.0.0
@@ -974,9 +974,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-lucid-soft-delete@https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz':
-    resolution: {integrity: sha512-XRJ1F0SAZPXnr+K1YXeI6EcPIferoWszxXUwwCVUkjuUcWo4leHIEOgYhE7A9OYDbZPd8k2eI6jj3XhuVU1vmg==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz}
-    version: 0.9.6
+  '@kevinjohn/adonisjs-lucid-soft-delete@https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.7/kevinjohn-adonisjs-lucid-soft-delete-0.9.7.tgz':
+    resolution: {integrity: sha512-GVLEHi36SoPCuUnE4N1JKe6ddjMQmq25pzN0Ak2X1vPRI95syrOb8wQWdPHa6MEjkHVofcCMyuGvT/Ln2n5jRg==, tarball: https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.7/kevinjohn-adonisjs-lucid-soft-delete-0.9.7.tgz}
+    version: 0.9.7
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -1020,9 +1020,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-origin-guard@https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.5/kevinjohn-adonisjs-origin-guard-0.8.5.tgz':
-    resolution: {integrity: sha512-CZ+5dJm6POyyUc9wK5zmPnSRNLGZhb8LP+pTxBigJ6V6AeH3/QVBjU6Xvr+JcbdQ9P8yiQ8JJWGg/rLzdBxu4Q==, tarball: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.5/kevinjohn-adonisjs-origin-guard-0.8.5.tgz}
-    version: 0.8.5
+  '@kevinjohn/adonisjs-origin-guard@https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.6/kevinjohn-adonisjs-origin-guard-0.8.6.tgz':
+    resolution: {integrity: sha512-dq9d30gzNQMM94eJEJ4/KbdNw8b3jCV46o4Lw0ZiraQ2zrEk9Iz9lFHdIOVw7Ctp7+neg2KJ1O6+Cl1SuDRF4w==, tarball: https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.6/kevinjohn-adonisjs-origin-guard-0.8.6.tgz}
+    version: 0.8.6
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -1034,9 +1034,9 @@ packages:
       typescript:
         optional: true
 
-  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.4/kevinjohn-adonisjs-request-deduplication-0.11.4.tgz':
-    resolution: {integrity: sha512-XcDRDcls0weTiPBItn0SJCrsLT9+ttl7/cVa22oU3yl4LnSWY/pZPvMMl1HxbUOeaRl2sEUbyKd/sZhQg9IAZw==, tarball: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.4/kevinjohn-adonisjs-request-deduplication-0.11.4.tgz}
-    version: 0.11.4
+  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.5/kevinjohn-adonisjs-request-deduplication-0.11.5.tgz':
+    resolution: {integrity: sha512-HYX9jPzRXXwT8FAEVLidBWfKqvuM6QTgfFJaJtVhgeXSD+/9EPrkl7WTMEPGKPFcl8OG5twoPFWdyRNdPUlEzw==, tarball: https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.5/kevinjohn-adonisjs-request-deduplication-0.11.5.tgz}
+    version: 0.11.5
     engines: {node: '>=24.11.1'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -4198,7 +4198,7 @@ snapshots:
       '@vinejs/vine': 4.4.0
       typescript: 6.0.3
 
-  '@kevinjohn/adonisjs-audit-log@https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.5/kevinjohn-adonisjs-audit-log-0.2.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)':
+  '@kevinjohn/adonisjs-audit-log@https://github.com/Kevinjohn/oss-adonisjs-audit-log/releases/download/v0.2.6/kevinjohn-adonisjs-audit-log-0.2.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
@@ -4219,14 +4219,14 @@ snapshots:
       '@vinejs/vine': 4.4.0
       typescript: 6.0.3
 
-  '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.6/kevinjohn-adonisjs-lucid-checked-columns-0.7.6.tgz(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)':
+  '@kevinjohn/adonisjs-lucid-checked-columns@https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/releases/download/v0.7.7/kevinjohn-adonisjs-lucid-checked-columns-0.7.7.tgz(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
     optionalDependencies:
       typescript: 6.0.3
 
-  '@kevinjohn/adonisjs-lucid-soft-delete@https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.6/kevinjohn-adonisjs-lucid-soft-delete-0.9.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)':
+  '@kevinjohn/adonisjs-lucid-soft-delete@https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.7/kevinjohn-adonisjs-lucid-soft-delete-0.9.7.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
@@ -4247,14 +4247,14 @@ snapshots:
       '@kevinjohn/adonisjs-account-kit': https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.1/kevinjohn-adonisjs-account-kit-0.18.1.tgz(65eac13075407b3bcaef2e649496792e)
       typescript: 6.0.3
 
-  '@kevinjohn/adonisjs-origin-guard@https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.5/kevinjohn-adonisjs-origin-guard-0.8.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(typescript@6.0.3)':
+  '@kevinjohn/adonisjs-origin-guard@https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.6/kevinjohn-adonisjs-origin-guard-0.8.6.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
     optionalDependencies:
       '@adonisjs/assembler': 8.6.2(typescript@6.0.3)
       typescript: 6.0.3
 
-  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.4/kevinjohn-adonisjs-request-deduplication-0.11.4.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)':
+  '@kevinjohn/adonisjs-request-deduplication@https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/releases/download/v0.11.5/kevinjohn-adonisjs-request-deduplication-0.11.5.tgz(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(typescript@6.0.3)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(better-sqlite3@13.2.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
