@@ -113,8 +113,8 @@ test.group('full account lifecycle marathon', (group) => {
       await supportStart.locator('xpath=ancestor::form').getByLabel('Access').selectOption('view')
       await supportStart.click()
       await page.getByText(`Signed in as ${supportEmail}.`, { exact: false }).waitFor()
-      const banner = page.getByRole('status').filter({ hasText: 'You are viewing as account' })
-      await banner.getByText('Access: View only.', { exact: false }).waitFor()
+      const bar = page.getByRole('region', { name: 'Masquerade mode active' })
+      await bar.getByText('View only', { exact: false }).waitFor()
       const blockedSensitivePage = await page.goto('/settings/secure-note')
       assert.equal(blockedSensitivePage?.status(), 403)
       assert.notInclude(

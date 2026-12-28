@@ -373,7 +373,7 @@ test.group('secure note confirmation', (group) => {
     const password = 'MasqueradePass123!'
     masqueradeOperatorEmails.add('operator@example.test')
     await User.create({ email: 'operator@example.test', password })
-    const customer = await User.create({ email: 'customer@example.test', password })
+    await User.create({ email: 'customer@example.test', password })
 
     const page = await visit('/login')
     await page.getByLabel('Email').fill('operator@example.test')
@@ -382,8 +382,8 @@ test.group('secure note confirmation', (group) => {
     await page.getByRole('heading', { name: 'Your account' }).waitFor()
     await page.goto('/masquerade/accounts')
     await page.getByRole('button', { name: 'Act as customer@example.test' }).click()
-    const banner = page.getByRole('status').filter({ hasText: 'You are viewing as account' })
-    await banner.getByText(`You are viewing as account ${customer.id}.`, { exact: false }).waitFor()
+    const bar = page.getByRole('region', { name: 'Masquerade mode active' })
+    await bar.getByText('customer@example.test', { exact: false }).waitFor()
     await page.goto('/masquerade/accounts')
     const context = await page
       .locator('input[name="_masqueradeContext"]')

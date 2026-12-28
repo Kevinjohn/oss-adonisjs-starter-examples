@@ -65,6 +65,12 @@ export default defineConfig<User, HttpContext>({
   // A start reason is optional. Use 'required' when every start must be justified in the audit.
   reason: 'optional',
   retention: 'host-managed',
-  // This app renders its own masquerade banner, so the built-in bar stays off.
-  bar: false,
+  // During masquerade the package adds its default bar to authenticated HTML responses.
+  // Set MASQUERADE_BAR_SOURCE=resources/masquerade-bar to load the custom bar instead.
+  bar: {
+    describeTarget: ({ target, targetId }) =>
+      target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    redirectAfterStop: '/masquerade/accounts',
+    ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
+  },
 })

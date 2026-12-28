@@ -133,6 +133,10 @@ export default defineConfig({
       reloadServer: false,
     },
     {
+      pattern: 'resources/masquerade-bar/**',
+      reloadServer: false,
+    },
+    {
       pattern: 'public/**',
       reloadServer: false,
     },
