@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.26.7
+
+- Use Account Kit 0.18.2, Access Control 0.11.2, Account Admission 0.12.1, Confirm Action with
+  Password 0.13.6, Masquerade 0.15.1 and Lucid Soft Delete 0.9.8 where installed.
+- Update SQLite Backup to 0.11.6 in the API example.
+- Demonstrate automatic and custom Masquerade bars in Hypermedia. Keep native Inertia banners.
+- Run both API authentication strategies and restricted admission tests without skips.
+- Remove unused example styles and scaffolding.
+
 ## v0.26.6
 
 - Update Lucid Checked Columns to 0.8.0, Masquerade to 0.15.0 and Origin Guard to 0.9.0 where
