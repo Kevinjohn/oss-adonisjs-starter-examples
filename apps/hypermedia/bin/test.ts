@@ -11,6 +11,8 @@
 */
 
 process.env.NODE_ENV = 'test'
+// Only the dedicated custom-bar server should load a source override.
+process.env.MASQUERADE_BAR_SOURCE = ''
 
 import 'reflect-metadata'
 import { Ignitor, prettyPrintError } from '@adonisjs/core/ignitor'

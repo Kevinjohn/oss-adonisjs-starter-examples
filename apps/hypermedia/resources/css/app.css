@@ -529,6 +529,17 @@
     padding-top: 12px;
   }
 }
+
+/* Keep keyboard focus clear of the fixed dock, including wrapped feedback. */
+html:has(adonisjs-masquerade-bar) {
+  --bar-clearance: calc(120px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: var(--bar-clearance);
+}
+
+html:has(adonisjs-masquerade-bar) .app-main {
+  padding-bottom: var(--bar-clearance);
+}
+
 .alert {
   display: flex;
   flex-direction: row;

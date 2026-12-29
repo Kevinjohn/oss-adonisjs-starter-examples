@@ -59,6 +59,11 @@ kit has no pages; use the [API section](#api) instead.
 2. Sign out, sign in as the operator, and open `/masquerade/accounts`. Choose **Can edit** and
    start masquerading as Alice. Open the team's URL from step 1 directly; team listing is
    blocked during masquerade. Try renaming the team, then stop masquerading before switching accounts.
+   During masquerade, Hypermedia displays the built-in bar with a red glow. Choose **Exit** to
+   return to the accounts page. To try the custom bar, restart the development server from
+   `apps/hypermedia` with `MASQUERADE_BAR_SOURCE=resources/masquerade_bar pnpm dev`, then repeat
+   this step. The [cookbook](../../docs/cookbook/masquerade-with-account-kit.md#configure-the-masquerade-bar)
+   shows both bars and the Inertia configuration.
 3. Sign in as Bob, open `/account/delete`, and confirm deletion. His account can no longer sign in.
 4. Grant a separate existing verified account deleted-account administration through a trusted database operation by setting its `is_soft_delete_admin` field to true. Sign in as that account, open `/admin/deleted-users`, and restore Bob. Sign in as Bob again.
 

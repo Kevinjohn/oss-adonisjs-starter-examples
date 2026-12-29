@@ -79,7 +79,7 @@ test.group('masquerade in the browser', (group) => {
     await db.assertHas('teams', { id: team.id, name: 'Comets' })
   })
 
-  test('an operator starts, sees the banner, and stops', async ({ visit }) => {
+  test('an operator starts, sees the banner, and stops', async ({ visit, assert }) => {
     masqueradeOperatorEmails.add('operator@example.test')
     await User.create({ email: 'operator@example.test', password })
     const customer = await User.create({ email: 'customer@example.test', password })
@@ -96,6 +96,11 @@ test.group('masquerade in the browser', (group) => {
     const banner = page.getByRole('status').filter({ hasText: 'You are viewing as account' })
     await banner.getByText(`You are viewing as account ${customer.id}.`, { exact: false }).waitFor()
     await banner.getByText('Access: View only.', { exact: false }).waitFor()
+
+    // A full HTML navigation exercises automatic injection, which Inertia visits bypass.
+    await page.reload()
+    await banner.getByText(`You are viewing as account ${customer.id}.`, { exact: false }).waitFor()
+    assert.equal(await page.locator('adonisjs-masquerade-bar').count(), 0)
 
     await banner.getByRole('button', { name: 'Stop masquerade' }).click()
     await page.getByText('Masquerade stopped.', { exact: false }).waitFor()

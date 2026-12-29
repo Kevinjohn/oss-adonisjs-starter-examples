@@ -17,8 +17,9 @@ As a configured support operator, I want to end the active mode so that subseque
 
 - In the Inertia React starter, **Stop masquerade** in the banner or on the accounts page submits immediately. It has a separate rate-limit budget from start. The HTML flow goes back to the accounts page with a result and clears Inertia history on success.
 - Browser route runs on the raw operator session. API control route authenticates with the raw API guard and applies its stop limiter.
-- With a valid context and an idle or absent mode, the service returns idle without changing revision and records `control_noop` in the audit trail. API responds `200` with mode state; the browser adapter flashes completion and redirects. The audit outcome is not an additional response field.
-- For an active mode, the service ends it and rotates context. An expired mode is cleared with an expired audit outcome instead of a normal stopped outcome. Browser success redirects to `/masquerade/accounts`; API returns `200` mode state.
+- With a valid context and an idle or absent mode, the service returns idle without changing revision and records `control_noop` in the audit trail. JSON requests receive `200` with mode state. HTML forms flash completion and redirect. The audit outcome is not an additional response field.
+- For an active mode, the service ends it and rotates context. An expired mode is cleared with an expired audit outcome instead of a normal stopped outcome. The accounts form redirects to `/masquerade/accounts`. The API returns `200` with mode state.
+- Hypermedia’s **Exit** button and custom **Exit support view** button request JSON. Once the response confirms the operator is idle, the bar navigates to `/masquerade/accounts` without a completion flash.
 - Both browser and API controls refuse missing or stale context, as business requests do. After a lost response, refresh `GET /masquerade` before another control action.
 - Stopping support does not sign the operator out or issue the target's credential.
 
@@ -35,7 +36,8 @@ flowchart TD
     E --> H{"Transport?"}
     F --> H
     G --> H
-    H -->|Browser| I["Flash completion and redirect to accounts page"]
+    H -->|HTML form| I["Flash completion and redirect to accounts page"]
+    H -->|Hypermedia bar| M["Confirm idle in JSON and navigate to accounts"]
     H -->|API| J["Return 200 mode state"]
 ```
 
@@ -44,14 +46,15 @@ flowchart TD
 ```mermaid
 flowchart TD
     A["Browser raw web route and limiter"] --> S{"Inertia React starter?"}
-    S -->|No| B["MasqueradeFormController.stop parses form"]
+    S -->|No| B["MasqueradeFormController.stop negotiates the request"]
+    B -->|JSON| D
     S -->|Yes| V["verifiedAccount and named stop throttle"]
     V --> T["MasqueradeFormController.destroy negotiates the request"]
     T -->|HTML| F1["stopMasqueradeValidator and MasqueradeFormService.transition"]
     T -->|JSON| D
     F1 --> E
     C["API raw api route and limiter"] --> D["Package stop handler parses input"]
-    B --> E["service.stop authenticates actor, reads mode and requires expectedContext"]
+    B -->|HTML| E["service.stop authenticates actor, reads mode and requires expectedContext"]
     D --> E
     E --> F{"Context accepted and mode state?"}
     F -->|Refused| R["Return package error or flash refusal on the accounts page"]

@@ -1,0 +1,413 @@
+/*
+ * ShadCN-styled floating masquerade dock.
+ *
+ * Inherits the application's CSS custom properties (--card, --paper, --ink, --ink-2, --muted,
+ * --line-2, --btn, --btn-fg, --sans, --mono, --masquerade-accent, --masquerade-edit-bg,
+ * --masquerade-edit-fg, --masquerade-edit-border, --masquerade-shadow) across the Shadow DOM
+ * boundary so light and dark themes stay in sync across Chromium, Firefox and WebKit without
+ * relying on :host-context().
+ */
+
+:host {
+  all: initial;
+  position: fixed !important;
+  inset: auto 0 16px 0 !important;
+  z-index: 2147483647 !important;
+  display: flex !important;
+  justify-content: center !important;
+  padding: 0 12px env(safe-area-inset-bottom) !important;
+  pointer-events: none !important;
+  font-family: var(
+    --sans,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif
+  );
+  -webkit-font-smoothing: antialiased;
+}
+
+:host([data-position='top']) {
+  inset: 16px 0 auto 0 !important;
+  padding: env(safe-area-inset-top) 12px 0 !important;
+}
+
+.masquerade-dock {
+  --dock-bg: color-mix(in srgb, var(--card, #ffffff) 94%, transparent);
+  --dock-border: var(--line-2, #e4e4e7);
+  --dock-fg: var(--ink, #09090b);
+  --dock-fg-soft: var(--ink-2, #27272a);
+  --dock-muted: var(--muted, #71717a);
+  --dock-secondary-bg: var(--paper, #f4f4f5);
+  --dock-btn-bg: var(--btn, #18181b);
+  --dock-btn-fg: var(--btn-fg, #fafafa);
+  --dock-accent: var(--masquerade-accent, #e11d48);
+  --dock-edit-bg: var(--masquerade-edit-bg, rgba(225, 29, 72, 0.1));
+  --dock-edit-fg: var(--masquerade-edit-fg, #be123c);
+  --dock-edit-border: var(--masquerade-edit-border, rgba(225, 29, 72, 0.28));
+  --dock-shadow: var(
+    --masquerade-shadow,
+    0 0 0 1px rgba(9, 9, 11, 0.04),
+    0 12px 32px -8px rgba(9, 9, 11, 0.18),
+    0 4px 12px -4px rgba(9, 9, 11, 0.08)
+  );
+
+  box-sizing: border-box;
+  pointer-events: auto;
+  width: fit-content;
+  max-width: min(820px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px 8px 14px;
+  background: var(--dock-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--dock-fg);
+  border: 1px solid var(--dock-border);
+  border-radius: 12px;
+  box-shadow: var(--dock-shadow);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.masquerade-dock[data-position='top'] {
+  flex-direction: column-reverse;
+}
+
+.masquerade-dock__row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.masquerade-dock__left {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.masquerade-dock__right {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.masquerade-dock__indicator {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 10px;
+  height: 10px;
+  flex: none;
+}
+
+.masquerade-dock__ping {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--dock-accent);
+  opacity: 0.35;
+  animation: dock-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.masquerade-dock__dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--dock-accent);
+}
+
+@keyframes dock-ping {
+  75%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .masquerade-dock__ping {
+    animation: none;
+  }
+}
+
+.masquerade-dock__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.masquerade-dock__identity {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.masquerade-dock__muted {
+  color: var(--dock-muted);
+  font-weight: 400;
+}
+
+.masquerade-dock__target {
+  color: var(--dock-fg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.masquerade-dock__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--dock-border);
+  flex: none;
+}
+
+.masquerade-dock__badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: var(--dock-secondary-bg);
+  color: var(--dock-fg-soft);
+  border: 1px solid var(--dock-border);
+  white-space: nowrap;
+}
+
+.masquerade-dock__badge[data-access='edit'] {
+  background: var(--dock-edit-bg);
+  color: var(--dock-edit-fg);
+  border-color: var(--dock-edit-border);
+  font-weight: 600;
+}
+
+.masquerade-dock__badge--route {
+  display: none;
+}
+
+.masquerade-dock[data-route-kind='raw'] .masquerade-dock__badge--route {
+  display: inline-flex;
+}
+
+.masquerade-dock__timer {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--dock-muted);
+  white-space: nowrap;
+}
+
+.masquerade-dock__icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.masquerade-dock__feedback {
+  display: block;
+  min-height: 22px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--dock-edit-bg);
+  color: var(--dock-edit-fg);
+  border: 1px solid var(--dock-edit-border);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.masquerade-dock__feedback:empty {
+  display: none;
+}
+
+.masquerade-dock__no-stop {
+  display: none;
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--dock-muted);
+  white-space: nowrap;
+}
+
+.masquerade-dock[data-stop-url=''] .masquerade-dock__no-stop {
+  display: inline;
+}
+
+.masquerade-dock__form {
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.masquerade-dock__form[action=''] {
+  display: none;
+}
+
+.masquerade-dock__exit {
+  appearance: none;
+  cursor: pointer;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--dock-btn-bg);
+  color: var(--dock-btn-fg);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    opacity 0.15s ease,
+    transform 0.1s ease;
+}
+
+.masquerade-dock__exit-short {
+  display: none;
+}
+
+.masquerade-dock__exit:hover {
+  opacity: 0.88;
+}
+
+.masquerade-dock__exit:active {
+  transform: scale(0.98);
+}
+
+.masquerade-dock__exit:focus-visible {
+  outline: 2px solid var(--focus, #2563eb);
+  outline-offset: 2px;
+}
+
+.masquerade-dock__exit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 780px) {
+  .masquerade-dock__muted,
+  .masquerade-dock__sep,
+  .masquerade-dock__exit-label {
+    display: none;
+  }
+
+  .masquerade-dock__exit-short {
+    display: inline;
+  }
+}
+
+@media (max-width: 640px) {
+  :host {
+    inset: auto 0 10px 0 !important;
+    padding: 0 6px env(safe-area-inset-bottom) !important;
+  }
+
+  :host([data-position='top']) {
+    inset: 10px 0 auto 0 !important;
+    padding: env(safe-area-inset-top) 6px 0 !important;
+  }
+
+  .masquerade-dock {
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .masquerade-dock__row {
+    gap: 6px;
+  }
+
+  .masquerade-dock__left {
+    gap: 5px;
+  }
+
+  .masquerade-dock__muted,
+  .masquerade-dock__sep,
+  .masquerade-dock__route-suffix,
+  .masquerade-dock__no-stop-suffix {
+    display: none;
+  }
+
+  .masquerade-dock__timer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .masquerade-dock__identity {
+    max-width: none;
+    min-width: 0;
+  }
+
+  .masquerade-dock__badge {
+    height: 20px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .masquerade-dock__badge--route {
+    display: none;
+  }
+
+  .masquerade-dock[data-route-kind='raw'] .masquerade-dock__badge--route {
+    display: inline-flex;
+    flex: 0 0 auto;
+  }
+
+  .masquerade-dock__no-stop {
+    font-size: 10px;
+  }
+
+  .masquerade-dock__exit .masquerade-dock__icon {
+    display: none;
+  }
+
+  .masquerade-dock__exit-label {
+    display: none;
+  }
+
+  .masquerade-dock__exit-short {
+    display: inline;
+  }
+
+  .masquerade-dock__exit {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+}

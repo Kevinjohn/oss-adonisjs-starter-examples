@@ -50,10 +50,8 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       await operatorPage.goto('/masquerade/accounts')
       await operatorPage.getByLabel('Access').selectOption('view')
       await operatorPage.getByRole('button', { name: 'Act as target@example.test' }).click()
-      const viewBanner = operatorPage
-        .getByRole('status')
-        .filter({ hasText: 'You are viewing as account' })
-      await viewBanner.getByText('Access: View only.', { exact: false }).waitFor()
+      const viewBar = operatorPage.getByRole('region', { name: 'Masquerade mode active' })
+      await viewBar.getByText('View only', { exact: false }).waitFor()
       const formCsrf = await operatorPage
         .locator('input[name="_csrf"]')
         .first()
@@ -129,9 +127,8 @@ test.group('masquerade write boundaries across live browser contexts', (group) =
       await operatorPage.getByLabel('Access').selectOption('edit')
       await operatorPage.getByRole('button', { name: 'Act as target@example.test' }).click()
       await operatorPage
-        .getByRole('status')
-        .filter({ hasText: 'You are viewing as account' })
-        .getByText('Access: Can edit.', { exact: false })
+        .getByRole('region', { name: 'Masquerade mode active' })
+        .getByText('Can edit', { exact: false })
         .waitFor()
       await operatorPage.goto(teamPath)
       await operatorPage.getByLabel('Team name').fill('Target renamed team')

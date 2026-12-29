@@ -100,6 +100,74 @@ React and Vue use the same session guards and blocker as Hypermedia. The [API co
 
 The integration tests exercise this recipe in [API](../../apps/api/tests/functional/masquerade_account_blocker.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/masquerade_account_blocker.spec.ts), [React](../../apps/inertia-react/tests/functional/masquerade_account_blocker.spec.ts) and [Vue](../../apps/inertia-vue/tests/functional/masquerade_account_blocker.spec.ts).
 
+## Configure the masquerade bar
+
+When an operator acts as another account, the apps display the active session in one of three ways.
+
+1. **Built-in bar.** [Hypermedia](../../apps/hypermedia/config/masquerade.ts) uses the package's
+   default bar on authenticated HTML pages. The package inserts it automatically. Choose **Exit**
+   to end the session and return to the accounts page.
+2. **Custom bar.** Restart Hypermedia from `apps/hypermedia` with
+   `MASQUERADE_BAR_SOURCE=resources/masquerade_bar pnpm dev`. The app passes that folder to
+   `bar.source`. Its [HTML, CSS and JavaScript](../../apps/hypermedia/resources/masquerade_bar)
+   provide a neutral bar that inherits the app's light and dark theme variables. The `metaFiles`
+   setting below includes the folder in production builds. Unset the variable and restart the app
+   to restore the default bar.
+3. **Automatic bar disabled.** [Inertia React](../../apps/inertia-react/config/masquerade.ts),
+   [Inertia Vue](../../apps/inertia-vue/config/masquerade.ts) and the
+   [React starter](../../starters/inertia-react/config/masquerade.ts) set `bar: false` because
+   they render their own banners from shared props. The [API](../../apps/api/config/masquerade.ts)
+   also disables the bar because it serves JSON.
+
+![Default floating masquerade dock with a red glow pinned to the bottom of the Hypermedia dashboard.](../assets/masquerade-bar/default_bar.png)
+
+_The default bar appears when `MASQUERADE_BAR_SOURCE` is unset._
+
+![Custom ShadCN-styled floating dock masquerade bar in light mode using bar.source.](../assets/masquerade-bar/custom_bar_light.png)
+
+_Custom `bar.source` override (`MASQUERADE_BAR_SOURCE=resources/masquerade_bar`) in light mode._
+
+![Custom ShadCN-styled floating dock masquerade bar in dark mode inheriting app theme tokens.](../assets/masquerade-bar/custom_bar_dark.png)
+
+_The same custom bar automatically adapts to dark mode via the app's CSS custom properties._
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/hypermedia/config/masquerade.ts -->
+```ts
+  bar: {
+    describeTarget: ({ target, targetId }) =>
+      target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    redirectAfterStop: '/masquerade/accounts',
+    ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
+  },
+```
+
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/hypermedia/adonisrc.ts -->
+```ts
+    {
+      pattern: 'resources/masquerade_bar/**',
+      reloadServer: false,
+    },
+```
+
+<!-- prettier-ignore-end -->
+
+<!-- prettier-ignore-start -->
+
+<!-- source: apps/inertia-react/config/masquerade.ts -->
+```ts
+  // Turn off automatic HTML bar injection because this Inertia React app renders its own
+  // framework-native MasqueradeBanner component from shared props.
+  bar: false,
+```
+
+<!-- prettier-ignore-end -->
+
 ## Replay the schema
 
 Each example creates the modes and events tables in separate migrations using the Masquerade v1
