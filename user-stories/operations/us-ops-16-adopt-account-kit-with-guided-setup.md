@@ -2,17 +2,17 @@
 
 As an AdonisJS app operator, I want to preview and apply Account Kit setup choices so that I can add account services to an existing app while reviewing the generated changes first.
 
-**Status:** Operator; source-reviewed against Account Kit v0.17.3, not runtime-tested here.
+**Status:** Operator; source-reviewed against Account Kit v0.18.2, not runtime-tested here.
 **Access:** App operator with the Account Kit package, its Ace commands registered, TypeScript 5.9.3 or newer 5.x (or 6.0.3 or newer 6.x), and access to the application files. A reconfiguration can also require the booted app and database for the read-only login-method inventory.
 **Entry:** From the app root, run `node ace account-kit:setup`; provide choices interactively, or use `--input=choices.json` for typed noninteractive choices.
-**Documentation:** [Guided setup and its prerequisites](../../docs/cookbook/adopt-in-existing-app.md#guided-setup-or-application-owned-wiring) and the [pinned Account Kit setup guide](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/docs/guide/setup.md#run-setup).
-**Source:** [Account Kit v0.17.3 `SetupAccountKit.run`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/setup.ts), [`inspectSetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/inspect.ts), [`planParsedSetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/plan.ts), and [`applySetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/apply.ts).
-**Coverage:** [Starter setup-preview check](../../src/starter_test.ts), [starter test assertions](../../tests/tooling/starter_test.spec.ts), and [pinned setup command tests](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/tests/setup_command.spec.ts).
+**Documentation:** [Guided setup and its prerequisites](../../docs/cookbook/adopt-in-existing-app.md#guided-setup-or-application-owned-wiring) and the [pinned Account Kit setup guide](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/docs/guide/setup.md#run-setup).
+**Source:** [Account Kit v0.18.2 `SetupAccountKit.run`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/commands/setup.ts), [`inspectSetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/inspect.ts), [`planParsedSetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/plan.ts), and [`applySetup`](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/apply.ts).
+**Coverage:** [Starter setup-preview check](../../src/starter_test.ts), [starter test assertions](../../tests/tooling/starter_test.spec.ts), and [pinned setup command tests](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/tests/setup_command.spec.ts).
 
 ## Acceptance criteria
 
 - Account Kit and the limiter are installed, `@kevinjohn/adonisjs-account-kit/commands` is registered in `adonisrc.ts`, and the selected authentication guard and user model are available for inspection. Setup reads application sources without evaluating application configuration. A guard provider imported from another module may need its user model checked by the operator.
-- The operator chooses a session guard for a browser app or an access-token guard for an API app. `managed` is the default setup mode and offers endpoint groups. `services` skips the endpoint-group choices and clears the managed groups. The complete choice fields and generated-file list are in the [pinned setup choices reference](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/docs/reference/setup-choices.md).
+- The operator chooses a session guard for a browser app or an access-token guard for an API app. `managed` is the default setup mode and offers endpoint groups. `services` skips the endpoint-group choices and clears the managed groups. The complete choice fields and generated-file list are in the [pinned setup choices reference](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/docs/reference/setup-choices.md).
 - The default invocation previews and writes nothing. Interactive prompts are used only when `--input` and `--check` are absent; a noninteractive invocation needs `--input` or `--check`. A valid saved choice file seeds a later interactive run. `--input` reads that JSON file without prompting.
 - `--apply` applies the whole plan only when diagnostics contain no errors and generated-file conflicts are absent. An existing `config/account_kit.ts` blocks first-time guided takeover. On reconfiguration, setup updates only files it can identify as setup-owned; an owner-edited generated file is reported as a conflict and kept unchanged. On an existing installation, setup also checks the live login methods; unavailable inventory or affected accounts can block retirement changes.
 - `--check` reads `config/account_kit_setup.json`, writes nothing, and returns a failing exit status when configuration readiness is invalid. It cannot be combined with `--apply` or `--input`.
@@ -52,7 +52,7 @@ flowchart TD
 
 ## Code flow
 
-Scope: Account Kit v0.17.3 CLI inspection, planning, and publication. Package internals are pinned to tag `v0.17.3` (commit `1057020503e4035a7d70e6318c05027206b6a120`).
+Scope: Account Kit v0.18.2 CLI inspection, planning, and publication. Package internals are pinned to tag `v0.18.2` (commit `4deb21c479db1ebfda636298443cd5f1203ee607`).
 
 ```mermaid
 flowchart TD
@@ -74,4 +74,4 @@ flowchart TD
     M -->|Partial publication| P["Report written paths and retain pending choices for retry"]
 ```
 
-**Code references:** [v0.17.3 setup command](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/commands/setup.ts) (`#mode`, `#loadChoices`, `#readRetirementInventory`, `run`), [static inspector](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/inspect.ts) (`inspectSetup`), [planner](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/plan.ts) (`planParsedSetup`), [publisher](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/src/setup/apply.ts) (`applySetup`), [setup guide](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.17.3/docs/guide/setup.md), [local starter preview](../../src/starter_test.ts), and [local setup-preview assertions](../../tests/tooling/starter_test.spec.ts).
+**Code references:** [v0.18.2 setup command](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/commands/setup.ts) (`#mode`, `#loadChoices`, `#readRetirementInventory`, `run`), [static inspector](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/inspect.ts) (`inspectSetup`), [planner](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/plan.ts) (`planParsedSetup`), [publisher](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/src/setup/apply.ts) (`applySetup`), [setup guide](https://github.com/Kevinjohn/oss-adonisjs-account-kit/blob/v0.18.2/docs/guide/setup.md), [local starter preview](../../src/starter_test.ts), and [local setup-preview assertions](../../tests/tooling/starter_test.spec.ts).

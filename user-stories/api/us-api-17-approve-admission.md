@@ -14,7 +14,7 @@ As an admitted API instance owner, I want to approve a selected account's admiss
 - `id` must be a canonical positive decimal safe-integer user ID, with source spelling no longer than 64 characters. The request supplies no actor ID or approval status body.
 - `AdmissionsController.approve` reads an `AdmissionActorInput` from the raw auth/session context through `readAdmissionActor`, then passes that credential-backed actor and route ID to `AdmissionDecisionService.apply`. The service validates the target and calls `admission.approve({ ...actor, userId })`; the actor's `current({ trx })` rechecks the live session/token inside the decision transaction.
 - This changes the approval component only. Approval alone does not satisfy invitation/domain requirements.
-- Invalid ID, stale credential, owner-policy refusal, self-approval or invalid package transition is refused. This API configuration has no admission `onEvent` callback. If transaction cleanup fails after commit, the API can return HTTP 500 `E_ACCOUNT_KIT_POST_COMMIT` even though approval is stored; check the admission list before retrying. No user notification is sent.
+- Invalid ID, stale credential, owner-policy refusal, self-approval or invalid package transition is refused. After the decision commits, the configured admission `onEvent` callback attempts to record an audit event. If the audit write or transaction cleanup fails after commit, the API can return HTTP 500 `E_ACCOUNT_KIT_POST_COMMIT` even though approval is stored; check the admission list and audit log before retrying. No user email is sent.
 
 ## User flow
 
@@ -25,7 +25,7 @@ flowchart TD
     B -->|Yes| D["Approval commits"]
     D --> E{"API acknowledgement returned?"}
     E -->|Yes| F["Receive target userId and approval"]
-    E -->|Post-commit error| G["Refresh the owner admission list before retrying"]
+    E -->|Post-commit error| G["Check the admission list and audit log before retrying"]
     F --> H["Subject reads status; protected data evaluates complete admission"]
 ```
 
@@ -46,9 +46,10 @@ flowchart TD
     H -->|Yes| J{"Actor, owner policy, subject and approval transition accepted?"}
     J -->|No| I
     J -->|Yes| K["applyTransition writes approval and transaction commits"]
-    K --> L{"Post-commit cleanup succeeded?"}
-    L -->|No| M["Return 500 E_ACCOUNT_KIT_POST_COMMIT; approval remains stored"]
-    L -->|Yes| N["No onEvent callback is configured; return userId and approval"]
+    K --> P["withAdmissionNotification calls onEvent even after a confirmed commit with a cleanup fault"]
+    P --> L{"Both auditLog.record and transaction cleanup succeeded?"}
+    L -->|No| M["Map E_ADMISSION_POST_COMMIT to HTTP 500 E_ACCOUNT_KIT_POST_COMMIT. The approval remains stored"]
+    L -->|Yes| N["Return userId and approval"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [AdmissionActorInput construction](../../apps/api/app/services/admission_actor.ts), [Decision service](../../apps/api/app/services/admission_decision_service.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts), [API error mapping](../../apps/api/app/exceptions/handler.ts), [Account Admission decision transaction](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.9.0/src/decisions.ts), [post-commit handling](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.9.0/src/events.ts).
+**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [AdmissionActorInput construction](../../apps/api/app/services/admission_actor.ts), [Decision service](../../apps/api/app/services/admission_decision_service.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts), [API error mapping](../../apps/api/app/exceptions/handler.ts), [Account Admission decision transaction](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.1/src/decisions.ts), [post-commit notification handling](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.1/src/notifications.ts).
