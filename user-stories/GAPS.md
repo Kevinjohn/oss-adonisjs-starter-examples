@@ -23,9 +23,9 @@ No other mismatch between a current capability and an explicit accepted product 
 - The operator chooser's 50-row list is the current starter behavior. The final start policy can refuse a candidate. The starter supplies no search or pagination contract.
 - A freshly generated app uses a private development mailbox. A production mailer, persistent database, host log redaction and audit retention are [deployment responsibilities](operations/us-ops-18-prepare-inertia-react-deployment.md). The fresh-scaffold smoke test exercises the starter's configured suites.
 
-## Remaining unverified details
+## Command verification
 
-- The catalogue records command output and exit codes where the operator stories quote them. The verification matrix reports the current command results.
+- The operator stories describe expected output and exit codes. Use the workflow results for the selected source revision to determine which commands ran.
 
 ## Browser journey boundaries
 
