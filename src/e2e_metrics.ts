@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { SandboxError } from './errors.ts'
 
 export function readTestCounts(output: string) {
   // Japa adds terminal colors when FORCE_COLOR is enabled.
@@ -16,6 +17,23 @@ export function readTestCounts(output: string) {
     totals.skipped += count('skipped') + count('todo')
   }
   if (found) return totals
+}
+
+// Validate each command separately, even when no matrix observer is collecting its output.
+export function collectTestResults(observe?: (chunk: string) => void) {
+  let output = ''
+  return {
+    onOutput(chunk: string) {
+      output += chunk
+      observe?.(chunk)
+    },
+    assertComplete(command: string) {
+      const counts = readTestCounts(output)
+      if (!counts?.passed || counts.cases !== counts.passed || counts.failed || counts.skipped) {
+        throw new SandboxError(`Incomplete test results for ${command}`)
+      }
+    },
+  }
 }
 
 export function readBrowserDiagnostics(path: string) {

@@ -55,7 +55,7 @@ pnpm test:app --kit api
 ```
 
 Each test command must report at least one passing test and no failed, skipped or pending tests.
-A missing test summary also fails the app check.
+Both `pnpm test:app` and `pnpm test:starter` fail if the test summary is missing or incomplete.
 
 The API check runs the default access-token suite followed by the session reference suite.
 The session run uses database-backed sessions. A separate admission run restricts admission

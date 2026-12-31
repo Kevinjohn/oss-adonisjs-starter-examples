@@ -95,6 +95,52 @@ test.group('starter smoke test', () => {
     )
   })
 
+  for (const [label, output] of [
+    ['skipped cases', 'Tests  77 passed, 1 skipped (78)\n'],
+    ['pending cases', 'Tests  1 passed, 1 todo (2)\n'],
+    ['an empty suite', 'Tests  0 passed (0)\n'],
+    ['a missing summary', 'Suite finished\n'],
+    ['inconsistent totals', 'Tests  1 passed (2)\n'],
+  ]) {
+    test(`standalone starter rejects ${label} after a successful command`, async ({ assert }) => {
+      const { runner } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+      const run = runner.run
+      let app = ''
+      runner.run = async (command, args, settings) => {
+        if (command !== 'pnpm' || args[0] !== 'test') return run(command, args, settings)
+        app = settings.cwd
+        assert.isTrue(existsSync(app))
+        settings.onOutput?.(output)
+      }
+      await assert.rejects(
+        () => testStarter({ root: '/repo', source, runner, createAdonisjs: 'x', log: () => {} }),
+        exactly('Incomplete test results for pnpm test')
+      )
+      assert.isNotEmpty(app)
+      assert.isFalse(existsSync(app), 'the scaffolded app is removed after rejection')
+    })
+  }
+
+  test('accepts a split summary and forwards each chunk to the matrix', async ({ assert }) => {
+    const { runner } = runnerWithPreview(JSON.stringify({ pillars, diagnostics: [] }))
+    const run = runner.run
+    const chunks = ['Tests  78 pass', 'ed (78)\n']
+    runner.run = async (command, args, settings) => {
+      if (command !== 'pnpm' || args[0] !== 'test') return run(command, args, settings)
+      for (const chunk of chunks) settings.onOutput?.(chunk)
+    }
+    const received: string[] = []
+    await testStarter({
+      root: '/repo',
+      source,
+      runner,
+      createAdonisjs: 'x',
+      log: () => {},
+      onTestOutput: (chunk) => received.push(chunk),
+    })
+    assert.deepEqual(received, chunks)
+  })
+
   test('fails when guided setup cannot read the guard or the user model', async ({ assert }) => {
     for (const stdout of [
       JSON.stringify({

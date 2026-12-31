@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Require complete test results for every standalone `pnpm test:app` run.
+- Require complete test results for standalone `pnpm test:app` and `pnpm test:starter` runs.
 
 ## v0.26.7
 
