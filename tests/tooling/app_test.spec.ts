@@ -231,6 +231,38 @@ test.group('test:app', (group) => {
     }
   })
 
+  test('standalone app checks reject incomplete results even when the command succeeds', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot)
+    for (const summary of [
+      'Tests  1 passed, 1 skipped (2)\n',
+      'Tests  1 passed, 1 todo (2)\n',
+      'Tests  0 passed (0)\n',
+      '',
+    ]) {
+      const { runner } = fakeRunner()
+      const run = runner.run
+      runner.run = async (command, args, settings) => {
+        if (args[0] === 'test') settings.onOutput?.(summary)
+        else await run(command, args, settings)
+      }
+      await assert.rejects(
+        () =>
+          testApp({
+            root: world.sandboxRoot,
+            kit: 'inertia-react',
+            installBrowsers: false,
+            runner,
+            waitForUrl: async () => {},
+            log: () => {},
+          }),
+        exactly('Incomplete test results for pnpm test')
+      )
+      assert.deepEqual(readdirSync(join(world.sandboxRoot, 'tmp/test-app')), [])
+    }
+  })
+
   test('keeps release matrix copies isolated from ambient PostgreSQL settings', async ({
     assert,
   }) => {
