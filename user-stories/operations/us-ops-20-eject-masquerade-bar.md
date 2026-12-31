@@ -2,12 +2,12 @@
 
 As an app operator, I want to copy the default Masquerade bar assets into my application so that I can customise the UI while retaining the package's starting point.
 
-**Status:** Operator; command is supplied by Masquerade 0.15.1.
+**Status:** Operator; command is supplied by Masquerade 0.15.2.
 **Access:** Operator running Ace from the application root with the package installed.
 **Entry:** `node ace masquerade:eject-bar [--dir=relative-path] [--force]`.
-**Documentation:** [Masquerade bar guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.1/docs/guide/masquerade-bar.md#point-to-your-own-html-css-and-js).
-**Source:** [Eject command](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.1/commands/eject_bar.ts), [default bar assets](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.15.1/src/http/bar).
-**Coverage:** [Ace command tests](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.1/tests/eject_bar_command.spec.ts), [package export tests](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.1/tests/package_exports.spec.ts).
+**Documentation:** [Masquerade bar guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/docs/guide/masquerade-bar.md#point-to-your-own-html-css-and-js).
+**Source:** [Eject command](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/commands/eject_bar.ts), [default bar assets](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.15.2/src/http/bar).
+**Coverage:** [Ace command tests](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/tests/eject_bar_command.spec.ts), [package export tests](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/tests/package_exports.spec.ts).
 
 ## Acceptance criteria
 
@@ -47,4 +47,4 @@ flowchart TD
     I -->|No| K["Print config and production metaFiles guidance"]
 ```
 
-**Code references:** [EjectBarCommand.run](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.1/commands/eject_bar.ts), [Hypermedia command registration](../../apps/hypermedia/adonisrc.ts), [API registration](../../apps/api/adonisrc.ts), [React registration](../../apps/inertia-react/adonisrc.ts), [Vue registration](../../apps/inertia-vue/adonisrc.ts), [starter registration](../../starters/inertia-react/adonisrc.ts), [Hypermedia bar config](../../apps/hypermedia/config/masquerade.ts), [API config](../../apps/api/config/masquerade.ts), [React config](../../apps/inertia-react/config/masquerade.ts), [Vue config](../../apps/inertia-vue/config/masquerade.ts), [starter config](../../starters/inertia-react/config/masquerade.ts).
+**Code references:** [EjectBarCommand.run](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.2/commands/eject_bar.ts), [Hypermedia command registration](../../apps/hypermedia/adonisrc.ts), [API registration](../../apps/api/adonisrc.ts), [React registration](../../apps/inertia-react/adonisrc.ts), [Vue registration](../../apps/inertia-vue/adonisrc.ts), [starter registration](../../starters/inertia-react/adonisrc.ts), [Hypermedia bar config](../../apps/hypermedia/config/masquerade.ts), [API config](../../apps/api/config/masquerade.ts), [React config](../../apps/inertia-react/config/masquerade.ts), [Vue config](../../apps/inertia-vue/config/masquerade.ts), [starter config](../../starters/inertia-react/config/masquerade.ts).
