@@ -2,7 +2,7 @@
 
 Journeys in the committed API, Hypermedia, Inertia React and Inertia Vue applications, the downloadable Inertia React starter, the linked cookbook examples, demo seeder and repository operator commands.
 
-The index covers 73 actions, including 7 added for the Inertia React starter and adoption. Source-reviewed availability is recorded separately from runtime tests. ‘New’ in COVERAGE means newly documented, not newly implemented.
+The index covers 74 actions, including the Inertia React starter, existing-app adoption and Masquerade bar customisation. Source-reviewed availability is recorded separately from runtime tests. ‘New’ in COVERAGE means newly documented, not newly implemented.
 
 ## Index
 
@@ -81,6 +81,7 @@ The index covers 73 actions, including 7 added for the Inertia React starter and
 | [US-OPS-17 — Adopt Account Kit with host-owned wiring](operations/us-ops-17-adopt-account-kit-with-host-owned-wiring.md) | add Account Kit while keeping the host integration                                                                   | App maintainer controlling the app’s configuration, routes and services.                                                                                                                                                                                          | Operator |
 | [US-OPS-18 — Prepare a scaffold for production](operations/us-ops-18-prepare-inertia-react-deployment.md)                | configure and deploy a generated app                                                                                 | Operator controlling production mail, database, environment, logging and scheduling.                                                                                                                                                                              | Operator |
 | [US-OPS-19 — Read a starter account email locally](operations/us-ops-19-read-starter-development-mail.md)                | read a local account email preview                                                                                   | Developer with access to the generated app’s private development mailbox.                                                                                                                                                                                         | Operator |
+| [US-OPS-20 — Eject the default Masquerade bar for customisation](operations/us-ops-20-eject-masquerade-bar.md)           | copy the default bar assets into the app and configure them for customisation                                        | App operator running Ace from the application root with Masquerade installed.                                                                                                                                                                                     | Operator |
 
 ## Catalogue records
 

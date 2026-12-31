@@ -2,6 +2,7 @@
 
 ## Reconciled source decisions
 
+- Standalone app and starter verification require complete test results. A successful command exit is insufficient when the Japa summary is missing or incomplete; suites with no passing cases, failures, skipped cases or pending cases are rejected. This operator contract is recorded in [US-OPS-05](operations/us-ops-05-test-kit.md), [US-OPS-08](operations/us-ops-08-validate-contribution.md) and [US-OPS-15](operations/us-ops-15-verify-inertia-react-starter.md). The source and regression tests are linked from the [catalogue source baseline](REFERENCE.md#source-baseline-and-scope).
 - The [root README](../README.md) records ownership and release guidance: cookbook and app changes belong in Starter Examples, while package implementation and package checks belong in their respective repositories.
 - [Masquerade with Access Control](../docs/cookbook/masquerade-with-access-control.md) documents the implemented effective-account team routes, target permission checks, editable rename marker, and raw-actor invitation boundary. [Soft-delete with Account Kit](../docs/cookbook/soft-delete-with-account-kit.md) documents self-deletion and configured admin recovery.
 
@@ -22,9 +23,9 @@ No other mismatch between a current capability and an explicit accepted product 
 - The operator chooser's 50-row list is the current starter behavior. The final start policy can refuse a candidate. The starter supplies no search or pagination contract.
 - A freshly generated app uses a private development mailbox. A production mailer, persistent database, host log redaction and audit retention are [deployment responsibilities](operations/us-ops-18-prepare-inertia-react-deployment.md). The fresh-scaffold smoke test exercises the starter's configured suites.
 
-## Remaining unverified details
+## Command verification
 
-- The catalogue records command output and exit codes where the operator stories quote them. The verification matrix reports the current command results.
+- The operator stories describe expected output and exit codes. Use the workflow results for the selected source revision to determine which commands ran.
 
 ## Browser journey boundaries
 
