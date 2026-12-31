@@ -27,6 +27,9 @@ export function fakeRunner(outputs: Record<string, CommandOutput> = {}) {
     async run(command, args, options) {
       calls.push({ command, args, ...options })
       const { cwd } = options
+      if (args[0] === 'test' || args[0] === 'test:session') {
+        options.onOutput?.('Tests  1 passed (1)\n')
+      }
       if (args[0] === 'install') {
         write(join(cwd, 'node_modules/.modules.yaml'), 'installed\n')
         if (!args.includes('--frozen-lockfile') || !existsSync(join(cwd, 'pnpm-lock.yaml'))) {

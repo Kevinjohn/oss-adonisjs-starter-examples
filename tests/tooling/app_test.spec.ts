@@ -211,8 +211,8 @@ test.group('test:app', (group) => {
       const run = runner.run
       const summaries = ['Tests  5 passed (5)\n', 'Tests  2 passed (2)\n', last]
       runner.run = async (command, args, settings) => {
-        await run(command, args, settings)
-        settings.onOutput?.(summaries.shift()!)
+        if (settings.onOutput) settings.onOutput(summaries.shift()!)
+        else await run(command, args, settings)
       }
       await assert.rejects(
         () =>
@@ -228,6 +228,38 @@ test.group('test:app', (group) => {
         exactly('Incomplete test results for pnpm test --files=tests/functional/admission.spec.ts')
       )
       assert.isEmpty(summaries)
+    }
+  })
+
+  test('standalone app checks reject incomplete results even when the command succeeds', async ({
+    assert,
+  }) => {
+    writeApp(world.sandboxRoot)
+    for (const summary of [
+      'Tests  1 passed, 1 skipped (2)\n',
+      'Tests  1 passed, 1 todo (2)\n',
+      'Tests  0 passed (0)\n',
+      '',
+    ]) {
+      const { runner } = fakeRunner()
+      const run = runner.run
+      runner.run = async (command, args, settings) => {
+        if (args[0] === 'test') settings.onOutput?.(summary)
+        else await run(command, args, settings)
+      }
+      await assert.rejects(
+        () =>
+          testApp({
+            root: world.sandboxRoot,
+            kit: 'inertia-react',
+            installBrowsers: false,
+            runner,
+            waitForUrl: async () => {},
+            log: () => {},
+          }),
+        exactly('Incomplete test results for pnpm test')
+      )
+      assert.deepEqual(readdirSync(join(world.sandboxRoot, 'tmp/test-app')), [])
     }
   })
 
