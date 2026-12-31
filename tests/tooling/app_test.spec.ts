@@ -211,8 +211,8 @@ test.group('test:app', (group) => {
       const run = runner.run
       const summaries = ['Tests  5 passed (5)\n', 'Tests  2 passed (2)\n', last]
       runner.run = async (command, args, settings) => {
-        await run(command, args, settings)
-        settings.onOutput?.(summaries.shift()!)
+        if (settings.onOutput) settings.onOutput(summaries.shift()!)
+        else await run(command, args, settings)
       }
       await assert.rejects(
         () =>

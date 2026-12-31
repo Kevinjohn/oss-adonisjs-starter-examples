@@ -244,21 +244,16 @@ export async function testApp(
 
     const runSuite = async (args: string[], profile: NodeJS.ProcessEnv = {}) => {
       let output = ''
-      const observe = options.onTestOutput
       await run('pnpm', args, {
         env: { ...env, ...database, ...profile },
-        onOutput:
-          observe &&
-          ((chunk) => {
-            output += chunk
-            observe(chunk)
-          }),
+        onOutput(chunk) {
+          output += chunk
+          options.onTestOutput?.(chunk)
+        },
       })
-      if (observe) {
-        const counts = readTestCounts(output)
-        if (!counts?.passed || counts.cases !== counts.passed || counts.failed || counts.skipped) {
-          throw new SandboxError(`Incomplete test results for pnpm ${args.join(' ')}`)
-        }
+      const counts = readTestCounts(output)
+      if (!counts?.passed || counts.cases !== counts.passed || counts.failed || counts.skipped) {
+        throw new SandboxError(`Incomplete test results for pnpm ${args.join(' ')}`)
       }
     }
     await runSuite(['test'])

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Require complete test results for every standalone `pnpm test:app` run.
+
 ## v0.26.7
 
 - Use Account Kit 0.18.2, Access Control 0.11.2, Account Admission 0.12.1, Confirm Action with
