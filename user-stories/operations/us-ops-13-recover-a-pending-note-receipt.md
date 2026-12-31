@@ -7,7 +7,7 @@ original bearer request can finish.
 **Access:** API operator with a migrated SQLite or PostgreSQL database and control of affected traffic and jobs.
 **Entry:** From `apps/api`, open `node ace repl` after confirming the orphan.
 **Documentation:** [Request deduplication cookbook](../../docs/cookbook/duplicate-request-guard.md#recover-an-orphaned-pending-receipt).
-**Source:** [Request Deduplication 0.11.5](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.5/src/receipts.ts), [notes controller](../../apps/api/app/controllers/notes_controller.ts).
+**Source:** [Request Deduplication 0.11.6](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.6/src/receipts.ts), [notes controller](../../apps/api/app/controllers/notes_controller.ts).
 **Coverage:** [API notes integration test](../../apps/api/tests/functional/notes.spec.ts).
 
 ## Acceptance criteria
@@ -50,4 +50,4 @@ flowchart TD
     H --> I["Matching replay returns the stored note ID"]
 ```
 
-**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.5/src/receipts.ts), [API note routes](../../apps/api/start/notes_routes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).
+**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.6/src/receipts.ts), [API note routes](../../apps/api/start/notes_routes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).

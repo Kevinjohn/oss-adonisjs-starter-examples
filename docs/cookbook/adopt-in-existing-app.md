@@ -19,12 +19,12 @@ package's README explains its options and what the command writes.
 node ace add @adonisjs/limiter
 node ace add @adonisjs/bouncer
 pnpm add \
-  https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.2/kevinjohn-adonisjs-account-kit-0.18.2.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.11.2/kevinjohn-adonisjs-access-control-0.11.2.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.15.1/kevinjohn-adonisjs-masquerade-0.15.1.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.6/kevinjohn-adonisjs-confirm-action-with-password-0.13.6.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.8/kevinjohn-adonisjs-lucid-soft-delete-0.9.8.tgz \
-  https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.9.0/kevinjohn-adonisjs-origin-guard-0.9.0.tgz
+  https://github.com/Kevinjohn/oss-adonisjs-account-kit/releases/download/v0.18.3/kevinjohn-adonisjs-account-kit-0.18.3.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-access-control/releases/download/v0.11.3/kevinjohn-adonisjs-access-control-0.11.3.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-masquerade/releases/download/v0.15.2/kevinjohn-adonisjs-masquerade-0.15.2.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/releases/download/v0.13.7/kevinjohn-adonisjs-confirm-action-with-password-0.13.7.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/releases/download/v0.9.9/kevinjohn-adonisjs-lucid-soft-delete-0.9.9.tgz \
+  https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.9.1/kevinjohn-adonisjs-origin-guard-0.9.1.tgz
 node ace configure @kevinjohn/adonisjs-account-kit
 node ace configure @kevinjohn/adonisjs-access-control --scope-table=teams
 node ace configure @kevinjohn/adonisjs-masquerade --namespace=my_app --guard=web
