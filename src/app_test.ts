@@ -18,7 +18,7 @@ import {
   createCommandEnvironment,
 } from './command_runner.ts'
 import { SandboxError } from './errors.ts'
-import { readBrowserDiagnostics, readTestCounts } from './e2e_metrics.ts'
+import { collectTestResults, readBrowserDiagnostics } from './e2e_metrics.ts'
 import { requireOwnWorkspace } from './own_workspace.ts'
 import { SUPPORTED_KITS } from './kits.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
@@ -243,18 +243,12 @@ export async function testApp(
     }
 
     const runSuite = async (args: string[], profile: NodeJS.ProcessEnv = {}) => {
-      let output = ''
+      const results = collectTestResults(options.onTestOutput)
       await run('pnpm', args, {
         env: { ...env, ...database, ...profile },
-        onOutput(chunk) {
-          output += chunk
-          options.onTestOutput?.(chunk)
-        },
+        onOutput: results.onOutput,
       })
-      const counts = readTestCounts(output)
-      if (!counts?.passed || counts.cases !== counts.passed || counts.failed || counts.skipped) {
-        throw new SandboxError(`Incomplete test results for pnpm ${args.join(' ')}`)
-      }
+      results.assertComplete(`pnpm ${args.join(' ')}`)
     }
     await runSuite(['test'])
     if (options.kit === 'api') {

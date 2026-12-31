@@ -14,6 +14,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { type CommandRunner, createCommandEnvironment } from './command_runner.ts'
+import { collectTestResults } from './e2e_metrics.ts'
 import { SandboxError } from './errors.ts'
 import { applyReleaseCandidates, type ReleaseCandidates } from './release_candidates.ts'
 import { type PreparedArchive, verifyInstalledArchives } from './archive_candidates.ts'
@@ -297,7 +298,9 @@ export async function testStarter(
     options.log(`account-kit:setup checked ${pillars.authentication} for ${pillars.user}`)
 
     for (const script of ['typecheck', 'lint', 'build']) await run('pnpm', [script])
-    await run('pnpm', ['test'], { onOutput: options.onTestOutput })
+    const results = collectTestResults(options.onTestOutput)
+    await run('pnpm', ['test'], { onOutput: results.onOutput })
+    results.assertComplete('pnpm test')
   } finally {
     process.off('SIGINT', onSignal)
     process.off('SIGTERM', onSignal)
