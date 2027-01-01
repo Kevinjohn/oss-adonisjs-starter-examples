@@ -96,7 +96,7 @@ router.use([
 
 Account Kit's stale browser session middleware clears browser state when the raw guard rejects an existing sign-in. It runs before Masquerade context so effective authentication starts with the cleaned session. Configure the raw and effective guards together in [browser auth configuration](../../apps/hypermedia/config/auth.ts).
 
-React and Vue use the same session guards and blocker as Hypermedia. The [API control routes](../../apps/api/start/routes/masquerade.ts) call `runtime.registerRoutes` on the Masquerade service with the raw bearer guard. Account management uses the raw guard and the API's `accountKitAccountBlocker` named middleware.
+React and Vue use the same session guards and blocker as Hypermedia. The [API control routes](../../apps/api/start/masquerade_routes.ts) call `runtime.registerRoutes` on the Masquerade service with the raw bearer guard. Account management uses the raw guard and the API's `accountKitAccountBlocker` named middleware.
 
 The integration tests exercise this recipe in [API](../../apps/api/tests/functional/masquerade_account_blocker.spec.ts), [Hypermedia](../../apps/hypermedia/tests/functional/masquerade_account_blocker.spec.ts), [React](../../apps/inertia-react/tests/functional/masquerade_account_blocker.spec.ts) and [Vue](../../apps/inertia-vue/tests/functional/masquerade_account_blocker.spec.ts).
 

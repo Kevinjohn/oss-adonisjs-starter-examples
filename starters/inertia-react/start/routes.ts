@@ -7,7 +7,6 @@
 |
 */
 
-import '#start/routes/masquerade'
 import '#start/routes/public'
 import '#start/routes/account'
 import '#start/routes/teams'
