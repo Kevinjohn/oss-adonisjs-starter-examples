@@ -6,7 +6,7 @@ As an API scope manager, I want to resend an existing invitation so that the rec
 **Access:** Raw authenticated verified account and invitation-management policy; blocker applies.
 **Entry:** `POST /api/v1/account/invitations/:id/resend`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Resend handler](../../apps/api/app/controllers/invitations_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [Resend handler](../../apps/api/app/controllers/invitations_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/account_invitations.spec.ts).
 
 ## Acceptance criteria
@@ -48,4 +48,4 @@ flowchart TD
     D -->|Recognized committed failure| F["response.accepted({ requested: true })"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Resend handler](../../apps/api/app/controllers/invitations_controller.ts), [Committed follow-up mapper](../../apps/api/app/services/committed_failure_diagnostic.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [Resend handler](../../apps/api/app/controllers/invitations_controller.ts), [Committed follow-up mapper](../../apps/api/app/services/committed_failure_diagnostic.ts).

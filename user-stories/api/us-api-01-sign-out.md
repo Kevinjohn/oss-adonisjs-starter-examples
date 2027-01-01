@@ -7,7 +7,7 @@ As an authenticated account holder, I want to end my current session or token so
 **Entry:** Browser kits and Inertia React starter: **Log out** submits `POST /logout`; API: `POST /api/v1/account/logout`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
 **Coverage:** [Starter logout during masquerade](../../starters/inertia-react/tests/functional/masquerade.spec.ts).
-**Source:** [API routes](../../apps/api/start/routes.ts), [API SessionController](../../apps/api/app/controllers/session_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [API SessionController](../../apps/api/app/controllers/session_controller.ts).
 
 ## Acceptance criteria
 
@@ -47,4 +47,4 @@ flowchart TD
     E --> G
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [API SessionController](../../apps/api/app/controllers/session_controller.ts), [AccessTokensController](../../apps/api/app/controllers/access_tokens_controller.ts), [Browser SessionController](../../apps/hypermedia/app/controllers/session_controller.ts), [API strategy](../../apps/api/app/services/auth_strategy.ts), [Starter form](../../starters/inertia-react/inertia/layouts/app.tsx), [starter raw route](../../starters/inertia-react/start/routes/account.ts), [starter sign-out controller](../../starters/inertia-react/app/controllers/session_controller.ts), [starter history flag consumer](../../starters/inertia-react/app/middleware/inertia_middleware.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [API SessionController](../../apps/api/app/controllers/session_controller.ts), [AccessTokensController](../../apps/api/app/controllers/access_tokens_controller.ts), [Browser SessionController](../../apps/hypermedia/app/controllers/session_controller.ts), [API strategy](../../apps/api/app/services/auth_strategy.ts), [Starter form](../../starters/inertia-react/inertia/layouts/app.tsx), [starter raw route](../../starters/inertia-react/start/routes/account.ts), [starter sign-out controller](../../starters/inertia-react/app/controllers/session_controller.ts), [starter history flag consumer](../../starters/inertia-react/app/middleware/inertia_middleware.ts).

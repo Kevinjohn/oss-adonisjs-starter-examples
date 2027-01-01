@@ -5,7 +5,7 @@ confirms their current password for a specific action, account and note body. Th
 the pending note through the durable confirmation inside the same transaction as the write.
 
 Each example enables Account Kit's `sessionManagement`, registers `PasswordConfirmationsProvider`,
-and imports `start/secure_note_routes.ts` from `start/routes.ts`. The route group uses the raw `web`
+and imports `start/routes/secure_note.ts` from `start/routes.ts`. The route group uses the raw `web`
 guard and the same Account Kit blocker as the host's password settings. The blocker rejects active
 masquerade before the controller runs. The native `ctx.auth.use('web').current()` provides Account
 Kit's sign-in handle; the confirmation remains bound to that account and registered session.
@@ -75,7 +75,7 @@ response cannot overwrite a newer pending row through session storage.
 See the implementation and browser journey for each UI:
 
 - [Hypermedia controller](../../apps/hypermedia/app/controllers/secure_notes_controller.ts),
-  [routes](../../apps/hypermedia/start/secure_note_routes.ts),
+  [routes](../../apps/hypermedia/start/routes/secure_note.ts),
   [session guard](../../apps/hypermedia/config/auth.ts),
   [page](../../apps/hypermedia/resources/views/pages/settings/secure_note.edge), and
   [journey test](../../apps/hypermedia/tests/browser/secure_note_journey.spec.ts)

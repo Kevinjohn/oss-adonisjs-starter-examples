@@ -6,7 +6,7 @@ As a new API social user, I want to supply registration details for a provider c
 **Access:** Valid continuation from the social callback; API public route has Account Kit blocker and registration throttle.
 **Entry:** `POST /api/v1/auth/oauth/registration`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [SocialAuthController.completeRegistration](../../apps/api/app/controllers/social_auth_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [SocialAuthController.completeRegistration](../../apps/api/app/controllers/social_auth_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference.spec.ts).
 
 ## Acceptance criteria
@@ -47,4 +47,4 @@ flowchart TD
     E --> G["Return safe user only if handoff redemption establishes session"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [SocialAuthController.completeRegistration](../../apps/api/app/controllers/social_auth_controller.ts), [Registration validator](../../apps/api/app/validators/user.ts), [Continuation storage](../../apps/api/app/services/social_browser_transaction.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [SocialAuthController.completeRegistration](../../apps/api/app/controllers/social_auth_controller.ts), [Registration validator](../../apps/api/app/validators/user.ts), [Continuation storage](../../apps/api/app/services/social_browser_transaction.ts).

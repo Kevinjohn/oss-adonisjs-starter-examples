@@ -6,7 +6,7 @@ As an account owner, I want to authenticate with my email and password so that l
 **Access:** Public login route; browser routes apply guest plus account blocker; the API public route applies its account blocker without guest middleware.
 **Entry:** Browser kits: `POST /login`; API: `POST /api/v1/auth/login`.
 **Documentation:** [Hypermedia authentication guide](../../apps/hypermedia/README.md#try-it).
-**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
+**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes/public.ts), [API routes](../../apps/api/start/routes/public.ts).
 **Coverage:** [Signup and login functional tests](../../apps/api/tests/functional/account_signup_login.spec.ts); these tests exercise source behavior, not this documentation change.
 
 ## Acceptance criteria
@@ -50,4 +50,4 @@ flowchart TD
     E -->|API| T["Return user and token or user and session according to strategy"]
 ```
 
-**Code references:** [Browser guard configuration](../../apps/hypermedia/config/auth.ts), [Browser Account Kit configuration](../../apps/hypermedia/config/account_kit.ts), [Hypermedia route](../../apps/hypermedia/start/routes.ts), [Hypermedia session controller](../../apps/hypermedia/app/controllers/session_controller.ts), [Hypermedia login validator](../../apps/hypermedia/app/validators/user.ts), [API route and strategy branch](../../apps/api/start/routes.ts), [API session controller](../../apps/api/app/controllers/session_controller.ts), [API token controller](../../apps/api/app/controllers/access_tokens_controller.ts), [API auth strategy](../../apps/api/app/services/auth_strategy.ts), [User model](../../apps/api/app/models/user.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/session_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/session_controller.ts).
+**Code references:** [Browser guard configuration](../../apps/hypermedia/config/auth.ts), [Browser Account Kit configuration](../../apps/hypermedia/config/account_kit.ts), [Hypermedia route](../../apps/hypermedia/start/routes/public.ts), [Hypermedia session controller](../../apps/hypermedia/app/controllers/session_controller.ts), [Hypermedia login validator](../../apps/hypermedia/app/validators/user.ts), [API route and strategy branch](../../apps/api/start/routes/public.ts), [API session controller](../../apps/api/app/controllers/session_controller.ts), [API token controller](../../apps/api/app/controllers/access_tokens_controller.ts), [API auth strategy](../../apps/api/app/services/auth_strategy.ts), [User model](../../apps/api/app/models/user.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/session_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/session_controller.ts).

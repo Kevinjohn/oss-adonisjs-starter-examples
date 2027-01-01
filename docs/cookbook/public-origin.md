@@ -11,8 +11,8 @@ Use the same origin for the browser entry point and `APP_URL`. See the
 [example middleware](../../apps/inertia-react/app/middleware/browser_write_origin_middleware.ts)
 and [starter middleware](../../starters/inertia-react/app/middleware/browser_write_origin_middleware.ts).
 
-The check is the `browserWriteOrigin` named middleware. Each routes file attaches it once, on the
-outer group that holds its routes, so it runs before their own middleware, as in the
+The check is the `browserWriteOrigin` named middleware. Each routes file attaches it on
+the outer groups that hold its routes, so it runs before their own middleware, as in the
 [starter's team routes](../../starters/inertia-react/start/routes/teams.ts).
 A [route test](../../starters/inertia-react/tests/functional/browser_write_origin.spec.ts) fails
 when a write route leaves it out.

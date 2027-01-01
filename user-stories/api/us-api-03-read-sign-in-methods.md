@@ -6,7 +6,7 @@ As an API account holder, I want to inspect my password and confirmed social met
 **Access:** Raw authenticated API account passing `accountAccess()`; active masquerade is blocked.
 **Entry:** `GET /api/v1/account/methods`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [AuthMethodsController](../../apps/api/app/controllers/auth_methods_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [AuthMethodsController](../../apps/api/app/controllers/auth_methods_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference.spec.ts).
 
 ## Acceptance criteria
@@ -36,4 +36,4 @@ flowchart TD
     D --> E["Map confirmed identities to id/provider and respond"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AuthMethodsController](../../apps/api/app/controllers/auth_methods_controller.ts), [Account gate](../../apps/api/app/middleware/account_access_middleware.ts), [Last-used hint](../../apps/api/app/services/last_used_method.ts), [Social configuration](../../apps/api/config/account_kit.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [AuthMethodsController](../../apps/api/app/controllers/auth_methods_controller.ts), [Account gate](../../apps/api/app/middleware/account_access_middleware.ts), [Last-used hint](../../apps/api/app/services/last_used_method.ts), [Social configuration](../../apps/api/config/account_kit.ts).

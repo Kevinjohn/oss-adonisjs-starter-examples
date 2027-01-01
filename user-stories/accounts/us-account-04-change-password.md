@@ -5,7 +5,7 @@ As a signed-in account owner, I want to replace my current password so that I ca
 **Status:** Current; source-reviewed account operation, not runtime-tested.
 **Access:** Authenticated raw account owner. Browser kits apply `AccountKitAccountBlocker`; API route applies the blocker and requires a verified account. API behavior follows its configured auth strategy.
 **Entry:** Browser kits: `POST /settings/password`; API: `POST /api/v1/account/password`.
-**Documentation:** [Hypermedia password settings](../../apps/hypermedia/resources/views/pages/settings/password.edge), [API account routes](../../apps/api/start/routes.ts).
+**Documentation:** [Hypermedia password settings](../../apps/hypermedia/resources/views/pages/settings/password.edge), [API account routes](../../apps/api/start/routes/account.ts).
 **Source:** [PasswordsController.update](../../apps/hypermedia/app/controllers/passwords_controller.ts), [AccountPasswordController.update](../../apps/api/app/controllers/account_password_controller.ts).
 **Coverage:** [API password-change tests](../../apps/api/tests/functional/account_password_change.spec.ts).
 
@@ -65,4 +65,4 @@ flowchart TD
     I --> K
 ```
 
-**Code references:** [Hypermedia handler](../../apps/hypermedia/app/controllers/passwords_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/account.ts), [shared form password rules](../../apps/hypermedia/app/validators/user.ts), [API handler](../../apps/api/app/controllers/account_password_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [API password limits](../../apps/api/app/validators/password.ts), [Hypermedia route](../../apps/hypermedia/start/routes.ts), [API route](../../apps/api/start/routes.ts), [Inertia React handler](../../apps/inertia-react/app/controllers/passwords_controller.ts), [Inertia Vue handler](../../apps/inertia-vue/app/controllers/passwords_controller.ts), [API tests](../../apps/api/tests/functional/account_password_change.spec.ts).
+**Code references:** [Hypermedia handler](../../apps/hypermedia/app/controllers/passwords_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/account.ts), [shared form password rules](../../apps/hypermedia/app/validators/user.ts), [API handler](../../apps/api/app/controllers/account_password_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [API password limits](../../apps/api/app/validators/password.ts), [Hypermedia route](../../apps/hypermedia/start/routes/account.ts), [API route](../../apps/api/start/routes/account.ts), [Inertia React handler](../../apps/inertia-react/app/controllers/passwords_controller.ts), [Inertia Vue handler](../../apps/inertia-vue/app/controllers/passwords_controller.ts), [API tests](../../apps/api/tests/functional/account_password_change.spec.ts).

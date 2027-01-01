@@ -6,7 +6,7 @@ As an API account holder, I want to link a provider after proving current-accoun
 **Access:** Current raw account plus suitable proof; public social route is blocked during masquerade.
 **Entry:** Begin `POST /api/v1/auth/oauth/:provider/redirect` with `intent: link`, then complete the provider callback.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Social handlers](../../apps/api/app/controllers/social_auth_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [Social handlers](../../apps/api/app/controllers/social_auth_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference_policy.spec.ts).
 
 ## Acceptance criteria
@@ -46,4 +46,4 @@ flowchart TD
     E --> F["Controller returns result; AuthMethodsController can list confirmed IDs"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Social handlers](../../apps/api/app/controllers/social_auth_controller.ts), [Current credential resolver](../../apps/api/app/services/social_request.ts), [Validators](../../apps/api/app/validators/social.ts), [Method read](../../apps/api/app/controllers/auth_methods_controller.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [Social handlers](../../apps/api/app/controllers/social_auth_controller.ts), [Current credential resolver](../../apps/api/app/services/social_request.ts), [Validators](../../apps/api/app/validators/social.ts), [Method read](../../apps/api/app/controllers/auth_methods_controller.ts).

@@ -20,7 +20,7 @@ Register this named middleware in the kernel so route groups can apply the Accou
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/account.ts -->
 ```ts
     router
       .group(() => {
@@ -44,12 +44,11 @@ Apply the blocker and raw `web` authentication to account settings and other Acc
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/account.ts -->
 ```ts
     // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
     router
       .post('logout', [controllers.Session, 'destroy'])
-      .as('session.destroy')
       .use([middleware.auth({ guards: ['web'] })])
 ```
 

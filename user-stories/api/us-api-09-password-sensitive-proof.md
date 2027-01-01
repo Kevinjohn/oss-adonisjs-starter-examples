@@ -6,7 +6,7 @@ As an API account holder, I want to obtain a password proof for a sensitive purp
 **Access:** Raw authenticated account passing accountAccess; blocker and actor-bound proof throttle apply.
 **Entry:** `POST /api/v1/account/social/proof`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Proof handler](../../apps/api/app/controllers/social_identities_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [Proof handler](../../apps/api/app/controllers/social_identities_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference_policy.spec.ts).
 
 ## Acceptance criteria
@@ -39,4 +39,4 @@ flowchart TD
     C --> D["Return proof and no-store response"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Proof handler](../../apps/api/app/controllers/social_identities_controller.ts), [Validator](../../apps/api/app/validators/social.ts), [Account input](../../apps/api/app/services/account_input.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [Proof handler](../../apps/api/app/controllers/social_identities_controller.ts), [Validator](../../apps/api/app/validators/social.ts), [Account input](../../apps/api/app/services/account_input.ts).

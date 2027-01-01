@@ -6,7 +6,7 @@ As an eligible signed-in account holder, I want to create a team and become its 
 **Access:** Browser: verified account on the raw `web` guard, outside masquerade; API: selected account guard and admitted-account middleware. The account-kit blocker applies.
 **Entry:** Browser kits: `POST /teams`; API: `POST /api/v1/teams`.
 **Documentation:** [Hypermedia team list](../../apps/hypermedia/resources/views/pages/teams/index.edge).
-**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
+**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes/teams.ts), [API routes](../../apps/api/start/routes/teams.ts).
 **Coverage:** [Team functional tests](../../apps/api/tests/functional/teams.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
 
 ## Acceptance criteria
@@ -45,4 +45,4 @@ flowchart TD
     F --> G["Commit and redirect browser / return API 201"]
 ```
 
-**Code references:** [Hypermedia route and guards](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/team.ts), [API route and guards](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).
+**Code references:** [Hypermedia route and guards](../../apps/hypermedia/start/routes/teams.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/team.ts), [API route and guards](../../apps/api/start/routes/teams.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).

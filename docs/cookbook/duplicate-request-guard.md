@@ -9,14 +9,12 @@ The starter apps use `@kevinjohn/adonisjs-request-deduplication` to make a creat
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/notes_routes.ts -->
+<!-- source: apps/hypermedia/start/routes/notes.ts -->
 ```ts
 router
   .group(() => {
-    router.get('/notes', [() => import('#controllers/notes_controller'), 'index']).as('notes.index')
-    router
-      .post('/notes', [() => import('#controllers/notes_controller'), 'store'])
-      .as('notes.store')
+    router.get('/notes', [controllers.Notes, 'index'])
+    router.post('/notes', [controllers.Notes, 'store'])
   })
   .use([
     middleware.browserWriteOrigin(),
@@ -27,7 +25,7 @@ router
 
 <!-- prettier-ignore-end -->
 
-The API app uses the selected raw guard and applies its admission and Account Kit checks in [its route module](../../apps/api/start/notes_routes.ts). Browser routes use raw `web` authentication with the Account Kit blocker; they reject active masquerade and keep notes owned by the raw account. Browser writes still pass through the host's CSRF middleware.
+The API app uses the selected raw guard and applies its admission and Account Kit checks in [its route module](../../apps/api/start/routes/notes.ts). Browser routes use raw `web` authentication with the Account Kit blocker; they reject active masquerade and keep notes owned by the raw account. Browser writes still pass through the host's CSRF middleware.
 
 ## Execute the command
 

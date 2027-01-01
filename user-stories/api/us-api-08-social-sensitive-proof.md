@@ -6,7 +6,7 @@ As an API account holder, I want to reauthenticate with a linked provider for on
 **Access:** Current raw account and appropriate linked provider; Account Kit blocker and social begin/callback throttle apply.
 **Entry:** Begin social redirect with `intent: reauth` and `purpose`, then complete the provider callback.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Social flow controller](../../apps/api/app/controllers/social_auth_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [Social flow controller](../../apps/api/app/controllers/social_auth_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference_policy.spec.ts).
 
 ## Acceptance criteria
@@ -38,4 +38,4 @@ flowchart TD
     E --> F["Return proof outcome to caller"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Social flow controller](../../apps/api/app/controllers/social_auth_controller.ts), [Sensitive-purpose enum](../../apps/api/app/validators/social.ts), [Current raw input](../../apps/api/app/services/social_request.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [Social flow controller](../../apps/api/app/controllers/social_auth_controller.ts), [Sensitive-purpose enum](../../apps/api/app/validators/social.ts), [Current raw input](../../apps/api/app/services/social_request.ts).

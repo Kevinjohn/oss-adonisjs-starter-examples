@@ -6,7 +6,7 @@ As an admitted API account holder, I want to access the protected-data sample so
 **Access:** Raw authenticated account passing admittedAccount; the example rejects unmet invitation/approval/domain requirements and account restrictions.
 **Entry:** `GET /api/v1/reports`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [ReportsController](../../apps/api/app/controllers/reports_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/reports.ts), [ReportsController](../../apps/api/app/controllers/reports_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/admission.spec.ts).
 
 ## Acceptance criteria
@@ -36,4 +36,4 @@ flowchart TD
     D --> E["response.ok({ reports: [] })"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [ReportsController](../../apps/api/app/controllers/reports_controller.ts), [AdmittedAccountMiddleware](../../apps/api/app/middleware/admitted_account_middleware.ts), [Admission config](../../apps/api/config/admission.ts), [Selected guard](../../apps/api/app/services/auth_strategy.ts).
+**Code references:** [API routes](../../apps/api/start/routes/reports.ts), [ReportsController](../../apps/api/app/controllers/reports_controller.ts), [AdmittedAccountMiddleware](../../apps/api/app/middleware/admitted_account_middleware.ts), [Admission config](../../apps/api/config/admission.ts), [Selected guard](../../apps/api/app/services/auth_strategy.ts).

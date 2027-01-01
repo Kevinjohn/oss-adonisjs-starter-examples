@@ -6,7 +6,7 @@ As a team member, I want to open a team I belong to so that I can see its name, 
 **Access:** Browser kits check the verified raw sign-in and resolve membership for the effective account. The API combined example uses access tokens and requires an admitted account; its test harness can exercise a raw-`web` session branch that is not a supported mixed-transport host configuration. All routes scope membership before the controller.
 **Entry:** Browser kits: `GET /teams/:scopeId`; API: `GET /api/v1/teams/:scopeId`.
 **Documentation:** [Masquerade and team scope guide](../../docs/cookbook/masquerade-with-access-control.md#resolve-team-membership-for-the-effective-account).
-**Source:** [Hypermedia team routes](../../apps/hypermedia/start/routes.ts), [API team routes](../../apps/api/start/routes.ts).
+**Source:** [Hypermedia team routes](../../apps/hypermedia/start/routes/teams.ts), [API team routes](../../apps/api/start/routes/teams.ts).
 **Coverage:** [Team functional tests](../../apps/api/tests/functional/teams.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
 
 ## Acceptance criteria
@@ -47,4 +47,4 @@ flowchart TD
     H -->|API| J["Return team id, name, and scoped membership payload"]
 ```
 
-**Code references:** [Hypermedia team routes](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [API team routes and strategy guard](../../apps/api/start/routes.ts), [API strategy selection](../../apps/api/app/services/auth_strategy.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [Masquerade access-control guide](../../docs/cookbook/masquerade-with-access-control.md), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).
+**Code references:** [Hypermedia team routes](../../apps/hypermedia/start/routes/teams.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [API team routes and strategy guard](../../apps/api/start/routes/teams.ts), [API strategy selection](../../apps/api/app/services/auth_strategy.ts), [API controller](../../apps/api/app/controllers/teams_controller.ts), [Masquerade access-control guide](../../docs/cookbook/masquerade-with-access-control.md), [Team functional tests](../../apps/api/tests/functional/teams.spec.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/teams_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/teams_controller.ts).

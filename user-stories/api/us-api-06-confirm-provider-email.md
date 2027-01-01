@@ -6,7 +6,7 @@ As an API social user, I want to continue provider confirmation using an emailed
 **Access:** API configured provider and valid verification token; no credential is granted merely by opening the token entry.
 **Entry:** `GET /api/v1/auth/social-verification/:token`, then `POST /api/v1/auth/oauth/:provider/confirm` and the provider callback.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Verification and confirm handlers](../../apps/api/app/controllers/social_auth_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [Verification and confirm handlers](../../apps/api/app/controllers/social_auth_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference.spec.ts).
 
 ## Acceptance criteria
@@ -47,4 +47,4 @@ flowchart TD
     F --> G["SocialAuthController.callback and finishCallback handle confirmation result"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Verification and confirm handlers](../../apps/api/app/controllers/social_auth_controller.ts), [Confirm/callback validator](../../apps/api/app/validators/social.ts), [Provider exchange](../../apps/api/app/services/social_provider.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [Verification and confirm handlers](../../apps/api/app/controllers/social_auth_controller.ts), [Confirm/callback validator](../../apps/api/app/validators/social.ts), [Provider exchange](../../apps/api/app/services/social_provider.ts).
