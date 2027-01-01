@@ -82,7 +82,9 @@ test.group('browser write origin checks', (group) => {
     ]) {
       const denied = await session.request(path, form, 'POST', headers)
       assert.equal(denied.status, 403)
-      assert.deepEqual(await denied.json(), { error: 'Cross-site request rejected.' })
+      assert.deepEqual(await denied.json(), {
+        errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+      })
     }
     await db.assertHas('users', { id: user.id, full_name: 'Original Name' })
 

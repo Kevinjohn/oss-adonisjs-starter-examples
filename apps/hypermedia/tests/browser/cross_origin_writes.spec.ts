@@ -79,7 +79,9 @@ test.group('cross-origin browser writes', (group) => {
       await page.getByRole('button', { name: 'Submit cross-origin form' }).click()
       const formResponse = await formResponsePromise
       assert.equal(formResponse.status(), 403)
-      assert.deepEqual(await formResponse.json(), { error: 'Cross-site request rejected.' })
+      assert.deepEqual(await formResponse.json(), {
+        errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+      })
 
       await page.goto(secondaryOrigin)
       const fetchResponsePromise = page.waitForResponse(isTeamPost)

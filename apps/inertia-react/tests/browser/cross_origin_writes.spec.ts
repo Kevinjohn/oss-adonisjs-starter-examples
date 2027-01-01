@@ -130,7 +130,9 @@ test.group('cross-origin browser writes', (group) => {
       await page.getByRole('button', { name: 'Submit form with CSRF' }).click()
       const tokenFormResult = await tokenFormResponse
       assert.equal(tokenFormResult.status(), 403)
-      assert.deepEqual(await tokenFormResult.json(), { error: 'Cross-site request rejected.' })
+      assert.deepEqual(await tokenFormResult.json(), {
+        errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+      })
       await assertCrossOriginSessionPost(tokenFormResult)
       await page.goto(attackerOrigin)
 
