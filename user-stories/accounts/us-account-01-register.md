@@ -6,7 +6,7 @@ As a visitor, I want to create an account so that I can sign in and use account 
 **Access:** Public signup form or API endpoint; browser routes apply guest plus account blocker; the API public route applies its account blocker without guest middleware.
 **Entry:** Browser kits: `GET/POST /signup`; API: `POST /api/v1/auth/signup`.
 **Documentation:** [Hypermedia signup guide](../../apps/hypermedia/README.md#try-it).
-**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [API routes](../../apps/api/start/routes.ts).
+**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes/public.ts), [API routes](../../apps/api/start/routes/public.ts).
 **Coverage:** [Signup and login functional tests](../../apps/api/tests/functional/account_signup_login.spec.ts); these tests exercise source behavior, not this documentation change.
 
 ## Acceptance criteria
@@ -52,4 +52,4 @@ flowchart TD
     E --> G["Browser redirects to dashboard; API serializes user and optional token"]
 ```
 
-**Code references:** [Hypermedia signup route](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/new_account_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/user.ts), [API route](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/new_account_controller.ts), [API validator](../../apps/api/app/validators/user.ts), [API strategy selection](../../apps/api/app/services/auth_strategy.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/new_account_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/new_account_controller.ts).
+**Code references:** [Hypermedia signup route](../../apps/hypermedia/start/routes/public.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/new_account_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/user.ts), [API route](../../apps/api/start/routes/public.ts), [API controller](../../apps/api/app/controllers/new_account_controller.ts), [API validator](../../apps/api/app/validators/user.ts), [API strategy selection](../../apps/api/app/services/auth_strategy.ts), [Inertia React controller](../../apps/inertia-react/app/controllers/new_account_controller.ts), [Inertia Vue controller](../../apps/inertia-vue/app/controllers/new_account_controller.ts).

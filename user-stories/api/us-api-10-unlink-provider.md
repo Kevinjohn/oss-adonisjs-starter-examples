@@ -6,7 +6,7 @@ As an API account holder, I want to remove a selected confirmed provider identit
 **Access:** Raw account passing accountAccess, suitable unlink proof, blocker and actor-bound unlink throttle.
 **Entry:** `DELETE /api/v1/account/social/:id`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Unlink handler](../../apps/api/app/controllers/social_identities_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [Unlink handler](../../apps/api/app/controllers/social_identities_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference_policy.spec.ts).
 
 ## Acceptance criteria
@@ -36,4 +36,4 @@ flowchart TD
     C --> D["Return response.noContent on success"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Unlink handler](../../apps/api/app/controllers/social_identities_controller.ts), [Unlink validator](../../apps/api/app/validators/social.ts), [Method IDs](../../apps/api/app/controllers/auth_methods_controller.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [Unlink handler](../../apps/api/app/controllers/social_identities_controller.ts), [Unlink validator](../../apps/api/app/validators/social.ts), [Method IDs](../../apps/api/app/controllers/auth_methods_controller.ts).

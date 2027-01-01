@@ -21,7 +21,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash), with
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/admin.ts -->
 ```ts
     // Self-deletion manages the native account, including its confirmation form.
     router
@@ -71,7 +71,7 @@ The controller captures the raw guard's credential and rechecks it inside the de
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/admin.ts -->
 ```ts
     router
       .group(() => {

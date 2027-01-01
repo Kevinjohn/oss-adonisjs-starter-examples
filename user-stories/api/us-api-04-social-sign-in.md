@@ -6,7 +6,7 @@ As an API client user, I want to complete a provider sign-in and redeem its boun
 **Access:** API social routes with configured Google/GitHub adapter; this login action is public but blocked during active masquerade.
 **Entry:** `POST /api/v1/auth/oauth/:provider/redirect` with login intent, then provider callback (`GET` in session mode, `POST` in token mode); token clients redeem at `POST /api/v1/auth/oauth/token`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [SocialAuthController](../../apps/api/app/controllers/social_auth_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [SocialAuthController](../../apps/api/app/controllers/social_auth_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/social_reference.spec.ts).
 
 ## Acceptance criteria
@@ -56,4 +56,4 @@ flowchart TD
     I --> K["Serialize user and credential.value"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [SocialAuthController](../../apps/api/app/controllers/social_auth_controller.ts), [OauthTokenController](../../apps/api/app/controllers/oauth_token_controller.ts), [Social validators](../../apps/api/app/validators/social.ts), [Browser transaction binding](../../apps/api/app/services/social_browser_transaction.ts), [Raw guard adapters](../../apps/api/app/services/account_kit_guards.ts), [Provider adapter](../../apps/api/app/services/social_provider.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [SocialAuthController](../../apps/api/app/controllers/social_auth_controller.ts), [OauthTokenController](../../apps/api/app/controllers/oauth_token_controller.ts), [Social validators](../../apps/api/app/validators/social.ts), [Browser transaction binding](../../apps/api/app/services/social_browser_transaction.ts), [Raw guard adapters](../../apps/api/app/services/account_kit_guards.ts), [Provider adapter](../../apps/api/app/services/social_provider.ts).

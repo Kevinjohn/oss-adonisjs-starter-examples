@@ -6,7 +6,7 @@ As a verified account owner, I want to list the teams attached to my account so 
 **Access:** Browser kits only; verified account on raw `web` guard. The account-kit blocker keeps this native-account list unavailable during masquerade.
 **Entry:** Browser kits: `GET /teams`.
 **Documentation:** [Hypermedia team list](../../apps/hypermedia/resources/views/pages/teams/index.edge).
-**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes.ts), [Hypermedia TeamsController.index](../../apps/hypermedia/app/controllers/teams_controller.ts).
+**Source:** [Hypermedia routes](../../apps/hypermedia/start/routes/teams.ts), [Hypermedia TeamsController.index](../../apps/hypermedia/app/controllers/teams_controller.ts).
 **Coverage:** [Browser team tests](../../apps/hypermedia/tests/browser/teams.spec.ts); this link identifies source behavior coverage, not runtime verification of these docs.
 
 ## Acceptance criteria
@@ -38,4 +38,4 @@ flowchart TD
     F --> G["Render team id, name, and membership role"]
 ```
 
-**Code references:** [Hypermedia route and guards](../../apps/hypermedia/start/routes.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia team list](../../apps/hypermedia/resources/views/pages/teams/index.edge), [Inertia React route and controller](../../apps/inertia-react/start/routes.ts), [Inertia Vue route and controller](../../apps/inertia-vue/start/routes.ts), [Browser team tests](../../apps/hypermedia/tests/browser/teams.spec.ts).
+**Code references:** [Hypermedia route and guards](../../apps/hypermedia/start/routes/teams.ts), [Hypermedia controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [Hypermedia team list](../../apps/hypermedia/resources/views/pages/teams/index.edge), [Inertia React route and controller](../../apps/inertia-react/start/routes/teams.ts), [Inertia Vue route and controller](../../apps/inertia-vue/start/routes/teams.ts), [Browser team tests](../../apps/hypermedia/tests/browser/teams.spec.ts).

@@ -50,4 +50,4 @@ flowchart TD
     H --> I["Matching replay returns the stored note ID"]
 ```
 
-**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.6/src/receipts.ts), [API note routes](../../apps/api/start/notes_routes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).
+**Code references:** [Receipt recovery](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/blob/v0.11.6/src/receipts.ts), [API note routes](../../apps/api/start/routes/notes.ts), [API notes controller](../../apps/api/app/controllers/notes_controller.ts).

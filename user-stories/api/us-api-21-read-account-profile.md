@@ -6,7 +6,7 @@ As an API account holder, I want to inspect my current account profile so that I
 **Access:** Raw authenticated account passing `accountAccess()` and the Account Kit blocker. Admission approval and verified-account gates are not applied to this profile-read route.
 **Entry:** `GET /api/v1/account/profile`.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [ProfileController.show](../../apps/api/app/controllers/profile_controller.ts), [API route](../../apps/api/start/routes.ts).
+**Source:** [ProfileController.show](../../apps/api/app/controllers/profile_controller.ts), [API route](../../apps/api/start/routes/account.ts).
 **Coverage:** [Profile scenarios](../../apps/api/tests/functional/account_profile_email.spec.ts).
 
 ## Acceptance criteria
@@ -37,4 +37,4 @@ flowchart TD
     D --> E["ctx.serialize current account result"]
 ```
 
-**Code references:** [Route](../../apps/api/start/routes.ts), [ProfileController](../../apps/api/app/controllers/profile_controller.ts), [AccountAccessMiddleware](../../apps/api/app/middleware/account_access_middleware.ts), [readAccountInput](../../apps/api/app/services/account_input.ts), [strategy selector](../../apps/api/app/services/auth_strategy.ts), [profile tests](../../apps/api/tests/functional/account_profile_email.spec.ts).
+**Code references:** [Route](../../apps/api/start/routes/account.ts), [ProfileController](../../apps/api/app/controllers/profile_controller.ts), [AccountAccessMiddleware](../../apps/api/app/middleware/account_access_middleware.ts), [readAccountInput](../../apps/api/app/services/account_input.ts), [strategy selector](../../apps/api/app/services/auth_strategy.ts), [profile tests](../../apps/api/tests/functional/account_profile_email.spec.ts).

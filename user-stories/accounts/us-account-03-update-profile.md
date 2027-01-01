@@ -5,7 +5,7 @@ As a signed-in account owner, I want to change or clear my profile name so that 
 **Status:** Current; source-reviewed, not runtime-tested.
 **Access:** Authenticated raw account owner; browser account routes use `AccountKitAccountBlocker`, while API uses `accountAccess()` plus the blocker.
 **Entry:** Browser kits: `GET/POST /settings/profile`; API: `GET/PATCH /api/v1/account/profile`.
-**Documentation:** [Profile settings](../../apps/hypermedia/resources/views/pages/settings/profile.edge), [API account route](../../apps/api/start/routes.ts).
+**Documentation:** [Profile settings](../../apps/hypermedia/resources/views/pages/settings/profile.edge), [API account route](../../apps/api/start/routes/account.ts).
 **Source:** [Hypermedia ProfileController.update](../../apps/hypermedia/app/controllers/profile_controller.ts), [API ProfileController.update](../../apps/api/app/controllers/profile_controller.ts).
 **Coverage:** [API profile tests](../../apps/api/tests/functional/account_profile_email.spec.ts).
 
@@ -53,4 +53,4 @@ flowchart TD
     D -->|API committed follow-up error| H["Report committed failure and return updated true"]
 ```
 
-**Code references:** [Hypermedia route](../../apps/hypermedia/start/routes.ts), [Hypermedia form](../../apps/hypermedia/resources/views/pages/settings/profile.edge), [Hypermedia controller](../../apps/hypermedia/app/controllers/profile_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/profile.ts), [API route](../../apps/api/start/routes.ts), [API controller](../../apps/api/app/controllers/profile_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [React route/controller](../../apps/inertia-react/start/routes.ts), [React controller](../../apps/inertia-react/app/controllers/profile_controller.ts), [Vue route/controller](../../apps/inertia-vue/start/routes.ts), [Vue controller](../../apps/inertia-vue/app/controllers/profile_controller.ts), [API tests](../../apps/api/tests/functional/account_profile_email.spec.ts).
+**Code references:** [Hypermedia route](../../apps/hypermedia/start/routes/account.ts), [Hypermedia form](../../apps/hypermedia/resources/views/pages/settings/profile.edge), [Hypermedia controller](../../apps/hypermedia/app/controllers/profile_controller.ts), [Hypermedia validator](../../apps/hypermedia/app/validators/profile.ts), [API route](../../apps/api/start/routes/account.ts), [API controller](../../apps/api/app/controllers/profile_controller.ts), [API validator](../../apps/api/app/validators/account_kit.ts), [React route/controller](../../apps/inertia-react/start/routes/account.ts), [React controller](../../apps/inertia-react/app/controllers/profile_controller.ts), [Vue route/controller](../../apps/inertia-vue/start/routes/account.ts), [Vue controller](../../apps/inertia-vue/app/controllers/profile_controller.ts), [API tests](../../apps/api/tests/functional/account_profile_email.spec.ts).

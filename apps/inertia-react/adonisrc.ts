@@ -90,7 +90,6 @@ export default defineConfig({
     () => import('#start/routes'),
     () => import('#start/kernel'),
     () => import('#start/validator'),
-    () => import('#start/masquerade_routes'),
   ],
 
   /*

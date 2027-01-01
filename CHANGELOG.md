@@ -7,6 +7,7 @@
 - Use Audit Log 0.2.7, Lucid Checked Columns 0.8.1, Lucid Soft Delete 0.9.9, Origin Guard 0.9.1,
   Request Deduplication 0.11.6 and SQLite Backup 0.11.7 where installed.
 - Require complete test results for standalone `pnpm test:app` and `pnpm test:starter` runs.
+- Split the example apps' route files by area into `start/routes/<area>.ts`.
 
 ## v0.26.7
 

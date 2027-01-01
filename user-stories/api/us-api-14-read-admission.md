@@ -6,7 +6,7 @@ As an API account holder, I want to read my current admission requirements so th
 **Access:** Raw authenticated account; route intentionally remains reachable while admission is pending/rejected/revoked; blocker still applies.
 **Entry:** `GET /api/v1/account/admission`.
 **Documentation:** [API app instructions](../../apps/api/README.md#account-admission).
-**Source:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/admission.spec.ts).
 
 ## Acceptance criteria
@@ -34,4 +34,4 @@ flowchart TD
     B --> C["Return response.ok(decision)"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Current account input](../../apps/api/app/services/account_input.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Current account input](../../apps/api/app/services/account_input.ts).

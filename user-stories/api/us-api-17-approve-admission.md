@@ -6,7 +6,7 @@ As an admitted API instance owner, I want to approve a selected account's admiss
 **Access:** Raw authenticated admitted actor. The route requires an admitted account; the package rechecks the actor's current session or access-token credential under transaction locks, requires the configured instance-owner `authorize.decide` policy, and refuses self-approval. Team ownership alone is insufficient.
 **Entry:** `POST /api/v1/account/admissions/:id/approve`.
 **Documentation:** [API app instructions](../../apps/api/README.md#account-admission).
-**Source:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/admission.spec.ts).
 
 ## Acceptance criteria
@@ -52,4 +52,4 @@ flowchart TD
     L -->|Yes| N["Return userId and approval"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [AdmissionActorInput construction](../../apps/api/app/services/admission_actor.ts), [Decision service](../../apps/api/app/services/admission_decision_service.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts), [API error mapping](../../apps/api/app/exceptions/handler.ts), [Account Admission decision transaction](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.2/src/decisions.ts), [post-commit notification handling](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.2/src/notifications.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [AdmissionActorInput construction](../../apps/api/app/services/admission_actor.ts), [Decision service](../../apps/api/app/services/admission_decision_service.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Admitted route gate](../../apps/api/app/middleware/admitted_account_middleware.ts), [API error mapping](../../apps/api/app/exceptions/handler.ts), [Account Admission decision transaction](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.2/src/decisions.ts), [post-commit notification handling](https://github.com/Kevinjohn/oss-adonisjs-account-admission/blob/v0.12.2/src/notifications.ts).

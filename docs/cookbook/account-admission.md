@@ -41,7 +41,7 @@ and command lookup. HTTP routes and their access rules are configured separately
 
 ## Put status and requests on the raw guard
 
-The [account routes](../../apps/api/start/routes.ts) authenticate with `resolveGuardName()`, which
+The [account routes](../../apps/api/start/routes/account.ts) authenticate with `resolveGuardName()`, which
 selects raw `api` for bearer tokens or raw `web` in the session reference. The bearer account
 blocker also prevents active masquerade from reaching these actions. The
 [account input helper](../../apps/api/app/services/account_input.ts) reads the account ID and
@@ -94,7 +94,7 @@ stores at boot because these checks depend on the native stored session row.
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/api/start/routes.ts -->
+<!-- source: apps/api/start/routes/account.ts -->
 ```ts
             // These remain reachable while admission is pending, rejected or revoked.
             router.get('admission', [controllers.Admissions, 'show'])

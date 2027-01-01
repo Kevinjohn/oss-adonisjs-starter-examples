@@ -6,7 +6,7 @@ As a configured support operator, I want to see candidate accounts and my curren
 **Access:** Authenticated raw `web` account with a confirmed address. Idle candidate browsing also requires the account's email in `MASQUERADE_OPERATOR_EMAILS`.
 **Entry:** Select **Masquerade** in the primary navigation, or open `GET /masquerade/accounts`.
 **Documentation:** [Set up a support operator](../../starters/inertia-react/docs/getting-started.md#develop).
-**Source:** [Masquerade routes](../../starters/inertia-react/start/masquerade_routes.ts), [accounts controller](../../starters/inertia-react/app/controllers/masquerade_accounts_controller.ts), [accounts page](../../starters/inertia-react/inertia/pages/masquerade/accounts.tsx).
+**Source:** [Masquerade routes](../../starters/inertia-react/start/routes/masquerade.ts), [accounts controller](../../starters/inertia-react/app/controllers/masquerade_accounts_controller.ts), [accounts page](../../starters/inertia-react/inertia/pages/masquerade/accounts.tsx).
 **Coverage:** [Masquerade journeys](../../starters/inertia-react/tests/functional/masquerade.spec.ts).
 
 ## Acceptance criteria
@@ -54,4 +54,4 @@ flowchart TD
     J --> K["MasqueradeAccounts shows active mode, expiry, a non-operator message or candidates"]
 ```
 
-**Code references:** [Layout navigation](../../starters/inertia-react/inertia/layouts/app.tsx), [raw route and verification](../../starters/inertia-react/start/masquerade_routes.ts), [verified-account middleware](../../starters/inertia-react/app/middleware/verified_account_middleware.ts), [operator allowlist](../../starters/inertia-react/config/operators.ts), [soft-delete model](../../starters/inertia-react/app/models/user.ts), [accounts controller](../../starters/inertia-react/app/controllers/masquerade_accounts_controller.ts), [Inertia shared props](../../starters/inertia-react/app/middleware/inertia_middleware.ts), [React account controls and expiry timer](../../starters/inertia-react/inertia/pages/masquerade/accounts.tsx).
+**Code references:** [Layout navigation](../../starters/inertia-react/inertia/layouts/app.tsx), [raw route and verification](../../starters/inertia-react/start/routes/masquerade.ts), [verified-account middleware](../../starters/inertia-react/app/middleware/verified_account_middleware.ts), [operator allowlist](../../starters/inertia-react/config/operators.ts), [soft-delete model](../../starters/inertia-react/app/models/user.ts), [accounts controller](../../starters/inertia-react/app/controllers/masquerade_accounts_controller.ts), [Inertia shared props](../../starters/inertia-react/app/middleware/inertia_middleware.ts), [React account controls and expiry timer](../../starters/inertia-react/inertia/pages/masquerade/accounts.tsx).

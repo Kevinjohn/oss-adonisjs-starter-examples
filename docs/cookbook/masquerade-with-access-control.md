@@ -8,7 +8,7 @@ The default guard is `web_effective`, so `middleware.auth()` authenticates as th
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/teams.ts -->
 ```ts
     // Teams send invitation email, so they need a confirmed address. `scope` runs after
     // authentication: it loads the membership of `:scopeId`, or refuses with
@@ -81,7 +81,7 @@ Invitation routes deliberately select the raw `web` guard and run the scope midd
 
 <!-- prettier-ignore-start -->
 
-<!-- source: apps/hypermedia/start/routes.ts -->
+<!-- source: apps/hypermedia/start/routes/teams.ts -->
 ```ts
     // Invitations manage the signed-in account and use its raw membership.
     router

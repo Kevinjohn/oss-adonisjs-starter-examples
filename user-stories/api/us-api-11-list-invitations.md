@@ -6,7 +6,7 @@ As an API scope manager, I want to read a page of scoped invitations so that I c
 **Access:** Raw authenticated verified account; blocker applies and Access Control callbacks enforce canonical scope/permission.
 **Entry:** `GET /api/v1/account/invitations` with scope and optional pagination.
 **Documentation:** [API app instructions](../../apps/api/README.md#api).
-**Source:** [API routes](../../apps/api/start/routes.ts), [Invitation list handler](../../apps/api/app/controllers/invitations_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [Invitation list handler](../../apps/api/app/controllers/invitations_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/account_invitations.spec.ts).
 
 ## Acceptance criteria
@@ -41,4 +41,4 @@ flowchart TD
     D --> E["Return response.ok page"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [Invitation list handler](../../apps/api/app/controllers/invitations_controller.ts), [Scope/page validator](../../apps/api/app/validators/account_kit.ts), [Access Control callbacks configuration](../../apps/api/config/account_kit.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [Invitation list handler](../../apps/api/app/controllers/invitations_controller.ts), [Scope/page validator](../../apps/api/app/validators/account_kit.ts), [Access Control callbacks configuration](../../apps/api/config/account_kit.ts).

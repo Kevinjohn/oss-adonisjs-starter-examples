@@ -6,7 +6,7 @@ As an API account holder, I want to submit my admission request so that the owne
 **Access:** Raw authenticated account even while not admitted; blocker applies. Package validates current credential context.
 **Entry:** `POST /api/v1/account/admission/request`.
 **Documentation:** [API app instructions](../../apps/api/README.md#account-admission).
-**Source:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts).
 **Coverage:** [Existing scenario source](../../apps/api/tests/functional/admission.spec.ts).
 
 ## Acceptance criteria
@@ -35,4 +35,4 @@ flowchart TD
     B --> C["Return requestedAt from record"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Current account input](../../apps/api/app/services/account_input.ts).
+**Code references:** [API routes](../../apps/api/start/routes/account.ts), [AdmissionsController](../../apps/api/app/controllers/admissions_controller.ts), [Admission configuration](../../apps/api/config/admission.ts), [Owner authorization](../../apps/api/app/services/account_kit_authorization.ts), [Current account input](../../apps/api/app/services/account_input.ts).

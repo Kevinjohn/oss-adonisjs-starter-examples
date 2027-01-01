@@ -24,7 +24,7 @@ As a team editor, I want to rename a team so that its members see the current na
 **Access:** Authenticated account with a verified raw web sign-in and an effective team member with `team:write` (editors and above). During Masquerade, the edit policy and route's `allowMutation()` marker must permit the write, and the effective target must have `team:write`.
 **Entry:** On the Hypermedia team page, use the **Rename team** form (`POST /teams/:scopeId`).
 **Documentation:** [Masquerade with Access Control](../../docs/cookbook/masquerade-with-access-control.md).
-**Source:** [Hypermedia team page](../../apps/hypermedia/resources/views/pages/teams/show.edge), [teams route](../../apps/hypermedia/start/routes.ts), [TeamsController.update](../../apps/hypermedia/app/controllers/teams_controller.ts).
+**Source:** [Hypermedia team page](../../apps/hypermedia/resources/views/pages/teams/show.edge), [teams route](../../apps/hypermedia/start/routes/teams.ts), [TeamsController.update](../../apps/hypermedia/app/controllers/teams_controller.ts).
 **Coverage:** [Team route tests](../../apps/hypermedia/tests/functional/teams.spec.ts).
 
 ## Acceptance criteria
@@ -66,7 +66,7 @@ flowchart TD
     E -->|"invalid"| H
 ```
 
-**Code references:** [Hypermedia team page](../../apps/hypermedia/resources/views/pages/teams/show.edge), [route and middleware](../../apps/hypermedia/start/routes.ts), [controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [validator](../../apps/hypermedia/app/validators/team.ts), [flash messages](../../apps/hypermedia/resources/views/partials/flash_alerts.edge), [functional tests](../../apps/hypermedia/tests/functional/teams.spec.ts).
+**Code references:** [Hypermedia team page](../../apps/hypermedia/resources/views/pages/teams/show.edge), [route and middleware](../../apps/hypermedia/start/routes/teams.ts), [controller](../../apps/hypermedia/app/controllers/teams_controller.ts), [validator](../../apps/hypermedia/app/validators/team.ts), [flash messages](../../apps/hypermedia/resources/views/partials/flash_alerts.edge), [functional tests](../../apps/hypermedia/tests/functional/teams.spec.ts).
 ````
 
 ## Actions without input fields

@@ -6,7 +6,7 @@ As an API session client, I want to obtain the session CSRF token so that I can 
 **Access:** Available before sign-in in the API session reference (`ACCOUNT_KIT_AUTH_STRATEGY=session`).
 **Entry:** `GET /api/v1/auth/csrf`.
 **Documentation:** [API app instructions](../../apps/api/README.md#session-reference).
-**Source:** [API routes](../../apps/api/start/routes.ts), [SessionController.csrf](../../apps/api/app/controllers/session_controller.ts).
+**Source:** [API routes](../../apps/api/start/routes/public.ts), [SessionController.csrf](../../apps/api/app/controllers/session_controller.ts).
 **Coverage:** [Session reference routes](../../apps/api/tests/functional/reference_session.spec.ts), [session social tests](../../apps/api/tests/functional/social_session.spec.ts).
 
 ## Acceptance criteria
@@ -35,4 +35,4 @@ flowchart TD
     C --> D["Return csrfToken without signing in"]
 ```
 
-**Code references:** [API routes](../../apps/api/start/routes.ts), [SessionController.csrf](../../apps/api/app/controllers/session_controller.ts), [Session social tests](../../apps/api/tests/functional/social_session.spec.ts).
+**Code references:** [API routes](../../apps/api/start/routes/public.ts), [SessionController.csrf](../../apps/api/app/controllers/session_controller.ts), [Session social tests](../../apps/api/tests/functional/social_session.spec.ts).
