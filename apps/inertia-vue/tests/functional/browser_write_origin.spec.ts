@@ -63,7 +63,9 @@ test.group('browser write origin', () => {
     for (const metadata of refusedHeaders) {
       const rejected = await write(metadata)
       assert.equal(rejected.status, 403)
-      assert.deepEqual(await rejected.json(), { error: 'Cross-site request rejected.' })
+      assert.deepEqual(await rejected.json(), {
+        errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
+      })
       await db.assertEmpty('notes')
       await db.assertEmpty('request_receipts')
     }

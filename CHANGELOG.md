@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## v0.27.0
 
-- Pin Account Kit 0.18.3, Access Control 0.11.3, Account Admission 0.12.2, Confirm Action with
-  Password 0.13.7 and Masquerade 0.15.2 where installed.
-- Use Audit Log 0.2.7, Lucid Checked Columns 0.8.1, Lucid Soft Delete 0.9.9, Origin Guard 0.9.1,
-  Request Deduplication 0.11.6 and SQLite Backup 0.11.7 where installed.
+- Use Account Kit 0.19.0, Access Control 0.12.0, Account Admission 0.13.0, Confirm Action with
+  Password 0.14.0, Masquerade 0.15.3, Origin Guard 0.10.0 and Request Deduplication 0.12.0 where
+  installed. Rejected cross-site writes now answer `{ errors: [{ code, message }] }`.
+- Use Audit Log 0.2.7, Lucid Checked Columns 0.8.1, Lucid Soft Delete 0.9.9 and SQLite Backup
+  0.11.7 where installed.
 - Require complete test results for standalone `pnpm test:app` and `pnpm test:starter` runs.
 - Split the example apps' route files by area into `start/routes/<area>.ts`. Masquerade's
   routes stay in `start/masquerade_routes.ts`, where its `configure` command looks for them.
