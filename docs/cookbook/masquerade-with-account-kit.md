@@ -49,7 +49,6 @@ Apply the blocker and raw `web` authentication to account settings and other Acc
     // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.
     router
       .post('logout', [controllers.Session, 'destroy'])
-      .as('session.destroy')
       .use([middleware.auth({ guards: ['web'] })])
 ```
 

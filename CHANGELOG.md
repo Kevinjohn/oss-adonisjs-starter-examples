@@ -9,6 +9,7 @@
 - Require complete test results for standalone `pnpm test:app` and `pnpm test:starter` runs.
 - Split the example apps' route files by area into `start/routes/<area>.ts`. Masquerade's
   routes stay in `start/masquerade_routes.ts`, where its `configure` command looks for them.
+- Let the framework name the example apps' controller routes where it generates the same name.
 
 ## v0.26.7
 

@@ -13,10 +13,8 @@ The starter apps use `@kevinjohn/adonisjs-request-deduplication` to make a creat
 ```ts
 router
   .group(() => {
-    router.get('/notes', [() => import('#controllers/notes_controller'), 'index']).as('notes.index')
-    router
-      .post('/notes', [() => import('#controllers/notes_controller'), 'store'])
-      .as('notes.store')
+    router.get('/notes', [controllers.Notes, 'index'])
+    router.post('/notes', [controllers.Notes, 'store'])
   })
   .use([
     middleware.browserWriteOrigin(),

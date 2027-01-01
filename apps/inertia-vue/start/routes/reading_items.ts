@@ -4,8 +4,8 @@ import router from '@adonisjs/core/services/router'
 
 router
   .group(() => {
-    router.get('/reading-items', [controllers.ReadingItems, 'index']).as('reading_items.index')
-    router.post('/reading-items', [controllers.ReadingItems, 'store']).as('reading_items.store')
+    router.get('/reading-items', [controllers.ReadingItems, 'index'])
+    router.post('/reading-items', [controllers.ReadingItems, 'store'])
   })
   .use([
     middleware.browserWriteOrigin(),

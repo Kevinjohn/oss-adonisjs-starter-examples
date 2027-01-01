@@ -8,24 +8,17 @@ router
     // Self-deletion manages the native account, including its confirmation form.
     router
       .group(() => {
-        router
-          .get('account/delete', [controllers.AccountDeletion, 'show'])
-          .as('account_deletion.show')
-        router
-          .post('account/delete', [controllers.AccountDeletion, 'destroy'])
-          .as('account_deletion.destroy')
+        router.get('account/delete', [controllers.AccountDeletion, 'show'])
+        router.post('account/delete', [controllers.AccountDeletion, 'destroy'])
       })
       .use([middleware.accountKitBlocker(), middleware.auth({ guards: ['web'] })])
 
     router
       .group(() => {
-        router
-          .get('admin/deleted-users', [controllers.DeletedUsers, 'index'])
-          .as('deleted_users.index')
-        router
-          .post('admin/deleted-users/:id/restore', [controllers.DeletedUsers, 'restore'])
-          .as('deleted_users.restore')
+        router.get('/', [controllers.DeletedUsers, 'index'])
+        router.post('/:id/restore', [controllers.DeletedUsers, 'restore'])
       })
+      .prefix('admin/deleted-users')
       .use(middleware.auth())
   })
   .use(middleware.browserWriteOrigin())

@@ -15,12 +15,9 @@ The default guard is `web_effective`, so `middleware.auth()` authenticates as th
     // E_ACCESS_CONTROL_FORBIDDEN (403).
     router
       .group(() => {
-        router.get('teams/:scopeId', [controllers.Teams, 'show']).as('teams.show')
+        router.get('teams/:scopeId', [controllers.Teams, 'show'])
         // An operator masquerading with Can edit may rename a team the target can write.
-        router
-          .post('teams/:scopeId', [controllers.Teams, 'update'])
-          .as('teams.update')
-          .use(allowMutation())
+        router.post('teams/:scopeId', [controllers.Teams, 'update']).use(allowMutation())
       })
       .use([middleware.auth(), middleware.verified(), middleware.scope()])
 ```
@@ -86,7 +83,6 @@ Invitation routes deliberately select the raw `web` guard and run the scope midd
     // Invitations manage the signed-in account and use its raw membership.
     router
       .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
-      .as('team_invitations.store')
       .use([
         middleware.accountKitBlocker(),
         middleware.auth({ guards: ['web'] }),

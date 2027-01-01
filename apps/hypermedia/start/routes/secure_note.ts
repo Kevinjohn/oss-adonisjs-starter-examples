@@ -4,13 +4,9 @@ import { middleware } from '#start/kernel'
 
 router
   .group(() => {
-    router.get('/settings/secure-note', [controllers.SecureNotes, 'edit']).as('secure_notes.edit')
-    router
-      .post('/settings/secure-note/confirm', [controllers.SecureNotes, 'confirm'])
-      .as('secure_notes.confirm')
-    router
-      .post('/settings/secure-note', [controllers.SecureNotes, 'update'])
-      .as('secure_notes.update')
+    router.get('/settings/secure-note', [controllers.SecureNotes, 'edit'])
+    router.post('/settings/secure-note/confirm', [controllers.SecureNotes, 'confirm'])
+    router.post('/settings/secure-note', [controllers.SecureNotes, 'update'])
   })
   .use([
     middleware.browserWriteOrigin(),

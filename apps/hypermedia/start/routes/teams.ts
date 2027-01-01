@@ -8,8 +8,8 @@ router
   .group(() => {
     router
       .group(() => {
-        router.get('teams', [controllers.Teams, 'index']).as('teams.index')
-        router.post('teams', [controllers.Teams, 'store']).as('teams.store')
+        router.get('teams', [controllers.Teams, 'index'])
+        router.post('teams', [controllers.Teams, 'store'])
       })
       .use([
         middleware.accountKitBlocker(),
@@ -22,19 +22,15 @@ router
     // E_ACCESS_CONTROL_FORBIDDEN (403).
     router
       .group(() => {
-        router.get('teams/:scopeId', [controllers.Teams, 'show']).as('teams.show')
+        router.get('teams/:scopeId', [controllers.Teams, 'show'])
         // An operator masquerading with Can edit may rename a team the target can write.
-        router
-          .post('teams/:scopeId', [controllers.Teams, 'update'])
-          .as('teams.update')
-          .use(allowMutation())
+        router.post('teams/:scopeId', [controllers.Teams, 'update']).use(allowMutation())
       })
       .use([middleware.auth(), middleware.verified(), middleware.scope()])
 
     // Invitations manage the signed-in account and use its raw membership.
     router
       .post('teams/:scopeId/invitations', [controllers.TeamInvitations, 'store'])
-      .as('team_invitations.store')
       .use([
         middleware.accountKitBlocker(),
         middleware.auth({ guards: ['web'] }),
