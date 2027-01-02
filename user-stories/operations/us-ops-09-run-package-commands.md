@@ -2,7 +2,7 @@
 
 As a kit operator, I want to run the Ace commands that the installed Account Kit, Masquerade, Access Control and SQLite Backup packages register so that I can perform their operator tasks from the kit's own application directory.
 
-**Status:** Operator. Source-reviewed for Account Kit 0.18.2, Masquerade 0.15.1, Access Control 0.11.2 and SQLite Backup 0.12.0. Flag spellings are the kebab-case form Ace derives from each declared flag.
+**Status:** Operator. Source-reviewed for Account Kit 0.18.2, Masquerade 0.15.1, Access Control 0.11.2 and SQLite Backup 0.11.6. Flag spellings are the kebab-case form Ace derives from each declared flag.
 **Access:** Kit operator with the kit's dependencies installed, a configured `.env` and, for commands that read or write application data, a migrated database.
 **Entry:** From `apps/<kit>`: `node ace <command>`, for a command registered by that kit's `commands` list in `adonisrc.ts`.
 **Documentation:** [Run an app](../../README.md#run-an-app).
@@ -11,7 +11,7 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 ## Acceptance criteria
 
 - Every kit registers three package command modules: Account Kit (`@kevinjohn/adonisjs-account-kit/commands`), Masquerade (`@kevinjohn/adonisjs-masquerade/commands`) and Access Control (`@kevinjohn/adonisjs-access-control/commands`).
-- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.12.0 commands export](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.7/package.json#L26-L29). The package generates its command index during build and exports it as `./commands`. The index exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.7/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.7/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
+- The API kit additionally registers Account Admission ([US-OPS-10](us-ops-10-run-admission-commands.md)) and the [SQLite Backup 0.11.8 commands export](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.8/package.json#L26-L29). The package generates its command index during build and exports it as `./commands`. The index exposes [`db:backup`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.8/commands/db_backup.ts) (`create`, `list`, `verify`, `restore-prepare`, `prune`) and [`db:upgrade`](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/blob/v0.11.8/commands/db_upgrade.ts). The app recipe uses the create, verify and restore stages in [US-OPS-11](us-ops-11-recover-a-sqlite-row.md).
 - A command that is not registered by the kit is not available in that kit. Application commands in a kit's `./commands` directory are scanned separately.
 - The sandbox does not wrap these commands. The command loaders define the available package commands. The current Masquerade module also registers `masquerade:eject-bar`; see [US-OPS-20](us-ops-20-eject-masquerade-bar.md) for its path and overwrite behavior.
 
@@ -41,12 +41,12 @@ As a kit operator, I want to run the Ace commands that the installed Account Kit
 
 | Command                 | Arguments and flags                                                        | Purpose (package description)                                                                                                                                                                                                                                                                                                                             |
 | ----------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `access-control:doctor` | `--scope` (restrict the row checks to one scope id), `--json` (print JSON) | Check the memberships table against `config/access_control.ts` and the installed Account Kit version (exactly 0.19.0); exit code 0 when every check passes; 1 when a check fails, including a missing memberships table or column, missing or mismatched Account Kit; 2 when the doctor could not run, including an unreadable installed package manifest |
+| `access-control:doctor` | `--scope` (restrict the row checks to one scope id), `--json` (print JSON) | Check the memberships table against `config/access_control.ts` and the installed Account Kit version (exactly 0.19.1); exit code 0 when every check passes; 1 when a check fails, including a missing memberships table or column, missing or mismatched Account Kit; 2 when the doctor could not run, including an unreadable installed package manifest |
 
 - `masquerade:prune` processes expiry and event retention in a bounded pass. If a phase fails, it exits unsuccessfully and reports the failed phase plus confirmed expiry/deletion counts; an uncertain commit is identified separately.
 - `masquerade:status` applies its limit after excluding modes whose deadlines had passed when the scan began. Its table rows show the selected active mode summaries.
 - `masquerade:stop --all` also scans expired modes and reports them separately when cleared. If the scan reaches its batch limit or makes no progress, it reports how many modes it stopped and asks the operator to retry.
-- With Lucid, status and bulk stop warn once per skipped owner in the scanned range when an active row is malformed or its revision is exhausted. The warning shows namespace, actor ID and incarnation, with binary key components shown as `blobHex`. Inspect the reported rows in the control store. They stay active in storage and do not count toward the list limit or the stopped or expired totals. See the [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.3/docs/guide/operations.md#see-and-end-active-modes).
+- With Lucid, status and bulk stop warn once per skipped owner in the scanned range when an active row is malformed or its revision is exhausted. The warning shows namespace, actor ID and incarnation, with binary key components shown as `blobHex`. Inspect the reported rows in the control store. They stay active in storage and do not count toward the list limit or the stopped or expired totals. See the [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.4/docs/guide/operations.md#see-and-end-active-modes).
 
 ## User flow
 
@@ -61,7 +61,7 @@ flowchart TD
 
 ## Code flow
 
-The flow ends when Ace hands the command to the registered package loader. The [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.3/docs/guide/operations.md#see-and-end-active-modes) documents status and bulk stop. The [SQLite recovery drill](us-ops-11-recover-a-sqlite-row.md) follows the API kit’s backup commands.
+The flow ends when Ace hands the command to the registered package loader. The [Masquerade operator guide](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.4/docs/guide/operations.md#see-and-end-active-modes) documents status and bulk stop. The [SQLite recovery drill](us-ops-11-recover-a-sqlite-row.md) follows the API kit’s backup commands.
 
 ```mermaid
 flowchart TD

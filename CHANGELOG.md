@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.28.1
+
+- Use Account Kit 0.19.1, Access Control 0.12.1, Account Admission 0.13.1, Confirm Action with
+  Password 0.14.1, Masquerade 0.15.4, Origin Guard 0.10.1 and Request Deduplication 0.12.1 where
+  installed.
+- Use Audit Log 0.2.8, Lucid Checked Columns 0.8.2, Lucid Soft Delete 0.9.10 and SQLite Backup
+  0.11.8 where installed.
+- Update `minimatch` in the example apps' lockfiles to a release without known advisories.
+
 ## v0.28.0
 
 Package versions are the same as in [v0.27.0](#v0270). The Inertia React starter behaves the same.

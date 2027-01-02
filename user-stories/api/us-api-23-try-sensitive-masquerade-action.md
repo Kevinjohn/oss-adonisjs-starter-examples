@@ -6,7 +6,7 @@ As an API caller, I want to try a protected sample action so that I can see when
 **Access:** Admitted API actor with a bearer token carrying the `masquerade` ability. The sample is mounted in access-token mode and uses `api_effective`. The POST also needs current Masquerade context.
 **Entry:** Read `GET /masquerade` with the raw bearer credential, then send `POST /api/v1/masquerade/sensitive` with its current `X-Masquerade-Context`.
 **Documentation:** [API app guide](../../apps/api/README.md#api).
-**Source:** [Masquerade sample route and sensitive marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.3/src/http/context_middleware.ts).
+**Source:** [Masquerade sample route and sensitive marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.4/src/http/context_middleware.ts).
 **Coverage:** [Masquerade functional tests](../../apps/api/tests/functional/masquerade.spec.ts).
 **Verification:** The API Masquerade journey runs in the app acceptance suite; see the [released integration verification record](../REFERENCE.md#released-integration-verification).
 
@@ -62,4 +62,4 @@ flowchart TD
     J -->|No, idle| L["Named auth authenticates api_effective and handler returns allowed true"]
 ```
 
-**Code references:** [API actor admission middleware](../../apps/api/app/middleware/account_kit_actor_admission_middleware.ts), [Raw control mount and sample marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.3/src/http/context_middleware.ts), [API body parser](../../apps/api/config/bodyparser.ts), [Enforcement configuration](../../apps/api/config/masquerade.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).
+**Code references:** [API actor admission middleware](../../apps/api/app/middleware/account_kit_actor_admission_middleware.ts), [Raw control mount and sample marker](../../apps/api/start/masquerade_routes.ts), [Context middleware](https://github.com/Kevinjohn/oss-adonisjs-masquerade/blob/v0.15.4/src/http/context_middleware.ts), [API body parser](../../apps/api/config/bodyparser.ts), [Enforcement configuration](../../apps/api/config/masquerade.ts), [Context middleware kernel order](../../apps/api/start/kernel.ts), [API Masquerade tests](../../apps/api/tests/functional/masquerade.spec.ts).

@@ -123,16 +123,16 @@ These are exact package versions in the committed app manifests at the current s
 
 | Package                                                                                                             | Current exact manifest pins | Manifest scope                                       |
 | ------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------- |
-| [Account Kit](https://github.com/Kevinjohn/oss-adonisjs-account-kit/tree/v0.19.0)                                   | `0.19.0`                    | API, Hypermedia, Inertia React, Inertia Vue, starter |
-| [Account Admission](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.13.0)                       | `0.13.0`                    | API                                                  |
-| [Access Control](https://github.com/Kevinjohn/oss-adonisjs-access-control/tree/v0.12.0)                             | `0.12.0`                    | all five manifests                                   |
-| [Audit Log](https://github.com/Kevinjohn/oss-adonisjs-audit-log/tree/v0.2.7)                                        | `0.2.7`                     | four apps                                            |
-| [Confirm Action with Password](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/tree/v0.14.0) | `0.14.0`                    | four browser manifests and starter                   |
-| [Lucid Checked Columns](https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/tree/v0.8.1)                | `0.8.1`                     | four apps                                            |
-| [Lucid Soft Delete](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/tree/v0.9.9)                        | `0.9.9`                     | all five manifests                                   |
-| [Masquerade](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.15.3)                                     | `0.15.3`                    | all five manifests                                   |
-| [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/tree/v0.10.0)                                 | `0.10.0`                    | all five manifests                                   |
-| [Request Deduplication](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/tree/v0.12.0)             | `0.12.0`                    | four apps                                            |
-| [SQLite Backup](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.7)                               | `0.11.7`                    | API                                                  |
+| [Account Kit](https://github.com/Kevinjohn/oss-adonisjs-account-kit/tree/v0.19.1)                                   | `0.19.1`                    | API, Hypermedia, Inertia React, Inertia Vue, starter |
+| [Account Admission](https://github.com/Kevinjohn/oss-adonisjs-account-admission/tree/v0.13.1)                       | `0.13.1`                    | API                                                  |
+| [Access Control](https://github.com/Kevinjohn/oss-adonisjs-access-control/tree/v0.12.1)                             | `0.12.1`                    | all five manifests                                   |
+| [Audit Log](https://github.com/Kevinjohn/oss-adonisjs-audit-log/tree/v0.2.8)                                        | `0.2.8`                     | four apps                                            |
+| [Confirm Action with Password](https://github.com/Kevinjohn/oss-adonisjs-confirm-action-with-password/tree/v0.14.1) | `0.14.1`                    | four browser manifests and starter                   |
+| [Lucid Checked Columns](https://github.com/Kevinjohn/oss-adonisjs-lucid-checked-columns/tree/v0.8.2)                | `0.8.2`                     | four apps                                            |
+| [Lucid Soft Delete](https://github.com/Kevinjohn/oss-adonisjs-lucid-soft-delete/tree/v0.9.10)                       | `0.9.10`                    | all five manifests                                   |
+| [Masquerade](https://github.com/Kevinjohn/oss-adonisjs-masquerade/tree/v0.15.4)                                     | `0.15.4`                    | all five manifests                                   |
+| [Origin Guard](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/tree/v0.10.1)                                 | `0.10.1`                    | all five manifests                                   |
+| [Request Deduplication](https://github.com/Kevinjohn/oss-adonisjs-duplicate-request-guard/tree/v0.12.1)             | `0.12.1`                    | four apps                                            |
+| [SQLite Backup](https://github.com/Kevinjohn/oss-adonisjs-sqlite-backup/tree/v0.11.8)                               | `0.11.8`                    | API                                                  |
 
 Earlier paragraphs preserve dated baselines as historical records. Current behavior and package source links are tied to the exact pins above; v0.17.0 was the release reviewed for the original fragment-default decision, and v0.18.2 retains that default. Account Kit v0.18.2 continues to default proof tokens to fragments; browser app configs explicitly select path placement.
