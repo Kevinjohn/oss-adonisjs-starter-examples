@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## v0.28.0
+
+Package versions are the same as in [v0.27.0](#v0270). The Inertia React starter behaves the same.
+If you copied an example app, read the route name changes before you apply them.
 
 - Let the framework name every controller route in the example apps. The browser apps' Masquerade
   routes are now `masquerade_accounts.index` and `masquerade_form.status`, `.start` and `.stop`.
