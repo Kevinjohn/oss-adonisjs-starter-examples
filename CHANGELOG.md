@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Let the framework name every controller route in the example apps. The browser apps' Masquerade
+  routes are now `masquerade_accounts.index` and `masquerade_form.status`, `.start` and `.stop`.
+  Hypermedia's dashboard routes are `dashboard.show` and `dashboard.protected`.
+  Masquerade's automatic bar finds its stop URL through the old `masquerade.stop` name, so an app
+  that renames that route and uses the bar must also set `bar.stopUrl` in `config/masquerade.ts`,
+  as Hypermedia now does.
+- Rename the API's sample routes to `business.masquerade_sample.show` and `.store`.
+- Mark Masquerade routes with the `masquerade` named middleware. It needs this entry in
+  `start/kernel.ts`, which these apps now register:
+  `masquerade: () => import('@kevinjohn/adonisjs-masquerade/route_marker_middleware')`.
+- Register the API's team routes with `router.resource()`, so `PUT` also updates a team. In token
+  mode, keep `.as('business')` on the route group: the actor admission middleware protects only
+  routes whose names start with `business.` or `masquerade.`.
+- Replace the API's `accountPublicLimit(name)` with one named throttle per route in
+  `start/limiter.ts`. The limits and their keys are unchanged.
+- Accept only numeric IDs on the deleted-account restore routes.
+
 ## v0.27.0
 
 - Use Account Kit 0.19.0, Access Control 0.12.0, Account Admission 0.13.0, Confirm Action with

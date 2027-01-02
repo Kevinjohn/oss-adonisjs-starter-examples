@@ -123,6 +123,14 @@ test.group('teams', (group) => {
       .json({ name: 'Comets' })
     assert.equal(renamed.status(), 200)
     assert.equal(await teamName(scope), 'Comets')
+
+    const replaced = await client
+      .put(`/api/v1/teams/${scope}`)
+      .bearerToken(editorIdentity.token)
+      .header('X-Masquerade-Context', editorIdentity.contextToken)
+      .json({ name: 'Meteors' })
+    assert.equal(replaced.status(), 200)
+    assert.equal(await teamName(scope), 'Meteors')
   })
 
   test('an account outside the team is refused', async ({ client, assert }) => {

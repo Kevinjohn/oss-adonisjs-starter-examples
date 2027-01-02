@@ -12,7 +12,7 @@ export default class VerifiedAccountMiddleware {
     } catch (error) {
       if (!(error instanceof errors.E_ACCOUNT_KIT_UNVERIFIED_EMAIL)) throw error
       ctx.session.flash('error', 'Confirm your email address to open this protected page.')
-      return ctx.response.redirect().toRoute('dashboard')
+      return ctx.response.redirect().toRoute('dashboard.show')
     }
     // Reading Account Kit's current session selects the raw guard. Restore the route's
     // effective guard so downstream authorization and actions still use the Masquerade target.

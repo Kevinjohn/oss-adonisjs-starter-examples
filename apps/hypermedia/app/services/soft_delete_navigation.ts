@@ -4,7 +4,7 @@ import { isSoftDeleteAdmin } from '#services/soft_delete_admins'
 /** Links available in the authenticated starter navigation. */
 export function buildSoftDeleteNavigation(user: User) {
   const items = [
-    { label: 'Dashboard', route: 'dashboard', icon: 'lucide:house' },
+    { label: 'Dashboard', route: 'dashboard.show', icon: 'lucide:house' },
     { label: 'Delete account', route: 'account_deletion.show', icon: 'lucide:trash-2' },
   ]
 

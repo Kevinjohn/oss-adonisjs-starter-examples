@@ -52,7 +52,7 @@ export default defineConfig<User, HttpContext>({
     async canMasquerade(pair) {
       return canUseMasqueradePair(pair)
     },
-    // An operator may choose "Can edit" when starting. Routes still need allowMutation().
+    // An operator may choose "Can edit" when starting. Routes still need the allowMutation marker.
     async canEdit(pair) {
       return canUseMasqueradePair(pair)
     },
@@ -70,6 +70,8 @@ export default defineConfig<User, HttpContext>({
   bar: {
     describeTarget: ({ target, targetId }) =>
       target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    // The bar otherwise looks for a route named `masquerade.stop`, which this app does not have.
+    stopUrl: '/masquerade/stop',
     redirectAfterStop: '/masquerade/accounts',
     ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
   },

@@ -8,7 +8,9 @@ router
     router
       .group(() => {
         router.get('/', [controllers.DeletedUsers, 'index'])
-        router.post(':id/restore', [controllers.DeletedUsers, 'restore'])
+        router
+          .post(':id/restore', [controllers.DeletedUsers, 'restore'])
+          .where('id', router.matchers.number())
       })
       .prefix('admin/deleted-users')
       .as('deleted_users')

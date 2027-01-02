@@ -17,7 +17,9 @@ The default guard is `web_effective`, so `middleware.auth()` authenticates as th
       .group(() => {
         router.get('teams/:scopeId', [controllers.Teams, 'show'])
         // An operator masquerading with Can edit may rename a team the target can write.
-        router.post('teams/:scopeId', [controllers.Teams, 'update']).use(allowMutation())
+        router
+          .post('teams/:scopeId', [controllers.Teams, 'update'])
+          .use(middleware.masquerade({ marker: 'allowMutation' }))
       })
       .use([middleware.auth(), middleware.verified(), middleware.scope()])
 ```
@@ -26,7 +28,7 @@ The default guard is `web_effective`, so `middleware.auth()` authenticates as th
 
 ## Keep team permissions in force
 
-`allowMutation()` permits the rename during an editable masquerade; it does not grant team permission. Access Control authorizes `team:write` before saving, so only editors and higher can rename.
+The `allowMutation` marker permits the rename during an editable masquerade; it does not grant team permission. Access Control authorizes `team:write` before saving, so only editors and higher can rename.
 
 <!-- prettier-ignore-start -->
 

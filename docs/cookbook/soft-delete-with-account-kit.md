@@ -72,7 +72,9 @@ The controller captures the raw guard's credential and rechecks it inside the de
     router
       .group(() => {
         router.get('/', [controllers.DeletedUsers, 'index'])
-        router.post('/:id/restore', [controllers.DeletedUsers, 'restore'])
+        router
+          .post('/:id/restore', [controllers.DeletedUsers, 'restore'])
+          .where('id', router.matchers.number())
       })
       .prefix('admin/deleted-users')
       .use(middleware.auth())

@@ -2,13 +2,17 @@ import router from '@adonisjs/core/services/router'
 import { controllers } from '#generated/controllers'
 import { readAuthStrategy } from '#services/auth_strategy'
 import { accountKitAccountBlocker, middleware } from '#start/kernel'
-import { accountPublicLimit } from '#start/limiter'
+import {
+  emailChangeThrottle,
+  emailVerificationThrottle,
+  invitationThrottle,
+  passwordResetThrottle,
+  signupThrottle,
+} from '#start/limiter'
 
 const strategy = readAuthStrategy()
 
-router.get('/', () => {
-  return { hello: 'world' }
-})
+router.get('/', [controllers.Home, 'show'])
 
 router
   .group(() => {
@@ -16,9 +20,7 @@ router
       .group(() => {
         router
           .group(() => {
-            router
-              .post('signup', [controllers.NewAccount, 'store'])
-              .use(accountPublicLimit('signup'))
+            router.post('signup', [controllers.NewAccount, 'store']).use(signupThrottle)
             router.get('social-verification/:token', [controllers.SocialAuth, 'verificationEntry'])
             if (strategy === 'session') router.post('login', [controllers.Session, 'store'])
             else router.post('login', [controllers.AccessTokens, 'store'])
@@ -26,19 +28,19 @@ router
             router.get('password-reset/:token', [controllers.PasswordResets, 'inspect'])
             router
               .post('password-reset/:token', [controllers.PasswordResets, 'complete'])
-              .use(accountPublicLimit('password-reset'))
+              .use(passwordResetThrottle)
             router.get('email-verification/:token', [controllers.EmailVerifications, 'inspect'])
             router
               .post('email-verification/:token', [controllers.EmailVerifications, 'complete'])
-              .use(accountPublicLimit('email-verification'))
+              .use(emailVerificationThrottle)
             router.get('email-change/:token', [controllers.EmailChanges, 'inspectEmailChange'])
             router
               .post('email-change/:token', [controllers.EmailChanges, 'completeEmailChange'])
-              .use(accountPublicLimit('email-change'))
+              .use(emailChangeThrottle)
             router.get('invitations/:token', [controllers.Invitations, 'inspect'])
             router
               .post('invitations/:token', [controllers.Invitations, 'accept'])
-              .use(accountPublicLimit('invitation'))
+              .use(invitationThrottle)
             router
               .post('oauth/:provider/redirect', [controllers.SocialAuth, 'redirect'])
               .use(middleware.socialThrottle({ operation: 'begin' }))

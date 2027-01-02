@@ -47,6 +47,12 @@
    validators and Account Kit. A router matcher would reject malformed tokens before the account
    blocker and the proof recovery response could run.
 
+   The example apps also leave account, invitation, identity, provider and team parameters
+   unconstrained. The API answers a non-numeric account, invitation or identity ID with a coded 422,
+   and counts an unknown provider against the sign-in budget. A malformed team ID gets Access
+   Control's 403. A router matcher would replace all three with a plain 404. The deleted-account
+   restore routes have no such check, so their `:id` must be a number.
+
 7. **TST-10 — Run `db:backup` in a child process during the API lifecycle marathon test.** In
    `apps/api/tests/functional/api_lifecycle_marathon.spec.ts`, `db:backup` (`create`, `verify`,
    `restore-prepare`) runs in a child process with `SQLITE_BACKUP_DIRECTORY` pointing at a

@@ -203,4 +203,12 @@ test.group('soft delete', (group) => {
     assert.equal(guestRestore.headers.get('location'), '/login')
     assert.isNull(await User.find(deleted.id))
   })
+
+  test('a malformed account ID does not match the restore route', async ({ assert }) => {
+    const guest = new FormSession()
+    await guest.request('/login')
+    // A matched route would send a guest to the sign-in page instead.
+    const response = await guest.request('/admin/deleted-users/abc/restore', {})
+    assert.equal(response.status, 404)
+  })
 })

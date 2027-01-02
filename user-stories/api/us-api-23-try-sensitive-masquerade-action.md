@@ -15,7 +15,7 @@ As an API caller, I want to try a protected sample action so that I can see when
 - [Raw `GET /masquerade`](../support/us-masq-05-read-support-mode-status.md) provides the current context. The effective-identity GET in [US-API-22](us-api-22-read-masquerade-sample.md) does not provide this token.
 - Send the current context in the `X-Masquerade-Context` header or the `_masqueradeContext` field of a parsed JSON or form body, including while idle.
 - Missing or malformed context returns HTTP 428 `E_MASQUERADE_CONTEXT_REQUIRED`. A stale token or conflicting header and body values return HTTP 409 `E_MASQUERADE_CONTEXT_CHANGED`.
-- The route's `sensitive()` marker blocks the action whenever support mode is active, including edit mode with valid context. Only an admitted idle state with current context reaches the handler and returns `{ allowed: true }`.
+- The route's `sensitive` marker blocks the action whenever support mode is active, including edit mode with valid context. Only an admitted idle state with current context reaches the handler and returns `{ allowed: true }`.
 - The API checks the raw bearer actor’s Account Admission before Masquerade reads the mode. Revoked admission returns HTTP 403 `E_ACCOUNT_KIT_ADMISSION_REQUIRED` and leaves the mode unchanged. Masquerade then checks the token’s `masquerade` ability before reading the mode.
 - Masquerade admission can expire or invalidate a mode and refuse the triggering request. The caller must refresh the raw control status before retrying.
 

@@ -22,7 +22,7 @@
         <div class="header__right">
           @!themeToggle()
           @if(auth?.user)
-            @link({ route: 'dashboard', class: 'btn btn--primary btn--sm' })
+            @link({ route: 'dashboard.show', class: 'btn btn--primary btn--sm' })
               Dashboard
             @end
           @else
