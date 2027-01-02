@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Let the framework name every controller route in the example apps. The browser apps' Masquerade
+  routes are now `masquerade_accounts.index` and `masquerade_form.status`, `.start` and `.stop`.
+  Hypermedia's dashboard routes are `dashboard.show` and `dashboard.protected`.
+- Mark Masquerade routes with the `masquerade` named middleware.
+- Register the API's team routes with `router.resource()`, so `PUT` also updates a team.
+- Accept only numeric IDs on the deleted-account restore routes.
+
 ## v0.27.0
 
 - Use Account Kit 0.19.0, Access Control 0.12.0, Account Admission 0.13.0, Confirm Action with

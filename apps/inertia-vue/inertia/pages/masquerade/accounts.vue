@@ -63,7 +63,7 @@ onUnmounted(() => {
         <p role="status">The persisted masquerade mode has expired. Refresh status or stop it.</p>
         <p>
           <Link
-            route="masquerade.accounts"
+            route="masquerade_accounts.index"
             :only="['mode', 'expired', 'accounts', 'targetEmail', 'outcome']"
             :aria-busy="refreshingMode || undefined"
           >
@@ -86,7 +86,7 @@ onUnmounted(() => {
         </p>
         <p><Link route="dashboard">Open their dashboard</Link></p>
       </template>
-      <Form route="masquerade.stop">
+      <Form route="masquerade_form.stop">
         <input type="hidden" name="_masqueradeContext" :value="mode.contextToken" />
         <button type="submit" class="btn btn--primary">Stop masquerade</button>
       </Form>
@@ -97,7 +97,7 @@ onUnmounted(() => {
       <p>Showing up to 50 accounts, ordered by email.</p>
       <ul>
         <li v-for="account in accounts" :key="account.id">
-          <Form route="masquerade.start">
+          <Form route="masquerade_form.start">
             <input type="hidden" name="_masqueradeContext" :value="mode.contextToken" />
             <input type="hidden" name="targetId" :value="account.id" />
             <span>{{ account.email }}</span>

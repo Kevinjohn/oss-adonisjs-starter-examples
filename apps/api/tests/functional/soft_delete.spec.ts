@@ -66,4 +66,14 @@ test.group('soft delete', (group) => {
     const guestDelete = await client.delete('/api/v1/account')
     guestDelete.assertStatus(401)
   })
+
+  test('a malformed account ID never reaches the restore query', async ({ client, assert }) => {
+    const admin = await createUser('admin@example.test')
+    admin.isSoftDeleteAdmin = true
+    await admin.save()
+
+    const response = await client.post('/api/v1/admin/deleted-users/abc/restore').loginAs(admin)
+    response.assertStatus(404)
+    assert.include(JSON.stringify(response.body()), 'Cannot POST:/api/v1/admin/deleted-users/abc')
+  })
 })

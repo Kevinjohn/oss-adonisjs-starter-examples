@@ -57,4 +57,5 @@ export const middleware = router.named({
   verified: () => import('#middleware/verified_account_middleware'),
   accountKitBlocker: () =>
     import('@kevinjohn/adonisjs-masquerade/account-kit/account_blocker_middleware'),
+  masquerade: () => import('@kevinjohn/adonisjs-masquerade/route_marker_middleware'),
 })

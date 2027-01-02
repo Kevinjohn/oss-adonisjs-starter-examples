@@ -1,6 +1,6 @@
 import router from '@adonisjs/core/services/router'
-import { sensitive } from '@kevinjohn/adonisjs-masquerade/http'
 import runtime from '@kevinjohn/adonisjs-masquerade/services/main'
+import { controllers } from '#generated/controllers'
 import { middleware } from '#start/kernel'
 import { readAuthStrategy } from '#services/auth_strategy'
 import { startMasqueradeLimiter, stopMasqueradeLimiter } from '#start/masquerade_limiter'
@@ -14,20 +14,15 @@ if (readAuthStrategy() === 'access_tokens') {
     stopLimiter: stopMasqueradeLimiter,
   })
 
+  // The `business` name prefix puts these routes behind the actor admission middleware.
   router
     .group(() => {
+      router.get('/account', [controllers.MasqueradeSample, 'show'])
       router
-        .get('/account', ({ auth }) => {
-          const user = auth.getUserOrFail()
-          return { id: user.id, email: user.email }
-        })
-        .as('account')
-      router
-        .post('/sensitive', () => ({ allowed: true }))
-        .as('sensitive')
-        .use(sensitive())
+        .post('/sensitive', [controllers.MasqueradeSample, 'store'])
+        .use(middleware.masquerade({ marker: 'sensitive' }))
     })
     .prefix('/api/v1/masquerade')
-    .as('business.masquerade')
+    .as('business')
     .use(middleware.auth({ guards: ['api_effective'] }))
 }

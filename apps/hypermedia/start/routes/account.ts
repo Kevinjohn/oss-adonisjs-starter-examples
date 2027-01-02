@@ -5,7 +5,7 @@ import { middleware } from '#start/kernel'
 // Every write checks the browser origin first; the check skips GET, HEAD and OPTIONS.
 router
   .group(() => {
-    router.get('dashboard', [controllers.Dashboard, 'show']).as('dashboard').use(middleware.auth())
+    router.get('dashboard', [controllers.Dashboard, 'show']).use(middleware.auth())
 
     router
       .group(() => {
@@ -22,7 +22,6 @@ router
 
     router
       .get('account', [controllers.Dashboard, 'protected'])
-      .as('account')
       .use([middleware.auth(), middleware.verified()])
 
     // Logout stays on the raw `web` guard, so an operator can still sign out while masquerading.

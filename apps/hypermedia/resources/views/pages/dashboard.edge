@@ -3,7 +3,7 @@
     <h1>Your account</h1>
     <p>Signed in as <strong>{{ user.email }}</strong>.</p>
     @if(verified)
-      <p>Email confirmed. <a href="{{ urlFor('account') }}">Open the protected account page</a>.</p>
+      <p>Email confirmed. <a href="{{ urlFor('dashboard.protected') }}">Open the protected account page</a>.</p>
     @else
       <p>Your account has limited access until you confirm your email address.</p>
       @form({ route: 'email_verifications.store', method: 'POST' })

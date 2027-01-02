@@ -37,7 +37,7 @@ const { value: masquerade } = useProp<MasqueradeStatus>('masquerade')
         </WhenMounted>
       </time>
     </p>
-    <Form route="masquerade.stop">
+    <Form route="masquerade_form.stop">
       <input type="hidden" name="_masqueradeContext" :value="masquerade.contextToken" />
       <button type="submit" class="btn btn--secondary btn--sm">Stop masquerade</button>
     </Form>

@@ -16,9 +16,9 @@
         ({{ mode.access === 'edit' ? 'can edit' : 'view only' }}) until
         <time datetime="{{ mode.expiresAt }}">{{ mode.expiresAt }}</time>.
       </p>
-      <p data-masquerade-active @if(expired) hidden @end><a href="{{ urlFor('dashboard') }}">Open their dashboard</a></p>
-      <p data-masquerade-expired @if(!expired) hidden @end><a href="{{ urlFor('masquerade.accounts') }}">Refresh status</a></p>
-      @form({ route: 'masquerade.stop', method: 'POST' })
+      <p data-masquerade-active @if(expired) hidden @end><a href="{{ urlFor('dashboard.show') }}">Open their dashboard</a></p>
+      <p data-masquerade-expired @if(!expired) hidden @end><a href="{{ urlFor('masquerade_accounts.index') }}">Refresh status</a></p>
+      @form({ route: 'masquerade_form.stop', method: 'POST' })
         <input type="hidden" name="_masqueradeContext" value="{{ mode.contextToken }}" />
         @!button({ text: 'Stop masquerade', type: 'submit' })
       @end
@@ -32,7 +32,7 @@
       <ul class="masquerade-accounts">
         @each(account in accounts)
           <li>
-            @form({ route: 'masquerade.start', method: 'POST' })
+            @form({ route: 'masquerade_form.start', method: 'POST' })
               <input type="hidden" name="_masqueradeContext" value="{{ mode.contextToken }}" />
               <input type="hidden" name="targetId" value="{{ account.id }}" />
               <span>{{ account.email }}</span>

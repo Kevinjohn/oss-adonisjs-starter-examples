@@ -64,7 +64,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         'error',
         'This page was out of date because masquerade started or ended, so your change was not saved. Reopen the page to try again.'
       )
-      return ctx.response.redirect().toRoute('dashboard')
+      return ctx.response.redirect().toRoute('dashboard.show')
     }
     if (
       error instanceof masqueradeErrors.E_MASQUERADE_CONTEXT_REQUIRED &&

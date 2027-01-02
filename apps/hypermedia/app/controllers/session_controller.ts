@@ -33,7 +33,7 @@ export default class SessionController {
         ? 'You are signed in.'
         : 'You are signed in. Confirm your email to access protected account pages.'
     )
-    return response.redirect().toRoute('dashboard')
+    return response.redirect().toRoute('dashboard.show')
   }
 
   async destroy({ auth, response }: HttpContext) {

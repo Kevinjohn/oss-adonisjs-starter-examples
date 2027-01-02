@@ -1,5 +1,4 @@
 import router from '@adonisjs/core/services/router'
-import { allowMutation } from '@kevinjohn/adonisjs-masquerade/http'
 import { controllers } from '#generated/controllers'
 import { middleware } from '#start/kernel'
 
@@ -24,7 +23,9 @@ router
       .group(() => {
         router.get('teams/:scopeId', [controllers.Teams, 'show'])
         // An operator masquerading with Can edit may rename a team the target can write.
-        router.post('teams/:scopeId', [controllers.Teams, 'update']).use(allowMutation())
+        router
+          .post('teams/:scopeId', [controllers.Teams, 'update'])
+          .use(middleware.masquerade({ marker: 'allowMutation' }))
       })
       .use([middleware.auth(), middleware.verified(), middleware.scope()])
 

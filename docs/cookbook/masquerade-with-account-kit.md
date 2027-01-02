@@ -137,6 +137,7 @@ _The same custom bar automatically adapts to dark mode via the app's CSS custom 
   bar: {
     describeTarget: ({ target, targetId }) =>
       target?.user.fullName || target?.user.email || `Account #${targetId}`,
+    stopUrl: '/masquerade/stop',
     redirectAfterStop: '/masquerade/accounts',
     ...(process.env.MASQUERADE_BAR_SOURCE ? { source: process.env.MASQUERADE_BAR_SOURCE } : {}),
   },
