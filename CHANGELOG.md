@@ -9,8 +9,9 @@
   that renames that route and uses the bar must also set `bar.stopUrl` in `config/masquerade.ts`,
   as Hypermedia now does.
 - Rename the API's sample routes to `business.masquerade_sample.show` and `.store`.
-- Mark Masquerade routes with the `masquerade` named middleware. It needs the `masquerade` entry
-  in `start/kernel.ts` that these apps already register.
+- Mark Masquerade routes with the `masquerade` named middleware. It needs this entry in
+  `start/kernel.ts`, which these apps now register:
+  `masquerade: () => import('@kevinjohn/adonisjs-masquerade/route_marker_middleware')`.
 - Register the API's team routes with `router.resource()`, so `PUT` also updates a team. In token
   mode, keep `.as('business')` on the route group: the actor admission middleware protects only
   routes whose names start with `business.` or `masquerade.`.
