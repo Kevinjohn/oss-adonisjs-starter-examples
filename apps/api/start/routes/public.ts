@@ -20,9 +20,7 @@ router
       .group(() => {
         router
           .group(() => {
-            router
-              .post('signup', [controllers.NewAccount, 'store'])
-              .use(signupThrottle)
+            router.post('signup', [controllers.NewAccount, 'store']).use(signupThrottle)
             router.get('social-verification/:token', [controllers.SocialAuth, 'verificationEntry'])
             if (strategy === 'session') router.post('login', [controllers.Session, 'store'])
             else router.post('login', [controllers.AccessTokens, 'store'])

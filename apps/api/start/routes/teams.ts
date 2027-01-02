@@ -21,11 +21,7 @@ const teamRoutes = router
       ])
       .use(
         ['show', 'update'],
-        [
-          middleware.auth({ guards: [teamGuard] }),
-          middleware.admittedAccount(),
-          middleware.scope(),
-        ]
+        [middleware.auth({ guards: [teamGuard] }), middleware.admittedAccount(), middleware.scope()]
       )
       .use('update', middleware.masquerade({ marker: 'allowMutation' }))
   })
