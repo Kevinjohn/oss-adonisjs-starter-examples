@@ -3,7 +3,7 @@
 As a configured soft-delete administrator, I want to restore a selected deleted account so that it can be found by normal account lookup again.
 
 **Status:** Current.
-**Access:** The Inertia React starter requires a confirmed raw `web` account outside masquerade and checks the `manageDeletedUsers` Bouncer ability. The browser examples check the effective session account after Masquerade permits the request. The restore route has no `allowMutation()` marker, so active Masquerade blocks the mutation. API checks the configured raw account after `accountAccess()`. The selected caller must have `is_soft_delete_admin` set to true, and the target must be soft-deleted.
+**Access:** The Inertia React starter requires a confirmed raw `web` account outside masquerade and checks the `manageDeletedUsers` Bouncer ability. The browser examples check the effective session account after Masquerade permits the request. The restore route has no `allowMutation` marker, so active Masquerade blocks the mutation. API checks the configured raw account after `accountAccess()`. The selected caller must have `is_soft_delete_admin` set to true, and the target must be soft-deleted.
 **Entry:** Browser kits: submit `Restore <email>` to `POST /admin/deleted-users/:id/restore`; API: `POST /api/v1/admin/deleted-users/:id/restore`.
 **Documentation:** [Soft-delete administration guide](../../docs/cookbook/soft-delete-with-account-kit.md#expose-deleted-account-administration).
 **Source:** [Hypermedia admin routes](../../apps/hypermedia/start/routes/admin.ts), [API admin routes](../../apps/api/start/routes/admin.ts).

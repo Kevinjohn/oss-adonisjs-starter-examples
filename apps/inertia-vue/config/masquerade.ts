@@ -52,7 +52,7 @@ export default defineConfig<User, HttpContext>({
     async canMasquerade(pair) {
       return canUseMasqueradePair(pair)
     },
-    // An operator may choose "Can edit" when starting. Routes still need allowMutation().
+    // An operator may choose "Can edit" when starting. Routes still need the allowMutation marker.
     async canEdit(pair) {
       return canUseMasqueradePair(pair)
     },

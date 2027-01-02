@@ -48,7 +48,7 @@
    blocker and the proof recovery response could run.
 
    The example apps also leave account, invitation, identity, provider and team parameters
-   unconstrained. The API answers a malformed account, invitation or identity ID with a coded 422,
+   unconstrained. The API answers a non-numeric account, invitation or identity ID with a coded 422,
    and counts an unknown provider against the sign-in budget. A malformed team ID gets Access
    Control's 403. A router matcher would replace all three with a plain 404. The deleted-account
    restore routes have no such check, so their `:id` must be a number.

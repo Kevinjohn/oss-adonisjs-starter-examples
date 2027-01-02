@@ -46,7 +46,7 @@ export default defineConfig<User, HttpContext>({
         await import('@kevinjohn/adonisjs-account-admission/services/main')
       return canUseMasqueradePair(pair) && (await admission.isAdmitted(pair.target.id))
     },
-    // Edit permission never overrides sensitive() or the need for allowMutation().
+    // Edit permission never overrides a sensitive marker or the need for allowMutation.
     async canEdit(pair) {
       return canUseMasqueradePair(pair)
     },
